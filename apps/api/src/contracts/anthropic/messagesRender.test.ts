@@ -87,6 +87,122 @@ test("request->canonical: system, string content, max_tokens", () => {
 	assert.equal(u.maxTokens, 100);
 });
 
+test("request->canonical: a role system message in messages stays in place as a system message", () => {
+	const u = messagesRequestToCanonical(
+		parse({
+			model: "claude",
+			max_tokens: 100,
+			system: "Be brief.",
+			messages: [
+				{ role: "user", content: [{ type: "text", text: "hello" }] },
+				{ role: "system", content: "Today is Friday." },
+			],
+		}),
+	);
+	assert.deepEqual(
+		u.messages.map((m) => m.role),
+		["system", "user", "system"],
+	);
+	assert.equal(u.messages[2]!.content, "Today is Friday.");
+});
+
+test("request->canonical: a system message with text blocks keeps them as parts", () => {
+	const u = messagesRequestToCanonical(
+		parse({
+			model: "claude",
+			max_tokens: 100,
+			messages: [
+				{ role: "user", content: "hello" },
+				{
+					role: "system",
+					content: [{ type: "text", text: "Context update." }],
+				},
+			],
+		}),
+	);
+	assert.deepEqual(u.messages[1], {
+		role: "system",
+		content: [{ type: "text", text: "Context update." }],
+	});
+});
+
+test("request->canonical: a turn-scoped system message is dropped once a user message follows", () => {
+	const scoped = (clearAt: string) => ({
+		role: "system",
+		clear_at: clearAt,
+		content: "Keep it short.",
+	});
+	const build = (clearAt: string, later: boolean) =>
+		messagesRequestToCanonical(
+			parse({
+				model: "claude",
+				max_tokens: 100,
+				messages: [
+					{ role: "user", content: "a" },
+					scoped(clearAt),
+					{ role: "assistant", content: "b" },
+					...(later ? [{ role: "user", content: "c" }] : []),
+				],
+			}),
+		).messages.map((m) => m.role);
+
+	assert.deepEqual(build("next_user_message", true), [
+		"user",
+		"assistant",
+		"user",
+	]);
+	assert.deepEqual(build("next_user_message", false), [
+		"user",
+		"system",
+		"assistant",
+	]);
+	assert.deepEqual(build("never", true), [
+		"user",
+		"system",
+		"assistant",
+		"user",
+	]);
+});
+
+test("request->canonical: system messages reject tool blocks and unknown clear_at", () => {
+	assert.throws(
+		() =>
+			messagesRequestToCanonical(
+				parse({
+					model: "claude",
+					max_tokens: 100,
+					messages: [
+						{ role: "user", content: "hello" },
+						{
+							role: "system",
+							content: [
+								{
+									type: "tool_removal",
+									tool: { type: "tool_reference", name: "x" },
+								},
+							],
+						},
+					],
+				}),
+			),
+		/Unsupported block type in a system message: tool_removal/u,
+	);
+	assert.throws(
+		() =>
+			messagesRequestToCanonical(
+				parse({
+					model: "claude",
+					max_tokens: 100,
+					messages: [
+						{ role: "user", content: "hello" },
+						{ role: "system", clear_at: "soon", content: "x" },
+					],
+				}),
+			),
+		/Unsupported clear_at: soon/u,
+	);
+});
+
 test("request->canonical: metadata does not require the Messages wire", () => {
 	const u = messagesRequestToCanonical(
 		parse({

@@ -29,6 +29,10 @@ El router prefiere el transport nativo de Messages cuando está disponible. `top
 
 `container`, `mcp_servers`, `context_management`, `inference_geo`, `service_tier`, `speed` y `diagnostics` no tienen equivalente en otros proveedores. Llegan a un deployment de Anthropic tal como se enviaron, y una solicitud que lleva alguno solo se enruta a Anthropic. El header `anthropic-beta` se reenvía a los deployments de Anthropic junto con los betas que añade el propio gateway; cada nombre debe seguir la forma `feature-name-YYYY-MM-DD` de Anthropic. Cualquier otro campo de nivel superior que la API no define se rechaza con `400 unknown_parameter` en lugar de descartarse. Lo mismo vale para el contenido: los documentos con citations o una fuente de texto, las imágenes por `file_id`, los search results y las definiciones de herramientas con campos exclusivos de Anthropic llegan a Anthropic tal como se escribieron, y solo a Anthropic.
 
+## Mensajes system a mitad de la conversación [#mid-conversation-system-messages]
+
+Una entrada `role: "system"` en `messages` se acepta, como en la API de Anthropic, y rige desde su posición. El campo `system` de nivel superior sigue llevando las instrucciones de toda la conversación. Un mensaje system contiene solo texto: los bloques `tool_addition` y `tool_removal` se rechazan con `400 invalid_request_error`. `clear_at: "next_user_message"` descarta el mensaje cuando existe un mensaje `user` posterior. Los proveedores sin rol system en esa posición lo reciben como instrucciones etiquetadas dentro de un turno de usuario.
+
 ## Breakpoints de prompt caching [#prompt-caching-breakpoints]
 
 `cache_control: { "type": "ephemeral" }` se conserva en bloques de sistema, contenido y herramientas como un valor opaco: el core no lo interpreta y solo lo emite el adapter de Anthropic. Como eliminar un breakpoint de cache altera la facturación y la latencia, estas solicitudes requieren un deployment nativo de Messages; no se degradan silenciosamente a otro protocolo.

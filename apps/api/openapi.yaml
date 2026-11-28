@@ -3399,6 +3399,7 @@ components:
                 enum:
                   - user
                   - assistant
+                  - system
               content: {}
             required:
               - role
@@ -3486,6 +3487,7 @@ components:
                 enum:
                   - user
                   - assistant
+                  - system
               content: {}
             required:
               - role

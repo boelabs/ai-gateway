@@ -378,6 +378,59 @@ function systemToCanonicalContent(
 	return null;
 }
 
+/**
+ * A `role: "system"` entry in `messages` (Anthropic's mid-conversation system messages) becomes a
+ * canonical system message in place; adapters decide how their wire carries it. Text only: the
+ * tool_addition/tool_removal blocks have no canonical form, so they are rejected instead of dropped.
+ * A turn-scoped message (`clear_at: "next_user_message"`) is cleared once a user message follows it,
+ * so it never reaches the model.
+ */
+function midConversationSystemToCanonical(
+	message: MessagesRequest["messages"][number],
+	index: number,
+	following: MessagesRequest["messages"],
+): CanonicalMessage | null {
+	const param = `messages.${index}.content`;
+	const clearAt = (message as { clear_at?: unknown }).clear_at;
+	if (clearAt !== undefined && clearAt !== null) {
+		if (clearAt !== "never" && clearAt !== "next_user_message") {
+			throw new GatewayError({
+				class: "bad_request",
+				code: "invalid_request_error",
+				param: `messages.${index}.clear_at`,
+				message: `Unsupported clear_at: ${String(clearAt)}`,
+			});
+		}
+		if (
+			clearAt === "next_user_message" &&
+			following.some((later) => later.role === "user")
+		) {
+			return null;
+		}
+	}
+	if (typeof message.content === "string") {
+		return message.content
+			? { role: "system", content: message.content }
+			: null;
+	}
+	const parts: CanonicalContentPart[] = [];
+	for (const raw of message.content) {
+		const block = raw as Block;
+		if (block.type !== undefined && block.type !== "text") {
+			throw new GatewayError({
+				class: "bad_request",
+				code: "invalid_request_error",
+				param,
+				message: `Unsupported block type in a system message: ${String(block.type)}`,
+			});
+		}
+		parts.push(
+			withCacheControl({ type: "text", text: block.text ?? "" }, block),
+		);
+	}
+	return parts.length > 0 ? { role: "system", content: parts } : null;
+}
+
 function toolResultToCanonical(
 	content: unknown,
 ): string | CanonicalContentPart[] {
@@ -486,7 +539,18 @@ export function messagesRequestToCanonical(
 		}
 	}
 
-	for (const m of req.messages) {
+	for (const [index, m] of req.messages.entries()) {
+		if (m.role === "system") {
+			const system = midConversationSystemToCanonical(
+				m,
+				index,
+				req.messages.slice(index + 1),
+			);
+			if (system) {
+				messages.push(system);
+			}
+			continue;
+		}
 		if (typeof m.content === "string") {
 			messages.push({ role: m.role, content: m.content });
 			continue;
