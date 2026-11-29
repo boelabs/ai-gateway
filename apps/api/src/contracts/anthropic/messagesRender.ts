@@ -7,6 +7,9 @@ import type { Usage } from "#core/usage.ts";
 import { randomUUID } from "node:crypto";
 
 import {
+	anthropicMessageStartFieldsFromProviderFields,
+	anthropicMessageDeltaFieldsFromProviderFields,
+	anthropicResponseFieldsFromProviderFields,
 	anthropicContentBlocksFromProviderFields,
 	providerFieldsWithAnthropicContentBlocks,
 	providerFieldsWithAnthropicSystemMessage,
@@ -95,6 +98,7 @@ const NATIVE_TOP_LEVEL_FIELDS = new Set([
 	"service_tier",
 	"speed",
 	"diagnostics",
+	"safeguards",
 ]);
 
 const MAPPED_TOP_LEVEL_FIELDS: ReadonlySet<string> = new Set(
@@ -1125,6 +1129,9 @@ export function canonicalToMessagesResponse(
 	if (carrier !== undefined) {
 		blocks.push(carrier);
 	}
+	const nativeResponseFields = anthropicResponseFieldsFromProviderFields(
+		choice?.message.providerFields,
+	);
 	return {
 		id: messagesResponseId(resp.id),
 		type: "message",
@@ -1138,6 +1145,7 @@ export function canonicalToMessagesResponse(
 		),
 		stop_sequence: choice?.stopSequence ?? null,
 		usage: usageToAnthropic(resp.usage),
+		...(nativeResponseFields ?? {}),
 	};
 }
 
@@ -1156,6 +1164,8 @@ export async function* canonicalChunksToMessagesEvents(
 	let finish: CanonicalFinishReason | null = null;
 	let stopSequence: string | null = null;
 	let nativeStopReason: string | undefined;
+	let nativeDeltaEventFields: Record<string, unknown> | undefined;
+	let nativeDeltaFields: Record<string, unknown> | undefined;
 
 	let nextIndex = 0;
 	let textOpen = false;
@@ -1185,7 +1195,10 @@ export async function* canonicalChunksToMessagesEvents(
 
 	// Opened on the first chunk, so the usage Anthropic reports up front (input tokens) is known.
 	let started = false;
-	const messageStart = (initial: Usage | undefined): SSEEvent[] => [
+	const messageStart = (
+		initial: Usage | undefined,
+		extraFields?: Record<string, unknown>,
+	): SSEEvent[] => [
 		sse("message_start", {
 			message: {
 				id,
@@ -1203,6 +1216,7 @@ export async function* canonicalChunksToMessagesEvents(
 							cache_read_input_tokens: 0,
 							output_tokens: 0,
 						},
+				...(extraFields ?? {}),
 			},
 		}),
 		// Anthropic emits a keep-alive ping after opening the stream.
@@ -1212,7 +1226,10 @@ export async function* canonicalChunksToMessagesEvents(
 	for await (const chunk of chunks) {
 		if (!started) {
 			started = true;
-			yield* messageStart(chunk.initialUsage);
+			const startFields = anthropicMessageStartFieldsFromProviderFields(
+				chunk.choices[0]?.delta.providerFields,
+			);
+			yield* messageStart(chunk.initialUsage, startFields);
 		}
 		if (chunk.usage) {
 			finalUsage = chunk.usage;
@@ -1231,6 +1248,18 @@ export async function* canonicalChunksToMessagesEvents(
 		nativeStopReason =
 			anthropicStopReasonFromProviderFields(delta.providerFields) ??
 			nativeStopReason;
+		const deltaMeta = anthropicMessageDeltaFieldsFromProviderFields(
+			delta.providerFields,
+		);
+		if (deltaMeta?.event !== undefined) {
+			nativeDeltaEventFields = {
+				...nativeDeltaEventFields,
+				...deltaMeta.event,
+			};
+		}
+		if (deltaMeta?.delta !== undefined) {
+			nativeDeltaFields = { ...nativeDeltaFields, ...deltaMeta.delta };
+		}
 		const streamBlock = anthropicStreamBlockFromProviderFields(
 			delta.providerFields,
 		);
@@ -1403,10 +1432,12 @@ export async function* canonicalChunksToMessagesEvents(
 		delta: {
 			stop_reason: mapStopReason(finish, stopSequence, nativeStopReason),
 			stop_sequence: stopSequence,
+			...(nativeDeltaFields ?? {}),
 		},
 		// Cross-provider transports may learn input usage only at the end. Current Anthropic SDKs
 		// accumulate every usage field present in message_delta, so report the complete final usage.
 		usage: finalUsage ? usageToAnthropic(finalUsage) : { output_tokens: 0 },
+		...(nativeDeltaEventFields ?? {}),
 	});
 	yield sse("message_stop", {});
 }

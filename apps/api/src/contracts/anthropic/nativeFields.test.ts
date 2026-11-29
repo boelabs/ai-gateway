@@ -1,4 +1,8 @@
-import { messagesRequestToCanonical } from "./messagesRender.ts";
+import {
+	canonicalChunksToMessagesEvents,
+	canonicalToMessagesResponse,
+	messagesRequestToCanonical,
+} from "./messagesRender.ts";
 import { anthropicAdapter } from "#adapters/anthropic/index.ts";
 import { jsonBody, must } from "#test-support/adapters.ts";
 import type { AdapterContext } from "#adapters/types.ts";
@@ -41,6 +45,12 @@ test("documented native top-level fields reach Anthropic and require its wire", 
 		context_management: { edits: [{ type: "clear_tool_uses_20250919" }] },
 		inference_geo: "us",
 		service_tier: "standard_only",
+		safeguards: [
+			{
+				type: "dangerous_tool_use",
+				classifier_context: { v: 1, permission_mode: "auto" },
+			},
+		],
 	};
 	const req = canonical(fields);
 	assert.equal(req.requiresNativeWire, true);
@@ -179,4 +189,108 @@ test("an unknown tool_choice type is rejected instead of becoming auto", () => {
 		() => canonical({ tool_choice: { type: "sometimes" } }),
 		(error) => GatewayError.is(error) && error.param === "tool_choice",
 	);
+});
+
+test("safeguard_results and diagnostics round-trip on JSON and streaming Messages responses", async () => {
+	const safeguardResults = [
+		{
+			type: "dangerous_tool_use",
+			status: {
+				type: "available",
+				tool_uses: {
+					toolu_1: { type: "evaluated", outcome: "not_flagged" },
+				},
+			},
+		},
+	];
+	const diagnostics = { cache_miss_reason: null };
+	const chat = must(anthropicAdapter, "chat");
+
+	// JSON response passthrough
+	const parsed = chat.parseResponse(
+		{
+			id: "msg_1",
+			type: "message",
+			role: "assistant",
+			model: "claude-sonnet-5-5",
+			content: [{ type: "text", text: "ok" }],
+			stop_reason: "end_turn",
+			stop_sequence: null,
+			usage: { input_tokens: 10, output_tokens: 2 },
+			safeguard_results: safeguardResults,
+			diagnostics,
+		},
+		ctx,
+	);
+	const renderedJson = canonicalToMessagesResponse(parsed, {
+		publicModel: "claude-sonnet-5-5",
+	});
+	assert.deepEqual(renderedJson.safeguard_results, safeguardResults);
+	assert.deepEqual(renderedJson.diagnostics, diagnostics);
+
+	// SSE stream passthrough (message_start + message_delta event-level and delta-level fields)
+	const sseText = [
+		`event: message_start\ndata: ${JSON.stringify({
+			type: "message_start",
+			message: {
+				id: "msg_2",
+				type: "message",
+				role: "assistant",
+				model: "claude-sonnet-5-5",
+				content: [],
+				stop_reason: null,
+				stop_sequence: null,
+				usage: { input_tokens: 10, output_tokens: 0 },
+				diagnostics,
+			},
+		})}\n\n`,
+		`event: content_block_start\ndata: ${JSON.stringify({
+			type: "content_block_start",
+			index: 0,
+			content_block: { type: "text", text: "" },
+		})}\n\n`,
+		`event: content_block_delta\ndata: ${JSON.stringify({
+			type: "content_block_delta",
+			index: 0,
+			delta: { type: "text_delta", text: "ok" },
+		})}\n\n`,
+		`event: content_block_stop\ndata: ${JSON.stringify({
+			type: "content_block_stop",
+			index: 0,
+		})}\n\n`,
+		`event: message_delta\ndata: ${JSON.stringify({
+			type: "message_delta",
+			delta: {
+				stop_reason: "end_turn",
+				stop_sequence: null,
+				safeguard_results: safeguardResults,
+			},
+			context_management: { applied_edits: [] },
+			usage: { output_tokens: 2 },
+		})}\n\n`,
+		`event: message_stop\ndata: ${JSON.stringify({ type: "message_stop" })}\n\n`,
+	].join("");
+	const stream = new ReadableStream<Uint8Array>({
+		start(controller) {
+			controller.enqueue(new TextEncoder().encode(sseText));
+			controller.close();
+		},
+	});
+	const renderedEvents: Record<string, unknown>[] = [];
+	for await (const ev of canonicalChunksToMessagesEvents(
+		chat.parseStream(stream, ctx),
+		{ publicModel: "claude-sonnet-5-5" },
+	)) {
+		renderedEvents.push(JSON.parse(ev.data) as Record<string, unknown>);
+	}
+	const start = renderedEvents.find((e) => e.type === "message_start") as {
+		message: Record<string, unknown>;
+	};
+	const delta = renderedEvents.find((e) => e.type === "message_delta") as {
+		delta: Record<string, unknown>;
+		context_management?: unknown;
+	};
+	assert.deepEqual(start.message.diagnostics, diagnostics);
+	assert.deepEqual(delta.delta.safeguard_results, safeguardResults);
+	assert.deepEqual(delta.context_management, { applied_edits: [] });
 });

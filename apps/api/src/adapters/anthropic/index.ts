@@ -14,6 +14,9 @@ import { randomUUID } from "node:crypto";
 import { parseSSE } from "#core/sse.ts";
 
 import {
+	providerFieldsWithAnthropicMessageStartFields,
+	providerFieldsWithAnthropicMessageDeltaFields,
+	providerFieldsWithAnthropicResponseFields,
 	anthropicContentBlocksFromProviderFields,
 	anthropicSystemMessageFromProviderFields,
 	providerFieldsWithAnthropicContentBlocks,
@@ -21,6 +24,7 @@ import {
 	providerFieldsWithAnthropicStopReason,
 	providerFieldsWithAnthropicThinking,
 	anthropicThinkingFromProviderFields,
+	type AnthropicMessageDeltaFields,
 	hasNonCanonicalAnthropicContent,
 	type AnthropicThinkingBlock,
 	anthropicContentMatches,
@@ -1039,6 +1043,61 @@ function serverToolCallsOf(
 /** Stop reasons the canonical finish reason folds into another, kept for the native wire. */
 const FOLDED_STOP_REASONS = new Set(["pause_turn"]);
 
+/**
+ * Native Anthropic response/stream fields with no canonical equivalent (`safeguard_results`,
+ * `diagnostics`, `container`, `context_management`, `stop_details`), passed through verbatim to
+ * Messages clients.
+ */
+const ANTHROPIC_NATIVE_RESPONSE_FIELDS = [
+	"safeguard_results",
+	"diagnostics",
+	"container",
+	"context_management",
+	"stop_details",
+] as const;
+
+function pickNativeResponseFields(
+	source: unknown,
+): Record<string, unknown> | undefined {
+	if (source === null || typeof source !== "object" || Array.isArray(source)) {
+		return undefined;
+	}
+	const record = source as Record<string, unknown>;
+	const picked: Record<string, unknown> = {};
+	for (const key of ANTHROPIC_NATIVE_RESPONSE_FIELDS) {
+		if (record[key] !== undefined) {
+			picked[key] = structuredClone(record[key]);
+		}
+	}
+	return Object.keys(picked).length > 0 ? picked : undefined;
+}
+
+function mergeDeltaFields(
+	prev: AnthropicMessageDeltaFields | undefined,
+	eventExtra: Record<string, unknown> | undefined,
+	deltaExtra: Record<string, unknown> | undefined,
+): AnthropicMessageDeltaFields | undefined {
+	if (
+		prev === undefined &&
+		eventExtra === undefined &&
+		deltaExtra === undefined
+	) {
+		return undefined;
+	}
+	const event =
+		prev?.event === undefined && eventExtra === undefined
+			? undefined
+			: { ...prev?.event, ...eventExtra };
+	const delta =
+		prev?.delta === undefined && deltaExtra === undefined
+			? undefined
+			: { ...prev?.delta, ...deltaExtra };
+	return {
+		...(event === undefined ? {} : { event }),
+		...(delta === undefined ? {} : { delta }),
+	};
+}
+
 function mapFinishReason(
 	reason: string | null | undefined,
 	hasToolCalls: boolean,
@@ -1139,6 +1198,13 @@ function parseResponse(
 	}
 	if (message.stop_reason && FOLDED_STOP_REASONS.has(message.stop_reason)) {
 		const fields = providerFieldsWithAnthropicStopReason(message.stop_reason);
+		outMessage.providerFields =
+			mergeProviderFields(outMessage.providerFields, fields) ?? fields;
+	}
+	const nativeResponseFields = pickNativeResponseFields(raw);
+	if (nativeResponseFields !== undefined) {
+		const fields =
+			providerFieldsWithAnthropicResponseFields(nativeResponseFields);
 		outMessage.providerFields =
 			mergeProviderFields(outMessage.providerFields, fields) ?? fields;
 	}
@@ -1347,6 +1413,7 @@ async function* parseStream(
 				stopSequence: string | null;
 				originalTerminalReason: string;
 				usage: Usage;
+				messageDeltaFields?: AnthropicMessageDeltaFields;
 		  }
 		| undefined;
 	let messageStopped = false;
@@ -1388,6 +1455,7 @@ async function* parseStream(
 			id = event.message?.id ?? id;
 			model = event.message?.model ?? model;
 			streamUsage = mergeStreamUsage(streamUsage, event.message?.usage);
+			const startFields = pickNativeResponseFields(event.message);
 			yield attachAdapterDiagnostics(
 				{
 					id,
@@ -1396,7 +1464,17 @@ async function* parseStream(
 					choices: [
 						{
 							index: 0,
-							delta: { role: "assistant" },
+							delta: {
+								role: "assistant",
+								...(startFields === undefined
+									? {}
+									: {
+											providerFields:
+												providerFieldsWithAnthropicMessageStartFields(
+													startFields,
+												),
+										}),
+							},
 							finishReason: null,
 						},
 					],
@@ -1631,6 +1709,11 @@ async function* parseStream(
 			// The SDK keeps the last delta; so does the gateway. A missing stop_reason is left for the
 			// stream observer to infer from the output once message_stop confirms the end.
 			streamUsage = mergeStreamUsage(streamUsage, event.usage);
+			const messageDeltaFields = mergeDeltaFields(
+				pendingTerminal?.messageDeltaFields,
+				pickNativeResponseFields(event),
+				pickNativeResponseFields(event.delta),
+			);
 			pendingTerminal = {
 				finishReason:
 					mapFinishReason(
@@ -1646,6 +1729,7 @@ async function* parseStream(
 					pendingTerminal?.originalTerminalReason ??
 					"unknown",
 				usage: mapUsage(streamUsage),
+				...(messageDeltaFields === undefined ? {} : { messageDeltaFields }),
 			};
 			continue;
 		}
@@ -1707,6 +1791,16 @@ async function* parseStream(
 	}
 
 	function terminalChunk(terminal: NonNullable<typeof pendingTerminal>) {
+		const providerFields = mergeProviderFields(
+			FOLDED_STOP_REASONS.has(terminal.originalTerminalReason)
+				? providerFieldsWithAnthropicStopReason(terminal.originalTerminalReason)
+				: undefined,
+			terminal.messageDeltaFields === undefined
+				? undefined
+				: providerFieldsWithAnthropicMessageDeltaFields(
+						terminal.messageDeltaFields,
+					),
+		);
 		return attachAdapterDiagnostics(
 			{
 				id,
@@ -1715,13 +1809,7 @@ async function* parseStream(
 				choices: [
 					{
 						index: 0,
-						delta: FOLDED_STOP_REASONS.has(terminal.originalTerminalReason)
-							? {
-									providerFields: providerFieldsWithAnthropicStopReason(
-										terminal.originalTerminalReason,
-									),
-								}
-							: {},
+						delta: providerFields === undefined ? {} : { providerFields },
 						finishReason: terminal.finishReason,
 						stopSequence: terminal.stopSequence,
 					},
@@ -1842,6 +1930,7 @@ function buildTokenCountBody(
 		"top_k",
 		"stop_sequences",
 		"metadata",
+		"safeguards",
 	]) {
 		delete body[key];
 	}
