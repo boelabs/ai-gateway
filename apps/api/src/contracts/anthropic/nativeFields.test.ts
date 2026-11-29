@@ -62,7 +62,7 @@ test("an unknown top-level field is rejected instead of dropped", () => {
 
 test("client betas reach Anthropic beside the adapter's own", () => {
 	const req = canonical({}, [
-		"context-management-2025-06-27, interleaved-thinking-2025-05-14",
+		"claude-code-20250219, context-management-2025-06-27, interleaved-thinking-2025-05-14, prompt-caching",
 	]);
 	const built = must(anthropicAdapter, "chat").buildRequest(req, {
 		...ctx,
@@ -70,8 +70,10 @@ test("client betas reach Anthropic beside the adapter's own", () => {
 		serviceMode: "fast",
 	});
 	const betas = String(built.headers["anthropic-beta"]).split(",");
+	assert.ok(betas.includes("claude-code-20250219"));
 	assert.ok(betas.includes("context-management-2025-06-27"));
 	assert.ok(betas.includes("interleaved-thinking-2025-05-14"));
+	assert.ok(betas.includes("prompt-caching"));
 	assert.ok(betas.includes("fast-mode-2026-02-01"));
 	assert.equal(req.requiresNativeWire, undefined);
 });
@@ -99,10 +101,17 @@ test("a thinking.block_binding that is not an object is rejected", () => {
 });
 
 test("a malformed beta name is rejected", () => {
-	assert.throws(
-		() => canonical({}, ["context-management\r\nx-api-key: stolen"]),
-		(error) => GatewayError.is(error) && error.param === "anthropic-beta",
-	);
+	for (const value of [
+		"context-management\r\nx-api-key: stolen",
+		"beta with spaces",
+		"beta;injected=1",
+		"a".repeat(129),
+	]) {
+		assert.throws(
+			() => canonical({}, [value]),
+			(error) => GatewayError.is(error) && error.param === "anthropic-beta",
+		);
+	}
 });
 
 test("a native field that contradicts the model's own setting is rejected", () => {
