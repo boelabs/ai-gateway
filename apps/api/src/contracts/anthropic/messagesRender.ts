@@ -101,15 +101,22 @@ const MAPPED_TOP_LEVEL_FIELDS: ReadonlySet<string> = new Set(
 	Object.keys(messagesRequestSchema.shape),
 );
 
-/** Beta names follow `feature-name-YYYY-MM-DD`; anything else is not a beta Anthropic documents. */
-const BETA_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*-\d{4}-\d{2}-\d{2}$/u;
+/**
+ * Safe `anthropic-beta` token: lowercase identifier segments separated by `-`, `_`, or `.`
+ * (covers `feature-name-YYYY-MM-DD`, compact dates like `claude-code-20250219`, and undated flags)
+ * while rejecting header injection and control characters.
+ */
+const BETA_NAME = /^[a-z0-9]+(?:[-._][a-z0-9]+)*$/u;
+const MAX_BETA_NAME_LENGTH = 128;
 
 function betaNames(values: readonly string[]): string[] {
 	const names = values
 		.flatMap((value) => value.split(","))
 		.map((name) => name.trim())
 		.filter((name) => name.length > 0);
-	const invalid = names.find((name) => !BETA_NAME.test(name));
+	const invalid = names.find(
+		(name) => name.length > MAX_BETA_NAME_LENGTH || !BETA_NAME.test(name),
+	);
 	if (invalid !== undefined) {
 		throw new GatewayError({
 			class: "bad_request",

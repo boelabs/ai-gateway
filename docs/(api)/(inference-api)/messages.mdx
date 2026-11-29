@@ -42,7 +42,8 @@ Messages-capable deployment instead of being silently dropped.
 `diagnostics` have no equivalent on other providers. They reach an Anthropic deployment exactly as
 sent, and a request that carries one is only routed to Anthropic. The `anthropic-beta` header is
 forwarded to Anthropic deployments together with the betas the gateway adds itself; each name must
-follow Anthropic's `feature-name-YYYY-MM-DD` form. Any other top-level field the API does not define
+be a valid lowercase beta token (such as `feature-name-YYYY-MM-DD` or `claude-code-20250219`). Any
+other top-level field the API does not define
 is rejected with `400 unknown_parameter` rather than dropped. The same goes for content: documents
 with citations or a text source, images by `file_id`, search results and tool definitions with
 Anthropic-only fields reach Anthropic as written, and only Anthropic.
