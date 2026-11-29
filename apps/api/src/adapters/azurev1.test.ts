@@ -225,6 +225,95 @@ test("azurefoundry: Kimi K3.1 Pro sends reasoning_effort", () => {
 	}
 });
 
+test("azurefoundry: Kimi fills tool message names from preceding assistant tool_calls", () => {
+	const toolRequest: CanonicalChatRequest = {
+		...request,
+		messages: [
+			{ role: "user", content: "check weather and render a chart" },
+			{
+				role: "assistant",
+				content: null,
+				toolCalls: [
+					{ id: "call_1", name: "get_weather", arguments: '{"city":"CCS"}' },
+					{ id: "call_2", name: "get_time", arguments: '{"tz":"UTC"}' },
+					{ id: "call_3", name: "custom_tool", arguments: "{}" },
+					{ id: "call_4", name: "render_chart", arguments: "{}" },
+				],
+			},
+			// Parallel tool results answered out of order.
+			{ role: "tool", toolCallId: "call_2", content: "12:00Z" },
+			{ role: "tool", toolCallId: "call_1", content: "28C" },
+			// Client-sent name wins.
+			{
+				role: "tool",
+				toolCallId: "call_3",
+				name: "client_override",
+				content: "ok",
+			},
+			// Unresolved id stays unchanged (no invented name).
+			{ role: "tool", toolCallId: "call_missing", content: "orphan" },
+			// Media-split tool message still gets its resolved name.
+			{
+				role: "tool",
+				toolCallId: "call_4",
+				content: [
+					{ type: "text", text: "chart" },
+					{ type: "image", url: "data:image/png;base64,AAAA" },
+				],
+			},
+		],
+	};
+
+	for (const model of ["Kimi-K3.1-Pro", "kimi-k2.6"]) {
+		const built = must(azurefoundryAdapter, "chat").buildRequest(
+			toolRequest,
+			context("chat_completions", model),
+		);
+		const { messages } = jsonBody(built);
+		assert.equal(messages[2].name, "get_time", model);
+		assert.equal(messages[3].name, "get_weather", model);
+		assert.equal(messages[4].name, "client_override", model);
+		assert.equal(messages[5].name, undefined, model);
+		assert.equal("name" in messages[5], false, model);
+		assert.equal(messages[6].role, "tool", model);
+		assert.equal(messages[6].name, "render_chart", model);
+		assert.equal(messages[7].role, "user", model);
+	}
+});
+
+test("azurefoundry: non-Kimi models do not fill tool message names", () => {
+	const toolRequest: CanonicalChatRequest = {
+		...request,
+		messages: [
+			{ role: "user", content: "check weather" },
+			{
+				role: "assistant",
+				content: null,
+				toolCalls: [
+					{ id: "call_1", name: "get_weather", arguments: "{}" },
+					{ id: "call_2", name: "get_time", arguments: "{}" },
+				],
+			},
+			{ role: "tool", toolCallId: "call_1", content: "28C" },
+			{
+				role: "tool",
+				toolCallId: "call_2",
+				name: "explicit_name",
+				content: "12:00Z",
+			},
+		],
+	};
+
+	const built = must(azurefoundryAdapter, "chat").buildRequest(
+		toolRequest,
+		context("chat_completions", "DeepSeek-V4-Pro"),
+	);
+	const { messages } = jsonBody(built);
+	assert.equal(messages[2].name, undefined);
+	assert.equal("name" in messages[2], false);
+	assert.equal(messages[3].name, "explicit_name");
+});
+
 test("azurefoundry: chat images go upstream inline only", () => {
 	assert.deepEqual(
 		azurefoundryAdapter.contentInputs?.chat_completions?.image?.sources,

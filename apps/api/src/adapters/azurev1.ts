@@ -151,6 +151,7 @@ export function makeAzurev1Adapter(
 		| "contentInputs"
 		| "embeddings"
 		| "supportsDeveloperRole"
+		| "toolMessageName"
 		| "imageTransports"
 		| "defaultImageTransport"
 		| "realtime"

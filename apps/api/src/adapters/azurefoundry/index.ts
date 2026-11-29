@@ -17,6 +17,8 @@ const base = makeAzurev1Adapter({
 	supportedChatTransports: ["chat_completions"],
 	// Foundry's Kimi models reject remote image URLs, so the gateway downloads and inlines them.
 	contentInputs: { chat_completions: { image: { sources: ["data_url"] } } },
+	// Kimi rejects tool messages whose tool name cannot be resolved; carry `name` explicitly.
+	toolMessageName: (model) => /^kimi/iu.test(model),
 });
 
 /** Foundry plus the Microsoft-Decision models, served on the resource's SystemOne path. */
