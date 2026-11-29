@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import {
 	anthropicContentBlocksFromProviderFields,
 	providerFieldsWithAnthropicContentBlocks,
+	providerFieldsWithAnthropicSystemMessage,
 	anthropicStreamBlockFromProviderFields,
 	anthropicStopReasonFromProviderFields,
 	googleContentPartsFromProviderFields,
@@ -17,6 +18,7 @@ import {
 	anthropicThinkingFromProviderFields,
 	openaiReasoningFromProviderFields,
 	providerFieldsWithOpenAIReasoning,
+	type AnthropicSystemMessageFields,
 	hasNonCanonicalAnthropicContent,
 	messageStateFromProviderFields,
 	providerFieldsWithMessageState,
@@ -378,57 +380,151 @@ function systemToCanonicalContent(
 	return null;
 }
 
+/** Native-only block types Anthropic accepts inside a mid-conversation `role: "system"` message. */
+const NATIVE_SYSTEM_BLOCK_TYPES = new Set([
+	"tool_addition",
+	"tool_removal",
+	"output_config",
+]);
+const TOOL_CHANGE_SYSTEM_BLOCKS = new Set(["tool_addition", "tool_removal"]);
+
+function parseSystemOutputConfig(
+	raw: unknown,
+	index: number,
+): Record<string, unknown> | undefined {
+	if (raw === undefined || raw === null) {
+		return undefined;
+	}
+	if (typeof raw !== "object" || Array.isArray(raw)) {
+		throw new GatewayError({
+			class: "bad_request",
+			code: "invalid_request_error",
+			param: `messages.${index}.output_config`,
+			message: "output_config on a system message must be an object",
+		});
+	}
+	const config = raw as Record<string, unknown>;
+	if (config.effort !== undefined && !isReasoningEffort(config.effort)) {
+		throw new GatewayError({
+			class: "bad_request",
+			code: "invalid_request_error",
+			param: `messages.${index}.output_config.effort`,
+			message: `Unsupported output_config.effort: ${String(config.effort)}`,
+		});
+	}
+	return structuredClone(config);
+}
+
 /**
  * A `role: "system"` entry in `messages` (Anthropic's mid-conversation system messages) becomes a
- * canonical system message in place; adapters decide how their wire carries it. Text only: the
- * tool_addition/tool_removal blocks have no canonical form, so they are rejected instead of dropped.
- * A turn-scoped message (`clear_at: "next_user_message"`) is cleared once a user message follows it,
- * so it never reaches the model.
+ * canonical system message in place. Plain text stays portable across providers; Anthropic-only
+ * directives (`clear_at: "next_user_message"`, per-message `output_config`, `tool_addition`,
+ * `tool_removal`, or `output_config` blocks) ride in `providerFields.anthropic.system_message` and
+ * require the native Messages wire so cache prefixes and directives are never silently altered.
  */
 function midConversationSystemToCanonical(
 	message: MessagesRequest["messages"][number],
 	index: number,
-	following: MessagesRequest["messages"],
-): CanonicalMessage | null {
+): { message: CanonicalMessage; requiresNativeWire: boolean } | null {
 	const param = `messages.${index}.content`;
-	const clearAt = (message as { clear_at?: unknown }).clear_at;
-	if (clearAt !== undefined && clearAt !== null) {
-		if (clearAt !== "never" && clearAt !== "next_user_message") {
+	const raw = message as { clear_at?: unknown; output_config?: unknown };
+	let clearAt: "never" | "next_user_message" | undefined;
+	if (raw.clear_at !== undefined && raw.clear_at !== null) {
+		if (raw.clear_at !== "never" && raw.clear_at !== "next_user_message") {
 			throw new GatewayError({
 				class: "bad_request",
 				code: "invalid_request_error",
 				param: `messages.${index}.clear_at`,
-				message: `Unsupported clear_at: ${String(clearAt)}`,
+				message: `Unsupported clear_at: ${String(raw.clear_at)}`,
 			});
 		}
-		if (
-			clearAt === "next_user_message" &&
-			following.some((later) => later.role === "user")
-		) {
+		clearAt = raw.clear_at;
+	}
+	const outputConfig = parseSystemOutputConfig(raw.output_config, index);
+	const nativeState: AnthropicSystemMessageFields = {
+		...(clearAt === undefined ? {} : { clear_at: clearAt }),
+		...(outputConfig === undefined ? {} : { output_config: outputConfig }),
+	};
+
+	if (typeof message.content === "string") {
+		if (message.content.length === 0 && outputConfig === undefined) {
 			return null;
 		}
+		return {
+			message: {
+				role: "system",
+				content: message.content,
+				...(Object.keys(nativeState).length > 0
+					? {
+							providerFields:
+								providerFieldsWithAnthropicSystemMessage(nativeState),
+						}
+					: {}),
+			},
+			requiresNativeWire:
+				clearAt === "next_user_message" || outputConfig !== undefined,
+		};
 	}
-	if (typeof message.content === "string") {
-		return message.content
-			? { role: "system", content: message.content }
-			: null;
-	}
+
 	const parts: CanonicalContentPart[] = [];
-	for (const raw of message.content) {
-		const block = raw as Block;
-		if (block.type !== undefined && block.type !== "text") {
-			throw new GatewayError({
-				class: "bad_request",
-				code: "invalid_request_error",
-				param,
-				message: `Unsupported block type in a system message: ${String(block.type)}`,
-			});
+	let hasNativeBlock = false;
+	let hasToolChangeBlock = false;
+	for (const item of message.content) {
+		const block = item as Block;
+		if (block.type === undefined || block.type === "text") {
+			parts.push(
+				withCacheControl({ type: "text", text: block.text ?? "" }, block),
+			);
+			continue;
 		}
-		parts.push(
-			withCacheControl({ type: "text", text: block.text ?? "" }, block),
-		);
+		if (NATIVE_SYSTEM_BLOCK_TYPES.has(block.type)) {
+			hasNativeBlock = true;
+			if (TOOL_CHANGE_SYSTEM_BLOCKS.has(block.type)) {
+				hasToolChangeBlock = true;
+			}
+			continue;
+		}
+		throw new GatewayError({
+			class: "bad_request",
+			code: "invalid_request_error",
+			param,
+			message: `Unsupported block type in a system message: ${String(block.type)}`,
+		});
 	}
-	return parts.length > 0 ? { role: "system", content: parts } : null;
+	if (clearAt === "next_user_message" && hasToolChangeBlock) {
+		throw new GatewayError({
+			class: "bad_request",
+			code: "invalid_request_error",
+			param: `messages.${index}.clear_at`,
+			message:
+				'clear_at "next_user_message" cannot be combined with tool_addition or tool_removal blocks',
+		});
+	}
+	if (message.content.length === 0 && outputConfig === undefined) {
+		return null;
+	}
+	if (
+		hasNativeBlock ||
+		(message.content.length === 0 && outputConfig !== undefined)
+	) {
+		nativeState.content_blocks = structuredClone(message.content);
+	}
+	return {
+		message: {
+			role: "system",
+			content: parts.length > 0 ? parts : null,
+			...(Object.keys(nativeState).length > 0
+				? {
+						providerFields:
+							providerFieldsWithAnthropicSystemMessage(nativeState),
+					}
+				: {}),
+		},
+		requiresNativeWire:
+			clearAt === "next_user_message" ||
+			outputConfig !== undefined ||
+			hasNativeBlock,
+	};
 }
 
 function toolResultToCanonical(
@@ -539,15 +635,15 @@ export function messagesRequestToCanonical(
 		}
 	}
 
+	let requiresNativeSystemWire = false;
 	for (const [index, m] of req.messages.entries()) {
 		if (m.role === "system") {
-			const system = midConversationSystemToCanonical(
-				m,
-				index,
-				req.messages.slice(index + 1),
-			);
+			const system = midConversationSystemToCanonical(m, index);
 			if (system) {
-				messages.push(system);
+				messages.push(system.message);
+				if (system.requiresNativeWire) {
+					requiresNativeSystemWire = true;
+				}
 			}
 			continue;
 		}
@@ -643,18 +739,13 @@ export function messagesRequestToCanonical(
 			continue;
 		}
 
-		// user: tool_result -> canonical tool message; the rest -> user content (preserving order).
-		let pending: CanonicalContentPart[] = [];
-		const flush = (): void => {
-			if (pending.length > 0) {
-				messages.push({ role: "user", content: pending });
-				pending = [];
-			}
-		};
+		// user: tool_result -> canonical tool messages first (so they immediately follow the
+		// assistant's tool calls on every wire), then any remaining user content in order.
+		const toolResults: CanonicalMessage[] = [];
+		const userParts: CanonicalContentPart[] = [];
 		for (const b of blocks) {
 			if (b.type === "tool_result") {
-				flush();
-				messages.push({
+				toolResults.push({
 					role: "tool",
 					toolCallId: stripThoughtSignatureId(b.tool_use_id ?? ""),
 					content: toolResultToCanonical(b.content),
@@ -666,11 +757,14 @@ export function messagesRequestToCanonical(
 			} else {
 				const p = blockToPart(b);
 				if (p) {
-					pending.push(p);
+					userParts.push(p);
 				}
 			}
 		}
-		flush();
+		messages.push(...toolResults);
+		if (userParts.length > 0) {
+			messages.push({ role: "user", content: userParts });
+		}
 	}
 
 	const u: CanonicalChatRequest = {
@@ -681,6 +775,7 @@ export function messagesRequestToCanonical(
 		stream: req.stream,
 	};
 	if (
+		requiresNativeSystemWire ||
 		messages.some(
 			(message) =>
 				Array.isArray(message.content) &&

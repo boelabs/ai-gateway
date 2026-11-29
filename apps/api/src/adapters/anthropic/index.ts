@@ -15,6 +15,7 @@ import { parseSSE } from "#core/sse.ts";
 
 import {
 	anthropicContentBlocksFromProviderFields,
+	anthropicSystemMessageFromProviderFields,
 	providerFieldsWithAnthropicContentBlocks,
 	providerFieldsWithAnthropicStreamBlock,
 	providerFieldsWithAnthropicStopReason,
@@ -360,15 +361,87 @@ function midInstructionBlock(
 	};
 }
 
-function buildMessages(req: CanonicalChatRequest): {
+/**
+ * Anthropic supports native mid-conversation `role: "system"` messages starting with Claude Opus
+ * 4.8 and the Claude 5 family (5.x, Fable 5, Mythos 5). Older Claude models reject `role: "system"`
+ * in `messages[]` and receive tagged instructions inside a `user` turn instead.
+ */
+const CLAUDE_FAMILY_VERSION = /^claude-[a-z]+-(\d+)(?:[-.](\d{1,2})(?=$|-))?/iu;
+
+function supportsMidConversationSystem(upstreamModel: string): boolean {
+	const match = CLAUDE_FAMILY_VERSION.exec(upstreamModel);
+	if (!match) {
+		return false;
+	}
+	const major = Number(match[1]);
+	const minor = match[2] === undefined ? 0 : Number(match[2]);
+	return major > 4 || (major === 4 && minor >= 8);
+}
+
+interface AnthropicWireMessage {
+	role: "user" | "assistant" | "system";
+	content: unknown;
+	clear_at?: "never" | "next_user_message";
+	output_config?: Record<string, unknown>;
+}
+
+function systemContentParts(
+	content: CanonicalMessage["content"],
+): CanonicalContentPart[] {
+	if (typeof content === "string") {
+		return content.length > 0 ? [{ type: "text", text: content }] : [];
+	}
+	return content ?? [];
+}
+
+function nativeSystemWireContent(
+	content: CanonicalMessage["content"],
+	nativeBlocks: Record<string, unknown>[] | undefined,
+): string | Record<string, unknown>[] {
+	if (nativeBlocks !== undefined) {
+		return nativeBlocks;
+	}
+	if (typeof content === "string") {
+		return content;
+	}
+	return systemContentParts(content).map(textPartToAnthropic);
+}
+
+/**
+ * Anthropic accepts a native mid-conversation `role: "system"` message after a `user` turn (or an
+ * `assistant` turn ending in a server tool result). An ordinary `assistant` turn cannot precede it.
+ */
+function lastMessageAllowsMidSystem(messages: AnthropicWireMessage[]): boolean {
+	const prev = messages.at(-1);
+	if (prev === undefined) {
+		return false;
+	}
+	if (prev.role === "user" || prev.role === "system") {
+		return true;
+	}
+	if (prev.role === "assistant" && Array.isArray(prev.content)) {
+		const lastBlock = prev.content.at(-1) as { type?: unknown } | undefined;
+		return (
+			typeof lastBlock?.type === "string" &&
+			lastBlock.type.endsWith("_tool_result")
+		);
+	}
+	return false;
+}
+
+function buildMessages(
+	req: CanonicalChatRequest,
+	ctx: AdapterContext,
+): {
 	system?: string | Record<string, unknown>[];
-	messages: Array<{ role: "user" | "assistant"; content: unknown }>;
+	messages: AnthropicWireMessage[];
 } {
 	// We accumulate the system as text blocks. If any carries cache_control we emit it as an array
 	// (to place the prompt-caching breakpoint); otherwise we flatten it to a string (back-compat).
 	const systemBlocks: Record<string, unknown>[] = [];
 	let systemHasCacheControl = false;
-	const messages: Array<{ role: "user" | "assistant"; content: unknown }> = [];
+	const messages: AnthropicWireMessage[] = [];
+	const nativeMidSystem = supportsMidConversationSystem(ctx.upstreamModel);
 	// Consecutive assistant messages are one turn: /v1/responses splits a turn into a message item
 	// and function_call items, and Anthropic binds thinking to the turn as it was returned.
 	let turn: CanonicalMessage[] = [];
@@ -380,39 +453,98 @@ function buildMessages(req: CanonicalChatRequest): {
 		turn = [];
 	};
 
-	// Only the leading system/developer messages form the top-level `system`. Responses API clients
-	// also send developer messages mid-conversation (context updates, local compaction summaries);
-	// folding those into `system` would change the prefix Anthropic signed the earlier thinking
-	// against, and would merge the assistant turns on both sides. They stay in position as user
-	// messages instead, held back until the pending tool results are in so `tool_result` blocks
-	// keep immediately following their `tool_use`.
+	// Only the leading system/developer messages form the top-level `system`. Mid-conversation
+	// system/developer messages stay in position, held back until pending tool results are emitted so
+	// `tool_result` blocks keep immediately following their `tool_use`. On Claude 4.8+ / 5+ models
+	// (and whenever Anthropic-only directives like `output_config` / `tool_addition` / `clear_at`
+	// are carried) they emit natively as `role: "system"` in valid positions; otherwise they fall
+	// back to tagged instructions inside a `user` turn so older models and cross-wire turns still work.
 	let conversationStarted = false;
-	let midInstructions: Record<string, unknown>[] = [];
-	const flushMidInstructions = (): void => {
-		if (midInstructions.length > 0) {
-			messages.push({ role: "user", content: midInstructions });
-			midInstructions = [];
+	let pendingMidSystems: Array<{ message: CanonicalMessage; index: number }> =
+		[];
+	const flushMidSystems = (
+		nextRole: "user" | "assistant" | undefined,
+	): void => {
+		if (pendingMidSystems.length === 0) {
+			return;
 		}
+		let fallbackBlocks: Record<string, unknown>[] = [];
+		const flushFallback = (): void => {
+			if (fallbackBlocks.length > 0) {
+				messages.push({ role: "user", content: fallbackBlocks });
+				fallbackBlocks = [];
+			}
+		};
+		for (const { message, index } of pendingMidSystems) {
+			const native = anthropicSystemMessageFromProviderFields(
+				message.providerFields,
+			);
+			const hasNativeDirective =
+				native?.output_config !== undefined ||
+				native?.content_blocks !== undefined;
+			if (
+				native?.clear_at === "next_user_message" &&
+				!hasNativeDirective &&
+				!nativeMidSystem
+			) {
+				const cleared = req.messages
+					.slice(index + 1)
+					.some((later) => later.role === "user" || later.role === "tool");
+				if (!cleared) {
+					for (const part of systemContentParts(message.content)) {
+						fallbackBlocks.push(
+							midInstructionBlock(message.role as "system" | "developer", part),
+						);
+					}
+				}
+				continue;
+			}
+			const emitNative =
+				hasNativeDirective ||
+				(nativeMidSystem &&
+					(native?.clear_at === "next_user_message" ||
+						(lastMessageAllowsMidSystem(messages) &&
+							(nextRole === undefined || nextRole === "assistant"))));
+			if (emitNative) {
+				flushFallback();
+				messages.push({
+					role: "system",
+					content: nativeSystemWireContent(
+						message.content,
+						native?.content_blocks,
+					),
+					...(native?.clear_at === undefined
+						? {}
+						: { clear_at: native.clear_at }),
+					...(native?.output_config === undefined
+						? {}
+						: { output_config: native.output_config }),
+				});
+				continue;
+			}
+			for (const part of systemContentParts(message.content)) {
+				fallbackBlocks.push(
+					midInstructionBlock(message.role as "system" | "developer", part),
+				);
+			}
+		}
+		flushFallback();
+		pendingMidSystems = [];
 	};
 
-	for (const message of req.messages) {
+	for (const [index, message] of req.messages.entries()) {
 		if (message.role === "system" || message.role === "developer") {
-			const { content } = message;
-			let parts: CanonicalContentPart[] = [];
-			if (typeof content === "string") {
-				if (content.length > 0) {
-					parts = [{ type: "text", text: content }];
-				}
-			} else if (content !== null) {
-				parts = content;
-			}
-			if (conversationStarted) {
+			const native = anthropicSystemMessageFromProviderFields(
+				message.providerFields,
+			);
+			const hasNativeDirective =
+				native?.output_config !== undefined ||
+				native?.content_blocks !== undefined;
+			if (conversationStarted || hasNativeDirective) {
 				flushTurn();
-				for (const part of parts) {
-					midInstructions.push(midInstructionBlock(message.role, part));
-				}
+				pendingMidSystems.push({ message, index });
 			} else {
-				for (const part of parts) {
+				for (const part of systemContentParts(message.content)) {
 					const block = textPartToAnthropic(part);
 					if (block.cache_control !== undefined) {
 						systemHasCacheControl = true;
@@ -425,7 +557,7 @@ function buildMessages(req: CanonicalChatRequest): {
 		conversationStarted = true;
 
 		if (message.role !== "tool") {
-			flushMidInstructions();
+			flushMidSystems(message.role === "assistant" ? "assistant" : "user");
 		}
 
 		if (message.role === "tool") {
@@ -461,7 +593,7 @@ function buildMessages(req: CanonicalChatRequest): {
 		});
 	}
 	flushTurn();
-	flushMidInstructions();
+	flushMidSystems(undefined);
 
 	let system: string | Record<string, unknown>[] | undefined;
 	if (systemBlocks.length > 0) {
@@ -721,7 +853,7 @@ function buildBody(
 		model: ctx.upstreamModel,
 		max_tokens: req.maxTokens ?? ctx.meta.maxOutputTokens ?? DEFAULT_MAX_TOKENS,
 		stream: req.stream,
-		...buildMessages(req),
+		...buildMessages(req, ctx),
 	};
 	if (ctx.serviceMode === "fast") {
 		body.speed = "fast";
@@ -1753,9 +1885,13 @@ const chat: ChatHandler = {
 const messageTokenCount: MessageTokenCountHandler = {
 	buildRequest(req, ctx) {
 		const body = buildTokenCountBody(req, ctx);
+		const betas = [...(req.canonical.messagesTransport?.betas ?? [])];
+		if (hasBlockBinding(body)) {
+			betas.push(THINKING_BINDING_BETA);
+		}
 		const { base, headers } = requestHeaders(ctx, {
 			providerFileId: requestUsesProviderFileId(req.canonical),
-			...(hasBlockBinding(body) ? { betas: [THINKING_BINDING_BETA] } : {}),
+			...(betas.length > 0 ? { betas } : {}),
 		});
 		return {
 			method: "POST",

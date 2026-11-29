@@ -31,7 +31,7 @@ El router prefiere el transport nativo de Messages cuando está disponible. `top
 
 ## Mensajes system a mitad de la conversación [#mid-conversation-system-messages]
 
-Una entrada `role: "system"` en `messages` se acepta, como en la API de Anthropic, y rige desde su posición. El campo `system` de nivel superior sigue llevando las instrucciones de toda la conversación. Un mensaje system contiene solo texto: los bloques `tool_addition` y `tool_removal` se rechazan con `400 invalid_request_error`. `clear_at: "next_user_message"` descarta el mensaje cuando existe un mensaje `user` posterior. Los proveedores sin rol system en esa posición lo reciben como instrucciones etiquetadas dentro de un turno de usuario.
+Una entrada `role: "system"` en `messages` se acepta, como en la API de Anthropic, y rige desde su posición. El campo `system` de nivel superior sigue llevando las instrucciones de toda la conversación. Los mensajes system de texto plano siguen siendo portables: los deployments de Anthropic en modelos compatibles (Claude Opus 4.8 y la familia Claude 5) emiten `role: "system"` de forma nativa en posiciones válidas, mientras que los modelos anteriores de Claude y los proveedores sin rol system en esa posición lo reciben como instrucciones etiquetadas dentro de un turno de usuario. Las directivas exclusivas de Anthropic en un mensaje system (`clear_at: "next_user_message"`, `output_config` por mensaje y bloques `tool_addition`/`tool_removal`) llegan intactas a Anthropic y requieren un deployment nativo de Messages.
 
 ## Breakpoints de prompt caching [#prompt-caching-breakpoints]
 

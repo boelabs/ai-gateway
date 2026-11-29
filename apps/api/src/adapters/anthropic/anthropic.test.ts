@@ -1130,6 +1130,261 @@ test("anthropic.buildRequest: mid-conversation developer message waits for pendi
 	assert.equal(body.system, undefined);
 });
 
+test("anthropic.buildRequest: Claude 4.8+ and 5.x emit native mid-conversation role system", () => {
+	for (const upstreamModel of [
+		"claude-sonnet-5-5",
+		"claude-opus-5-5",
+		"claude-opus-4-8",
+		"claude-fable-5-2",
+	]) {
+		const body = jsonBody(
+			must(anthropicAdapter, "chat").buildRequest(
+				{
+					...req,
+					messages: [
+						{
+							role: "system",
+							content: [
+								{
+									type: "text",
+									text: "Top rules.",
+									cacheControl: { type: "ephemeral" },
+								},
+							],
+						},
+						{
+							role: "user",
+							content: [
+								{
+									type: "text",
+									text: "hii",
+									cacheControl: { type: "ephemeral" },
+								},
+							],
+						},
+						{ role: "system", content: "# Environment\nPlatform: win32" },
+					],
+				},
+				{ ...ctx, upstreamModel },
+			),
+		);
+		assert.deepEqual(body.system, [
+			{
+				type: "text",
+				text: "Top rules.",
+				cache_control: { type: "ephemeral" },
+			},
+		]);
+		assert.deepEqual(body.messages, [
+			{
+				role: "user",
+				content: [
+					{ type: "text", text: "hii", cache_control: { type: "ephemeral" } },
+				],
+			},
+			{ role: "system", content: "# Environment\nPlatform: win32" },
+		]);
+	}
+});
+
+test("anthropic.buildRequest: older Claude models keep tagged user fallback for plain mid-conversation system", () => {
+	for (const upstreamModel of [
+		"claude-sonnet-4-6",
+		"claude-opus-4-7",
+		"claude-sonnet-4-5-20250929",
+		"claude-3-haiku",
+	]) {
+		const body = jsonBody(
+			must(anthropicAdapter, "chat").buildRequest(
+				{
+					...req,
+					messages: [
+						{ role: "user", content: "hi" },
+						{ role: "system", content: "Env update." },
+					],
+				},
+				{ ...ctx, upstreamModel },
+			),
+		);
+		assert.deepEqual(body.messages, [
+			{ role: "user", content: "hi" },
+			{
+				role: "user",
+				content: [
+					{
+						type: "text",
+						text: "<system_message>\nEnv update.\n</system_message>",
+					},
+				],
+			},
+		]);
+	}
+});
+
+test("anthropic.buildRequest: invalid placement on Claude 5.x falls back instead of emitting illegal role system", () => {
+	const sonnet55 = { ...ctx, upstreamModel: "claude-sonnet-5-5" };
+	// Immediately before a user message: Anthropic requires system to precede assistant or end.
+	const beforeUser = jsonBody(
+		must(anthropicAdapter, "chat").buildRequest(
+			{
+				...req,
+				messages: [
+					{ role: "user", content: "one" },
+					{ role: "system", content: "Note." },
+					{ role: "user", content: "two" },
+				],
+			},
+			sonnet55,
+		),
+	);
+	assert.deepEqual(
+		beforeUser.messages.map((m: { role: string }) => m.role),
+		["user", "user", "user"],
+	);
+	assert.match(beforeUser.messages[1].content[0].text, /<system_message>/u);
+
+	// After an ordinary assistant turn: keeps turns separated without violating placement rules.
+	const afterAssistant = jsonBody(
+		must(anthropicAdapter, "chat").buildRequest(
+			{
+				...req,
+				messages: [
+					{ role: "user", content: "one" },
+					{ role: "assistant", content: "reply" },
+					{ role: "developer", content: "Context update." },
+					{ role: "assistant", content: "reply-2" },
+				],
+			},
+			sonnet55,
+		),
+	);
+	assert.deepEqual(
+		afterAssistant.messages.map((m: { role: string }) => m.role),
+		["user", "assistant", "user", "assistant"],
+	);
+});
+
+test("anthropic.buildRequest: native system message emits after server tool result and carries clear_at, output_config, and tool blocks", () => {
+	const sonnet55 = { ...ctx, upstreamModel: "claude-sonnet-5-5" };
+	const toolBlocks = [
+		{
+			type: "tool_addition",
+			tool: { type: "tool_reference", name: "lookup" },
+		},
+	];
+	const body = jsonBody(
+		must(anthropicAdapter, "chat").buildRequest(
+			{
+				...req,
+				messages: [
+					{ role: "user", content: "search" },
+					{
+						role: "system",
+						content: "Keep it brief.",
+						providerFields: {
+							anthropic: {
+								system_message: { clear_at: "next_user_message" },
+							},
+						},
+					},
+					{
+						role: "assistant",
+						content: null,
+						providerFields: {
+							anthropic: {
+								content_blocks: [
+									{
+										type: "server_tool_use",
+										id: "srvtoolu_1",
+										name: "web_search",
+										input: { query: "status" },
+									},
+									{
+										type: "web_search_tool_result",
+										tool_use_id: "srvtoolu_1",
+										content: [],
+									},
+								],
+							},
+						},
+					},
+					{
+						role: "system",
+						content: null,
+						providerFields: {
+							anthropic: {
+								system_message: {
+									content_blocks: toolBlocks,
+								},
+							},
+						},
+					},
+					{
+						role: "assistant",
+						content: "Done.",
+					},
+					{
+						role: "system",
+						content: null,
+						providerFields: {
+							anthropic: {
+								system_message: {
+									content_blocks: [],
+									output_config: { effort: "low" },
+								},
+							},
+						},
+					},
+					{ role: "user", content: "summarize" },
+				],
+			},
+			sonnet55,
+		),
+	);
+	assert.deepEqual(body.messages[1], {
+		role: "system",
+		content: "Keep it brief.",
+		clear_at: "next_user_message",
+	});
+	assert.deepEqual(body.messages[3], {
+		role: "system",
+		content: toolBlocks,
+	});
+	assert.deepEqual(body.messages[5], {
+		role: "system",
+		content: [],
+		output_config: { effort: "low" },
+	});
+
+	// On an older model without native role system, a cleared turn-scoped message is dropped.
+	const olderBody = jsonBody(
+		must(anthropicAdapter, "chat").buildRequest(
+			{
+				...req,
+				messages: [
+					{ role: "user", content: "a" },
+					{
+						role: "system",
+						content: "Keep it brief.",
+						providerFields: {
+							anthropic: {
+								system_message: { clear_at: "next_user_message" },
+							},
+						},
+					},
+					{ role: "assistant", content: "b" },
+					{ role: "user", content: "c" },
+				],
+			},
+			{ ...ctx, upstreamModel: "claude-sonnet-4-6" },
+		),
+	);
+	assert.deepEqual(
+		olderBody.messages.map((m: { role: string }) => m.role),
+		["user", "assistant", "user"],
+	);
+});
+
 test("anthropic.buildRequest: top_k and metadata use their native fields", () => {
 	const built = must(anthropicAdapter, "chat").buildRequest(
 		{

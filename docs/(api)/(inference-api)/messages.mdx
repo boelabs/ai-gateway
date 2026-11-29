@@ -50,11 +50,13 @@ Anthropic-only fields reach Anthropic as written, and only Anthropic.
 ## Mid-conversation system messages
 
 A `role: "system"` entry in `messages` is accepted, as in Anthropic's API, and applies from its position
-onward. The top-level `system` field still carries the instructions for the whole conversation. A
-system message holds text only: `tool_addition` and `tool_removal` blocks are rejected with
-`400 invalid_request_error`. `clear_at: "next_user_message"` drops the message once a later `user`
-message exists. Providers without a system role at that position receive it as tagged instructions in a
-user turn.
+onward. The top-level `system` field still carries the instructions for the whole conversation. Plain
+text system messages stay portable: Anthropic deployments on models that support them (Claude Opus 4.8
+and the Claude 5 family) emit `role: "system"` natively in valid positions, while older Claude models
+and providers without a mid-conversation system role receive them as tagged instructions in a user turn.
+Anthropic-only directives on a system message (`clear_at: "next_user_message"`, per-message
+`output_config`, and `tool_addition`/`tool_removal` blocks) travel verbatim to Anthropic and require a
+native Messages deployment.
 
 ## Prompt-caching breakpoints
 
