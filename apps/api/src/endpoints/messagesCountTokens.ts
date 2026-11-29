@@ -27,6 +27,18 @@ import {
 	messagesRequestSchema,
 } from "#contracts/anthropic/messages.ts";
 
+/** Operation-log metadata for a completed count_tokens request, always carrying terminal evidence. */
+export function tokenCountSuccessMetadata(
+	mode: "native" | "estimated",
+	extra: Record<string, unknown> = {},
+): Record<string, unknown> {
+	return {
+		...extra,
+		tokenCount: { mode },
+		terminal: completedTerminal(),
+	};
+}
+
 /** POST /v1/messages/count_tokens - native when available, deterministic portable fallback otherwise. */
 export async function messagesCountTokensHandler(
 	c: Context<AppEnv>,
@@ -114,14 +126,14 @@ export async function messagesCountTokensHandler(
 			log.applyRouting(routing);
 			log.upstreamTtftMs = Date.now() - routing.upstreamStartedAt;
 			response = { input_tokens: routing.value.inputTokens };
-			metadata = {
-				...candidateMetadata(routing.candidate),
-				tokenCount: { mode: "native" },
-			};
+			metadata = tokenCountSuccessMetadata(
+				"native",
+				candidateMetadata(routing.candidate),
+			);
 			await finish();
 		} else {
 			response = { input_tokens: estimateMessagesInputTokens(parsed) };
-			metadata = { tokenCount: { mode: "estimated" } };
+			metadata = tokenCountSuccessMetadata("estimated");
 		}
 
 		log.write({

@@ -814,6 +814,9 @@ function finalizeOperation(
 		: {
 				class: "server",
 				code: "missing_terminal_evidence",
+				http_status: input.httpStatus,
+				message:
+					"Operation finished without recording terminal completion evidence",
 				failure_kind: "gateway",
 			};
 	const persistenceTelemetry = startOperationChildTelemetry(
