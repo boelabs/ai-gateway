@@ -440,3 +440,42 @@ test("new providers: context overflow 400 -> context_window (by message)", () =>
 		assert.equal(ge.class, "context_window", adapter.key);
 	}
 });
+
+test("moonshot: fills tool message names from preceding assistant tool_calls", () => {
+	const toolRequest: CanonicalChatRequest = {
+		...req,
+		messages: [
+			{ role: "user", content: "run two tools" },
+			{
+				role: "assistant",
+				content: null,
+				toolCalls: [
+					{ id: "call_a", name: "alpha", arguments: "{}" },
+					{ id: "call_b", name: "beta", arguments: "{}" },
+				],
+			},
+			{ role: "tool", toolCallId: "call_b", content: "b" },
+			{ role: "tool", toolCallId: "call_a", content: "a" },
+			{ role: "tool", toolCallId: "call_orphan", content: "x" },
+		],
+	};
+
+	const moonshotBody = jsonBody(
+		must(moonshotAdapter, "chat").buildRequest(
+			toolRequest,
+			ctx("kimi-k3", "moonshot", { apiKey: "k" }),
+		),
+	);
+	assert.equal(moonshotBody.messages[2].name, "beta");
+	assert.equal(moonshotBody.messages[3].name, "alpha");
+	assert.equal("name" in moonshotBody.messages[4], false);
+
+	const deepseekBody = jsonBody(
+		must(deepseekAdapter, "chat").buildRequest(
+			toolRequest,
+			ctx("deepseek-v4-pro", "deepseek", { apiKey: "k" }),
+		),
+	);
+	assert.equal("name" in deepseekBody.messages[2], false);
+	assert.equal("name" in deepseekBody.messages[3], false);
+});

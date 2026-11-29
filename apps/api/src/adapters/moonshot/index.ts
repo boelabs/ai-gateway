@@ -19,6 +19,8 @@ export const moonshotAdapter = makeOpenAIStyleAdapter({
 	supportsTopK: true,
 	// Its thinking models need their reasoning_content back in later requests.
 	replayReasoningContent: true,
+	// Kimi rejects tool messages whose tool name cannot be resolved; carry `name` explicitly.
+	toolMessageName: true,
 	refineBadRequest: contextWindowRefine,
 });
 

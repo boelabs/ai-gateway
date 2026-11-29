@@ -119,6 +119,12 @@ export interface OpenAIStyleConfig {
 	supportsTopK?: boolean;
 	/** Send assistant `reasoning_content` back (see BuildChatBodyOptions.replayReasoningContent). */
 	replayReasoningContent?: boolean;
+	/**
+	 * Fill `name` on `role: "tool"` messages from the matching assistant `tool_call` (see
+	 * BuildChatBodyOptions.toolMessageName). Pass a predicate when only some models on a
+	 * multi-model upstream need it.
+	 */
+	toolMessageName?: boolean | ((upstreamModel: string) => boolean);
 	/** See BuildChatBodyOptions.assistantMessageFields. */
 	assistantMessageFields?: BuildChatBodyOptions["assistantMessageFields"];
 	/** OpenAI uses Bearer; Azure v1 with a key uses the api-key header. */
@@ -601,6 +607,10 @@ export function makeOpenAIStyleAdapter(config: OpenAIStyleConfig): Adapter {
 					),
 				};
 			}
+			const toolMessageName =
+				typeof config.toolMessageName === "function"
+					? config.toolMessageName(ctx.upstreamModel)
+					: config.toolMessageName === true;
 			return {
 				method: "POST",
 				url: `${base}/chat/completions`,
@@ -613,6 +623,7 @@ export function makeOpenAIStyleAdapter(config: OpenAIStyleConfig): Adapter {
 							: "system",
 						supportsTopK: config.supportsTopK === true,
 						replayReasoningContent: config.replayReasoningContent === true,
+						toolMessageName,
 						...(config.assistantMessageFields
 							? { assistantMessageFields: config.assistantMessageFields }
 							: {}),
