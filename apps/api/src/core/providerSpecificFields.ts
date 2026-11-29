@@ -340,6 +340,64 @@ export function providerFieldsWithAnthropicSystemMessage(
 	return { anthropic: { system_message: structuredClone(state) } };
 }
 
+/** Native Anthropic fields on a non-streaming `Message` (`safeguard_results`, `diagnostics`, ...). */
+export function anthropicResponseFieldsFromProviderFields(
+	fields: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+	const value = recordValue(recordValue(fields?.anthropic)?.response_fields);
+	return value === undefined ? undefined : structuredClone(value);
+}
+
+export function providerFieldsWithAnthropicResponseFields(
+	fields: Record<string, unknown>,
+): Record<string, unknown> {
+	return { anthropic: { response_fields: structuredClone(fields) } };
+}
+
+/** Native Anthropic fields on a streamed `message_start.message` (`diagnostics`, `container`, ...). */
+export function anthropicMessageStartFieldsFromProviderFields(
+	fields: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+	const value = recordValue(
+		recordValue(fields?.anthropic)?.message_start_fields,
+	);
+	return value === undefined ? undefined : structuredClone(value);
+}
+
+export function providerFieldsWithAnthropicMessageStartFields(
+	fields: Record<string, unknown>,
+): Record<string, unknown> {
+	return { anthropic: { message_start_fields: structuredClone(fields) } };
+}
+
+export interface AnthropicMessageDeltaFields {
+	event?: Record<string, unknown>;
+	delta?: Record<string, unknown>;
+}
+
+/** Native Anthropic fields on a streamed `message_delta`, keeping event-level and delta-level placement intact. */
+export function anthropicMessageDeltaFieldsFromProviderFields(
+	fields: Record<string, unknown> | undefined,
+): AnthropicMessageDeltaFields | undefined {
+	const raw = recordValue(recordValue(fields?.anthropic)?.message_delta_fields);
+	if (raw === undefined) {
+		return undefined;
+	}
+	const event = recordValue(raw.event);
+	const delta = recordValue(raw.delta);
+	const out: AnthropicMessageDeltaFields = {
+		...(event === undefined ? {} : { event: structuredClone(event) }),
+		...(delta === undefined ? {} : { delta: structuredClone(delta) }),
+	};
+	return Object.keys(out).length > 0 ? out : undefined;
+}
+
+export function providerFieldsWithAnthropicMessageDeltaFields(
+	fields: AnthropicMessageDeltaFields,
+): Record<string, unknown> {
+	return { anthropic: { message_delta_fields: structuredClone(fields) } };
+}
+
 function toolInput(args: string): Record<string, unknown> {
 	try {
 		return recordValue(JSON.parse(args)) ?? {};
