@@ -298,6 +298,48 @@ export function providerFieldsWithAnthropicStopReason(
 	return { anthropic: { stop_reason: reason } };
 }
 
+/**
+ * Anthropic-only fields on a mid-conversation `role: "system"` message (`clear_at`, per-message
+ * `output_config`, and native content blocks such as `tool_addition` / `tool_removal`).
+ */
+export interface AnthropicSystemMessageFields {
+	clear_at?: "never" | "next_user_message";
+	output_config?: Record<string, unknown>;
+	content_blocks?: Record<string, unknown>[];
+}
+
+export function anthropicSystemMessageFromProviderFields(
+	fields: Record<string, unknown> | undefined,
+): AnthropicSystemMessageFields | undefined {
+	const raw = recordValue(recordValue(fields?.anthropic)?.system_message);
+	if (raw === undefined) {
+		return undefined;
+	}
+	const out: AnthropicSystemMessageFields = {};
+	if (raw.clear_at === "never" || raw.clear_at === "next_user_message") {
+		out.clear_at = raw.clear_at;
+	}
+	const outputConfig = recordValue(raw.output_config);
+	if (outputConfig !== undefined) {
+		out.output_config = structuredClone(outputConfig);
+	}
+	if (Array.isArray(raw.content_blocks)) {
+		out.content_blocks = raw.content_blocks
+			.filter(
+				(block): block is Record<string, unknown> =>
+					recordValue(block) !== undefined,
+			)
+			.map((block) => structuredClone(block));
+	}
+	return Object.keys(out).length > 0 ? out : undefined;
+}
+
+export function providerFieldsWithAnthropicSystemMessage(
+	state: AnthropicSystemMessageFields,
+): Record<string, unknown> {
+	return { anthropic: { system_message: structuredClone(state) } };
+}
+
 function toolInput(args: string): Record<string, unknown> {
 	try {
 		return recordValue(JSON.parse(args)) ?? {};

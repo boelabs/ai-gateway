@@ -221,6 +221,49 @@ test("the native count body drops gateway state carriers", () => {
 	]);
 });
 
+test("the native count_tokens request forwards client anthropic-beta headers", () => {
+	const req = messagesRequestToCanonical(
+		messagesRequestSchema.parse({
+			model: "claude",
+			max_tokens: 64,
+			messages: [
+				{ role: "user", content: "hi" },
+				{
+					role: "system",
+					clear_at: "next_user_message",
+					content: "Be brief.",
+				},
+			],
+		}),
+		{ betas: ["mid-conversation-system-clear-at-2026-08-21"] },
+	);
+	const built = (
+		anthropicAdapter.messageTokenCount as NonNullable<
+			typeof anthropicAdapter.messageTokenCount
+		>
+	).buildRequest(
+		{
+			canonical: req,
+			rawBody: {
+				model: "claude",
+				messages: [
+					{ role: "user", content: "hi" },
+					{
+						role: "system",
+						clear_at: "next_user_message",
+						content: "Be brief.",
+					},
+				],
+			},
+		},
+		{ ...ctx, upstreamModel: "claude-sonnet-5-5" },
+	);
+	assert.equal(
+		built.headers["anthropic-beta"],
+		"mid-conversation-system-clear-at-2026-08-21",
+	);
+});
+
 test("custom tool fields with no function form keep the definitions native", () => {
 	const tools = [
 		{

@@ -54,13 +54,17 @@ export async function messagesCountTokensHandler(
 		const parsed = parseBody(messagesTokenCountRequestSchema, json);
 		log.publicModel = parsed.model;
 		await preflight(c, parsed.model);
+		const beta = c.req.header("anthropic-beta");
 		const canonical = messagesRequestToCanonical(
 			messagesRequestSchema.parse({
 				...parsed,
 				max_tokens: 1,
 				stream: false,
 			}),
-			{ messageState: messageStateCodec },
+			{
+				messageState: messageStateCodec,
+				...(beta === undefined ? {} : { betas: [beta] }),
+			},
 		);
 		const candidates = await listDeploymentCandidates(
 			parseServiceMode(canonical.model).publicModel,

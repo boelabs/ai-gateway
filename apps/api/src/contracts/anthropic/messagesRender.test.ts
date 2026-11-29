@@ -87,6 +87,256 @@ test("request->canonical: system, string content, max_tokens", () => {
 	assert.equal(u.maxTokens, 100);
 });
 
+test("request->canonical: a role system message in messages stays in place as a system message", () => {
+	const u = messagesRequestToCanonical(
+		parse({
+			model: "claude",
+			max_tokens: 100,
+			system: "Be brief.",
+			messages: [
+				{ role: "user", content: [{ type: "text", text: "hello" }] },
+				{ role: "system", content: "Today is Friday." },
+			],
+		}),
+	);
+	assert.deepEqual(
+		u.messages.map((m) => m.role),
+		["system", "user", "system"],
+	);
+	assert.equal(u.messages[2]!.content, "Today is Friday.");
+});
+
+test("request->canonical: a system message with text blocks keeps them as parts", () => {
+	const u = messagesRequestToCanonical(
+		parse({
+			model: "claude",
+			max_tokens: 100,
+			messages: [
+				{ role: "user", content: "hello" },
+				{
+					role: "system",
+					content: [{ type: "text", text: "Context update." }],
+				},
+			],
+		}),
+	);
+	assert.deepEqual(u.messages[1], {
+		role: "system",
+		content: [{ type: "text", text: "Context update." }],
+	});
+});
+
+test("request->canonical: clear_at next_user_message stays in place for Anthropic native wire", () => {
+	const scoped = (clearAt: string) => ({
+		role: "system",
+		clear_at: clearAt,
+		content: "Keep it short.",
+	});
+	const nextUser = messagesRequestToCanonical(
+		parse({
+			model: "claude",
+			max_tokens: 100,
+			messages: [
+				{ role: "user", content: "a" },
+				scoped("next_user_message"),
+				{ role: "assistant", content: "b" },
+				{ role: "user", content: "c" },
+			],
+		}),
+	);
+	assert.deepEqual(
+		nextUser.messages.map((m) => m.role),
+		["user", "system", "assistant", "user"],
+	);
+	assert.equal(nextUser.requiresNativeWire, true);
+	assert.deepEqual(nextUser.messages[1]?.providerFields, {
+		anthropic: { system_message: { clear_at: "next_user_message" } },
+	});
+
+	const persistent = messagesRequestToCanonical(
+		parse({
+			model: "claude",
+			max_tokens: 100,
+			messages: [
+				{ role: "user", content: "a" },
+				scoped("never"),
+				{ role: "assistant", content: "b" },
+			],
+		}),
+	);
+	assert.equal(persistent.requiresNativeWire, undefined);
+	assert.deepEqual(persistent.messages[1]?.providerFields, {
+		anthropic: { system_message: { clear_at: "never" } },
+	});
+});
+
+test("request->canonical: system messages preserve tool changes and output_config natively", () => {
+	const toolBlocks = [
+		{ type: "text", text: "Enable search." },
+		{
+			type: "tool_addition",
+			tool: { type: "tool_reference", name: "web_search" },
+		},
+		{
+			type: "tool_removal",
+			tool: { type: "tool_reference", name: "legacy_tool" },
+		},
+	];
+	const withTools = messagesRequestToCanonical(
+		parse({
+			model: "claude",
+			max_tokens: 100,
+			messages: [
+				{ role: "user", content: "hello" },
+				{ role: "system", content: toolBlocks },
+			],
+		}),
+	);
+	assert.equal(withTools.requiresNativeWire, true);
+	assert.deepEqual(withTools.messages[1]?.providerFields, {
+		anthropic: { system_message: { content_blocks: toolBlocks } },
+	});
+
+	const directiveOnly = messagesRequestToCanonical(
+		parse({
+			model: "claude",
+			max_tokens: 100,
+			messages: [
+				{ role: "user", content: "hello" },
+				{ role: "assistant", content: "hi" },
+				{
+					role: "system",
+					content: [],
+					output_config: { effort: "low" },
+				},
+				{ role: "user", content: "summarize" },
+			],
+		}),
+	);
+	assert.equal(directiveOnly.requiresNativeWire, true);
+	assert.deepEqual(
+		directiveOnly.messages.map((m) => m.role),
+		["user", "assistant", "system", "user"],
+	);
+	assert.deepEqual(directiveOnly.messages[2]?.providerFields, {
+		anthropic: {
+			system_message: {
+				output_config: { effort: "low" },
+				content_blocks: [],
+			},
+		},
+	});
+});
+
+test("request->canonical: system messages reject invalid blocks, clear_at combos, and bad output_config", () => {
+	assert.throws(
+		() =>
+			messagesRequestToCanonical(
+				parse({
+					model: "claude",
+					max_tokens: 100,
+					messages: [
+						{ role: "user", content: "hello" },
+						{
+							role: "system",
+							content: [
+								{ type: "image", source: { type: "url", url: "https://x" } },
+							],
+						},
+					],
+				}),
+			),
+		/Unsupported block type in a system message: image/u,
+	);
+	assert.throws(
+		() =>
+			messagesRequestToCanonical(
+				parse({
+					model: "claude",
+					max_tokens: 100,
+					messages: [
+						{ role: "user", content: "hello" },
+						{ role: "system", clear_at: "soon", content: "x" },
+					],
+				}),
+			),
+		/Unsupported clear_at: soon/u,
+	);
+	assert.throws(
+		() =>
+			messagesRequestToCanonical(
+				parse({
+					model: "claude",
+					max_tokens: 100,
+					messages: [
+						{ role: "user", content: "hello" },
+						{
+							role: "system",
+							clear_at: "next_user_message",
+							content: [
+								{
+									type: "tool_removal",
+									tool: { type: "tool_reference", name: "x" },
+								},
+							],
+						},
+					],
+				}),
+			),
+		/clear_at "next_user_message" cannot be combined/u,
+	);
+	assert.throws(
+		() =>
+			messagesRequestToCanonical(
+				parse({
+					model: "claude",
+					max_tokens: 100,
+					messages: [
+						{ role: "user", content: "hello" },
+						{
+							role: "system",
+							content: [],
+							output_config: { effort: "turbo" },
+						},
+					],
+				}),
+			),
+		/Unsupported output_config\.effort: turbo/u,
+	);
+});
+
+test("request->canonical: tool_result blocks precede user text in the same turn", () => {
+	const u = messagesRequestToCanonical(
+		parse({
+			model: "claude",
+			max_tokens: 100,
+			messages: [
+				{
+					role: "assistant",
+					content: [{ type: "tool_use", id: "tu_1", name: "read", input: {} }],
+				},
+				{
+					role: "user",
+					content: [
+						{ type: "text", text: "Note before result" },
+						{ type: "tool_result", tool_use_id: "tu_1", content: "file data" },
+						{ type: "text", text: "Note after result" },
+					],
+				},
+			],
+		}),
+	);
+	assert.deepEqual(
+		u.messages.map((m) => m.role),
+		["assistant", "tool", "user"],
+	);
+	assert.equal(u.messages[1]!.toolCallId, "tu_1");
+	assert.deepEqual(u.messages[2]!.content, [
+		{ type: "text", text: "Note before result" },
+		{ type: "text", text: "Note after result" },
+	]);
+});
+
 test("request->canonical: metadata does not require the Messages wire", () => {
 	const u = messagesRequestToCanonical(
 		parse({

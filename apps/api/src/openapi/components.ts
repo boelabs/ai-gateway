@@ -1,7 +1,7 @@
 import { PUBLIC_QUALITY_VALUES, QUALITY_ORDER } from "#core/quality.ts";
-import { IMAGE_RESOLUTIONS } from "#core/images.ts";
 import { MIN_SESSION_IDLE_MINUTES } from "#auth/sessionPolicy.ts";
 import { cacheUsage } from "#admin/metricsSchema.ts";
+import { IMAGE_RESOLUTIONS } from "#core/images.ts";
 
 import {
 	promptCacheRetentionSchema,
@@ -256,7 +256,7 @@ export const MessagesRequest = loose(
 		messages: z.array(
 			loose(
 				{
-					role: z.enum(["user", "assistant"]),
+					role: z.enum(["user", "assistant", "system"]),
 					content: z.unknown().optional(),
 				},
 				{},
@@ -286,7 +286,7 @@ export const MessagesTokenCountRequest = loose(
 		messages: z.array(
 			loose(
 				{
-					role: z.enum(["user", "assistant"]),
+					role: z.enum(["user", "assistant", "system"]),
 					content: z.unknown(),
 				},
 				{},
