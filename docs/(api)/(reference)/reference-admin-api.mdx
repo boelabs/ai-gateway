@@ -68,6 +68,22 @@ Provider credentials saved for reuse; they fill a deployment's `credentialId` (s
 | `POST /admin/keys/:id/rotate` | New secret for the same key; the old one stops working immediately. Body optional: `{"private": bool}`. |
 | `DELETE /admin/keys/:id` | Permanently delete a key. |
 
+## Tool providers
+
+External services the gateway runs [server tools](/docs/server-tools) with. Same permissions as router
+settings; code sandboxes also need `extensions:manage`.
+
+| Route | Purpose |
+|---|---|
+| `GET /admin/tool-providers` | List them, never their keys. Query: `limit`, `offset`. |
+| `GET /admin/tool-providers/types` | The provider types the gateway can run, with the tool kind of each. |
+| `POST /admin/tool-providers` | Add `{ name, providerKey, apiKey, settings?, centsPerCall?, enabled? }`. |
+| `GET /admin/tool-providers/:id` | Read one. |
+| `PATCH /admin/tool-providers/:id` | Rename, re-key, reprice, enable or disable it. |
+| `DELETE /admin/tool-providers/:id` | Delete it. A kind that used it is served natively only. |
+
+Select one per kind with `serverTools` in `PUT /admin/router-settings`.
+
 ## Router and fallbacks
 
 | Route | Purpose |

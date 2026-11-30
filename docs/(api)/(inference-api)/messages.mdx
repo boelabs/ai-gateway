@@ -84,10 +84,11 @@ equivalent and does part of Anthropic's work itself:
 | `context_management` `clear_tool_uses_20250919` | Run by the gateway: `trigger`, `keep`, `clear_at_least`, `exclude_tools`, `clear_tool_inputs` |
 | `context_management` `clear_thinking_20251015` | Run by the gateway: earlier turns beyond `keep` lose the reasoning other models replay (OpenAI encrypted reasoning, Gemini thought parts) |
 | Documents with a text or content source, search results | Text parts, labelled with title and source |
+| `web_search`, `web_fetch`, `code_execution` server tools | The model's provider runs them natively, or the gateway does with a configured engine: see [Server tools](/docs/server-tools) |
 | Server tool calls and results in earlier turns | Text the next model can read |
 | Signed and redacted thinking | Left out; it belongs to the model that produced it |
 
-What has no equivalent — `cache_control`, `citations`, server tools such as `web_search`, tools only
+What has no equivalent — `cache_control`, `citations`, server tools nobody can run there, tools only
 code execution may call (`allowed_callers`), per-message `output_config`, compaction, `container`,
 `mcp_servers`, `inference_geo`, `service_tier`, `speed`, `diagnostics`, `safeguards` — is an
 unsupported parameter. With the default `drop` strategy the request is served without it and the

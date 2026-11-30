@@ -42,7 +42,7 @@ tools and native item types travel verbatim. Other providers receive what has an
 | `service_tier`, `metadata`, `safety_identifier` | Same fields | `safety_identifier` becomes the end user |
 | `top_logprobs`, `include: ["message.output_text.logprobs"]` | `logprobs` and `top_logprobs`; returned as `output_text.logprobs` | Lost |
 | `text.verbosity` | `verbosity` | Lost |
-| Hosted `web_search` tool | `web_search_options` (`filters` are lost) | Anthropic's `web_search` server tool, with location and allowed domains |
+| Hosted `web_search` and `code_interpreter` tools | Native where the provider runs them, otherwise run by the gateway ([Server tools](/docs/server-tools)) | Anthropic's own server tools, with location and allowed domains |
 | `allowed_tools` with hosted tools | The function tools of the list | The function tools of the list |
 | Hosted, custom and shell tool calls in `input` | Text the next model can read | Text the next model can read |
 

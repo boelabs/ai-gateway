@@ -170,6 +170,11 @@ own purpose, `provider-credential`, and the AAD also carries the row's id: an en
 another row does not decrypt. `/admin/credentials` never returns one either, only the field names and
 a hint (the API key's last four characters and the base URL's host).
 
+[Tool provider](/docs/server-tools#tool-providers) keys are sealed the same way under the purpose
+`tool-provider-credential`, bound to their row, and never returned. Unlike saved credentials they are
+read while serving requests: the gateway keeps the decrypted key of each selected provider in memory
+for a few seconds, and never logs it.
+
 Losing every copy of a keyring entry while envelopes still reference it makes those values permanently
 unrecoverable. Keep the keyring outside the database it decrypts and never commit it. For the online
 rotation procedure for both `MASTER_KEY` and the encryption keyring, see

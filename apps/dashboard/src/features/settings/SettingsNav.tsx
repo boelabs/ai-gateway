@@ -12,6 +12,7 @@ import {
 	LockKeyIcon as LockKeyhole,
 	TimerIcon as TimerReset,
 	GitForkIcon as GitFork,
+	WrenchIcon as Wrench,
 	PathIcon as Route,
 } from "@phosphor-icons/react/dist/ssr";
 
@@ -42,6 +43,12 @@ const SETTINGS_GROUPS: { label: string; sections: SettingsSection[] }[] = [
 				href: "/settings/fallbacks",
 				label: "Fallbacks",
 				icon: GitFork,
+				requires: [],
+			},
+			{
+				href: "/settings/server-tools",
+				label: "Server tools",
+				icon: Wrench,
 				requires: [],
 			},
 			{

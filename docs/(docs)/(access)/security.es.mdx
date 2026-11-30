@@ -86,6 +86,8 @@ Cada credencial (`apiKey`, `baseUrl`, etc.) se cifra con **AES-256-GCM** antes d
 
 Las [credenciales guardadas](/docs/creating-deployments#saved-credentials) se sellan igual con su propio propósito, `provider-credential`, y el AAD incluye además el id de la fila: un sobre copiado a otra fila no se descifra. `/admin/credentials` tampoco devuelve nunca uno, solo los nombres de los campos y una pista (los últimos cuatro caracteres de la API key y el host de la base URL).
 
+Las claves de los [proveedores de herramientas](/docs/server-tools#tool-providers) se sellan igual con el propósito `tool-provider-credential`, ligadas a su fila, y nunca se devuelven. A diferencia de las credenciales guardadas, se leen al atender solicitudes: el gateway mantiene en memoria por unos segundos la clave descifrada de cada proveedor elegido, y nunca la registra.
+
 La pérdida de cada copia de una entrada del keyring mientras los sobres todavía hacen referencia a ella hace que esos valores sean permanentemente irrecuperables. Mantén el keyring fuera de la base de datos que descifra y nunca lo añadas a Git. Para conocer el procedimiento de rotación en línea para `MASTER_KEY` y el conjunto de claves de cifrado, consulta [Operaciones → Secretos](/docs/operations#secrets).
 
 ## Lo que el gateway oculta públicamente [#what-the-gateway-redacts-publicly]
