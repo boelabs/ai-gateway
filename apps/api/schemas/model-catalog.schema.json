@@ -733,6 +733,14 @@
 					"description": "Video output tokens. Absent: billed at outputCentsPerMTokens."
 				},
 				"searchUnitCents": { "type": "number", "minimum": 0 },
+				"serverToolCallCents": {
+					"type": "object",
+					"description": "USD cents per call to a tool the provider runs itself, keyed by server tool kind (web_search, web_fetch, code_execution). Counted from usage.serverToolCalls.",
+					"propertyNames": {
+						"enum": ["web_search", "web_fetch", "code_execution"]
+					},
+					"additionalProperties": { "type": "number", "minimum": 0 }
+				},
 				"tiers": {
 					"type": "array",
 					"items": { "$ref": "#/$defs/pricingTier" }
