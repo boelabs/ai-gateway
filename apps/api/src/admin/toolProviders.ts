@@ -10,18 +10,6 @@ import { Hono } from "hono";
 import { z } from "zod/v4";
 
 import {
-	TOOL_PROVIDER_DEFINITIONS,
-	toolProviderDefinition,
-	TOOL_PROVIDER_KEYS,
-} from "#gateway/serverTools/engines/registry.ts";
-
-import {
-	SERVER_TOOL_MODES,
-	SERVER_TOOL_KINDS,
-	type ServerToolSettings,
-} from "#core/serverTools.ts";
-
-import {
 	listToolProvidersPage,
 	type ToolProviderRow,
 	getToolProviderById,
@@ -29,6 +17,18 @@ import {
 	updateToolProvider,
 	deleteToolProvider,
 } from "#db/repos/toolProviders.ts";
+
+import {
+	TOOL_PROVIDER_DEFINITIONS,
+	toolProviderDefinition,
+	TOOL_PROVIDER_KEYS,
+} from "#gateway/serverTools/engines/registry.ts";
+
+import {
+	type ServerToolSettings,
+	SERVER_TOOL_MODES,
+	SERVER_TOOL_KINDS,
+} from "#core/serverTools.ts";
 
 const nameSchema = z.string().trim().min(1).max(120);
 const settingsSchema = z

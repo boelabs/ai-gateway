@@ -1,10 +1,4 @@
 import { makeGeminiRealtimeConversationHandler } from "./liveConversation.ts";
-import {
-	geminiServerToolDefinitions,
-	geminiCitationAnnotations,
-	geminiServerToolCalls,
-	type GeminiGrounding,
-} from "./serverTools.ts";
 import { makeGeminiRealtimeTranslationHandler } from "./liveTranslation.ts";
 import { mergeExtraBody, mergeExtraBodyDeep } from "#core/extraBody.ts";
 import { type BaseCreds, requireApiKeyCreds } from "#adapters/creds.ts";
@@ -69,6 +63,13 @@ import {
 	pcmToWav,
 	readWav,
 } from "#core/speech.ts";
+
+import {
+	geminiServerToolDefinitions,
+	geminiCitationAnnotations,
+	geminiServerToolCalls,
+	type GeminiGrounding,
+} from "./serverTools.ts";
 
 import type {
 	CanonicalEmbeddingsResponse,

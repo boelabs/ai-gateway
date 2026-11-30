@@ -1,18 +1,13 @@
 import { assertStrictTextRequestSupported } from "#gateway/textRequestValidation.ts";
 import { lowerMessagesRequest } from "#contracts/anthropic/foreignTransport.ts";
+import type { ForeignTransportLowering } from "#contracts/foreignTransport.ts";
+import type { DeploymentCandidate } from "#gateway/deploymentCandidates.ts";
 import { getServerToolsRuntime } from "#gateway/serverTools/runtime.ts";
+import { estimateTokenReservation } from "#router/tokenReservation.ts";
 import { resolveServerTools } from "#gateway/serverTools/resolve.ts";
+import type { RouteOptions, RouteResult } from "#router/index.ts";
 import { NO_SERVER_TOOLS } from "#gateway/serverTools/engine.ts";
 import { runServerToolLoop } from "#gateway/serverTools/loop.ts";
-import type { ForeignTransportLowering } from "#contracts/foreignTransport.ts";
-
-import {
-	lowerChatCompletionsRequest,
-	lowerResponsesRequest,
-} from "#contracts/openai/foreignTransport.ts";
-import type { DeploymentCandidate } from "#gateway/deploymentCandidates.ts";
-import { estimateTokenReservation } from "#router/tokenReservation.ts";
-import type { RouteOptions, RouteResult } from "#router/index.ts";
 import { chatChunkSemantic } from "#gateway/streamLifecycle.ts";
 import type { EffectiveSettings } from "#router/settings.ts";
 import type { UpstreamTransport } from "#core/transport.ts";
@@ -41,6 +36,11 @@ import {
 	createContentInputResolver,
 	type ContentInputResolver,
 } from "#files/requestContentInputs.ts";
+
+import {
+	lowerChatCompletionsRequest,
+	lowerResponsesRequest,
+} from "#contracts/openai/foreignTransport.ts";
 
 import type {
 	CanonicalChatStreamChunk,

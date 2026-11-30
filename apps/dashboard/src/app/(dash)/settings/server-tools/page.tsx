@@ -1,10 +1,11 @@
 import { ServerToolsSettings } from "#/features/serverTools/ServerToolsSettings.tsx";
+import { RouteBoundary } from "#/shared/components/RouteBoundary.tsx";
+import { routerSettings } from "#/features/settings/api.ts";
+
 import {
 	listToolProviders,
 	toolProviderTypes,
 } from "#/features/serverTools/api.ts";
-import { RouteBoundary } from "#/shared/components/RouteBoundary.tsx";
-import { routerSettings } from "#/features/settings/api.ts";
 
 /** Web search, web fetch and code execution for any model, and the services that run them. */
 export default function ServerToolsPage() {

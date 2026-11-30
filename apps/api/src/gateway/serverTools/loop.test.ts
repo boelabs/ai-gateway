@@ -1,19 +1,20 @@
+import type { DeploymentCandidate } from "#gateway/deploymentCandidates.ts";
+import { messagesRequestSchema } from "#contracts/anthropic/messages.ts";
+import { azurefoundryAdapter } from "#adapters/azurefoundry/index.ts";
+import { anthropicAdapter } from "#adapters/anthropic/index.ts";
+import { observeChatStream } from "#gateway/streamLifecycle.ts";
+import type { ChatExecResult } from "#gateway/executor.ts";
+import { resolveModelMetadata } from "#catalog/index.ts";
+import { resolveServerTools } from "./resolve.ts";
+import { runServerToolLoop } from "./loop.ts";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
 import {
 	canonicalChunksToMessagesEvents,
 	canonicalToMessagesResponse,
 	messagesRequestToCanonical,
 } from "#contracts/anthropic/messagesRender.ts";
-import type { DeploymentCandidate } from "#gateway/deploymentCandidates.ts";
-import { azurefoundryAdapter } from "#adapters/azurefoundry/index.ts";
-import { messagesRequestSchema } from "#contracts/anthropic/messages.ts";
-import { anthropicAdapter } from "#adapters/anthropic/index.ts";
-import { observeChatStream } from "#gateway/streamLifecycle.ts";
-import { resolveModelMetadata } from "#catalog/index.ts";
-import type { ChatExecResult } from "#gateway/executor.ts";
-import { resolveServerTools } from "./resolve.ts";
-import { runServerToolLoop } from "./loop.ts";
-import assert from "node:assert/strict";
-import { test } from "node:test";
 
 import type {
 	CanonicalChatStreamChunk,

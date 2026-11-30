@@ -1,5 +1,5 @@
-import { loadServerToolsRuntime } from "./config.ts";
 import type { ServerToolsRuntime } from "./engine.ts";
+import { loadServerToolsRuntime } from "./config.ts";
 
 /**
  * Where the router reads the operator's server tool configuration from: router settings and tool

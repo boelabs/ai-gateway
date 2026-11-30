@@ -1,17 +1,17 @@
-import type { UpstreamTransport } from "#core/transport.ts";
 import { serverToolFromResponses } from "#contracts/serverTools.ts";
+import type { UpstreamTransport } from "#core/transport.ts";
 import { GatewayError } from "#core/errors.ts";
-
-import {
-	type ForeignTransportLowering,
-	visibleText,
-} from "#contracts/foreignTransport.ts";
 
 import type {
 	CanonicalChatRequest,
 	CanonicalToolChoice,
 	CanonicalMessage,
 } from "#core/canonical.ts";
+
+import {
+	type ForeignTransportLowering,
+	visibleText,
+} from "#contracts/foreignTransport.ts";
 
 type RawTool = Record<string, unknown>;
 type ChatOptions = NonNullable<CanonicalChatRequest["chatTransport"]>;

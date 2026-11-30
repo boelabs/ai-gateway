@@ -1,13 +1,9 @@
-import {
-	parameterEligibility,
-	requestForTransport,
-} from "#endpoints/runtime/parameterPolicy.ts";
 import type { DeploymentCandidate } from "#gateway/deploymentCandidates.ts";
-import { anthropicAdapter } from "#adapters/anthropic/index.ts";
+import { chatRequestSchema, toCanonicalChatRequest } from "./chat.ts";
 import { buildResponsesRequestBody } from "./responsesTransport.ts";
 import { responsesRequestToCanonical } from "./responsesRender.ts";
+import { anthropicAdapter } from "#adapters/anthropic/index.ts";
 import { jsonBody, must } from "#test-support/adapters.ts";
-import { chatRequestSchema, toCanonicalChatRequest } from "./chat.ts";
 import { resolveModelMetadata } from "#catalog/index.ts";
 import type { AdapterContext } from "#adapters/types.ts";
 import { buildOpenAIChatBody } from "./chatTransport.ts";
@@ -15,6 +11,11 @@ import { responsesRequestSchema } from "./responses.ts";
 import { GatewayError } from "#core/errors.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
+import {
+	parameterEligibility,
+	requestForTransport,
+} from "#endpoints/runtime/parameterPolicy.ts";
 
 function chat(body: Record<string, unknown>) {
 	return toCanonicalChatRequest(

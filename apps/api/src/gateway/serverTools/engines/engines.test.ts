@@ -1,8 +1,8 @@
 import { jsonResponse, withStubbedFetch } from "#test-support/fetch.ts";
+import type { CanonicalServerTool } from "#core/serverTools.ts";
 import { builtinWebFetch, htmlToText } from "./webFetch.ts";
 import { braveSearch, exaSearch } from "./webSearch.ts";
 import { e2bCodeExecution } from "./codeExecution.ts";
-import type { CanonicalServerTool } from "#core/serverTools.ts";
 import { ServerToolError } from "../engine.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";

@@ -1,9 +1,10 @@
+import type { CanonicalReasoning } from "./reasoning.ts";
+import type { Usage } from "./usage.ts";
+
 import type {
 	CanonicalServerToolCall,
 	CanonicalServerTool,
 } from "./serverTools.ts";
-import type { CanonicalReasoning } from "./reasoning.ts";
-import type { Usage } from "./usage.ts";
 
 /**
  * CANONICAL internal types, provider-agnostic. The endpoint translates OpenAI->canonical;

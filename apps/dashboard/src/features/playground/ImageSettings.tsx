@@ -1,7 +1,7 @@
 "use client";
 
-import { Select, SelectItem } from "#/components/ui/select";
 import { type ImageSettings, withImageSetting, imageChoices } from "./images";
+import { Select, SelectItem } from "#/components/ui/select";
 import { NumberField } from "#/components/ui/number-field";
 import { buttonStyles } from "#/components/ui/button";
 import type { ImageOptions } from "./models";

@@ -1,7 +1,7 @@
 import type { ServerToolKind } from "#core/serverTools.ts";
+import { firecrawlFetch, jinaFetch } from "./webFetch.ts";
 import { e2bCodeExecution } from "./codeExecution.ts";
 import type { ServerToolEngine } from "../engine.ts";
-import { firecrawlFetch, jinaFetch } from "./webFetch.ts";
 
 import {
 	type WebSearchSettings,

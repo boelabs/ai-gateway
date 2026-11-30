@@ -11,11 +11,6 @@
  * reasoning content for unstored responses.
  */
 
-import {
-	responsesServerToolDefinitions,
-	openAIServerToolCall,
-} from "./serverToolItems.ts";
-
 import { writePromptCachePolicy, writeCacheBreakpoint } from "./promptCache.ts";
 import { chatAnnotationFromResponses, chatLogprobs } from "./outputText.ts";
 import { completionTokensWithReasoning } from "./chatTransport.ts";
@@ -60,6 +55,11 @@ import {
 	mirrorReasoningOutput,
 	reasoningTextFromItem,
 } from "./responsesReasoning.ts";
+
+import {
+	responsesServerToolDefinitions,
+	openAIServerToolCall,
+} from "./serverToolItems.ts";
 
 const ENCRYPTED_REASONING_INCLUDE = "reasoning.encrypted_content";
 

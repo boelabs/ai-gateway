@@ -1,3 +1,4 @@
+import { FetchRetryError, type fetchJsonWithRetry } from "../fetch.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -5,10 +6,9 @@ import {
 	type VercelEndpoint,
 	normalizeEndpoint,
 	type VercelModel,
-	normalizeModel,
 	loadModelDetail,
+	normalizeModel,
 } from "./vercel.ts";
-import { FetchRetryError, type fetchJsonWithRetry } from "../fetch.ts";
 
 // Fixture taken verbatim from Vercel AI Gateway's REST API docs sample response.
 const sampleModel: VercelModel = {

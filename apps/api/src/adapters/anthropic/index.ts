@@ -1,10 +1,4 @@
 import { type BaseCreds, requireApiKeyCreds } from "#adapters/creds.ts";
-import {
-	anthropicServerToolDefinitions,
-	anthropicCitationAnnotations,
-	anthropicServerToolCalls,
-	anthropicServerToolCall,
-} from "./serverTools.ts";
 import { mapUpstreamHttpError } from "#adapters/upstreamError.ts";
 import type { ParameterSupportMap } from "#catalog/parameters.ts";
 import { assertNoPrefixCachePolicy } from "#core/promptCache.ts";
@@ -56,6 +50,13 @@ import type {
 	ChatHandler,
 	Adapter,
 } from "#adapters/types.ts";
+
+import {
+	anthropicServerToolDefinitions,
+	anthropicCitationAnnotations,
+	anthropicServerToolCalls,
+	anthropicServerToolCall,
+} from "./serverTools.ts";
 
 import {
 	recordUnknownAdapterEvent,

@@ -1,16 +1,8 @@
-import {
-	observeChatStream,
-	terminalForChatResponse,
-} from "#gateway/streamLifecycle.ts";
+import { type ServerToolInput, ServerToolError } from "./engine.ts";
 import type { ChatExecResult } from "#gateway/executor.ts";
+import type { GatewayServerTool } from "./resolve.ts";
 import type { Usage } from "#core/usage.ts";
 import { randomUUID } from "node:crypto";
-
-import {
-	GATEWAY_SERVER_TOOL_ID_PREFIX,
-	type CanonicalServerToolCall,
-	serverToolCallText,
-} from "#core/serverTools.ts";
 
 import type {
 	CanonicalChatStreamChunk,
@@ -20,9 +12,16 @@ import type {
 	CanonicalMessage,
 } from "#core/canonical.ts";
 
-import { type ServerToolInput, ServerToolError } from "./engine.ts";
+import {
+	GATEWAY_SERVER_TOOL_ID_PREFIX,
+	type CanonicalServerToolCall,
+	serverToolCallText,
+} from "#core/serverTools.ts";
 
-import type { GatewayServerTool } from "./resolve.ts";
+import {
+	terminalForChatResponse,
+	observeChatStream,
+} from "#gateway/streamLifecycle.ts";
 
 /** How long one gateway-run tool call may take before the model is told it was unavailable. */
 const CALL_TIMEOUT_MS = 30_000;

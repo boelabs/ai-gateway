@@ -5,11 +5,11 @@ import { closeDb, db } from "#db/client.ts";
 
 import {
 	providerCredentials,
-	toolProviders,
 	extensionArtifacts,
 	modelDeployments,
 	idempotencyKeys,
 	payloadSamples,
+	toolProviders,
 	virtualKeys,
 } from "#db/schema.ts";
 

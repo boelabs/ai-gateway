@@ -1,9 +1,9 @@
 import { toCanonicalChatRequest, chatRequestSchema } from "./openai/chat.ts";
 import { responsesRequestToCanonical } from "./openai/responsesRender.ts";
 import { anthropicAdapter } from "#adapters/anthropic/index.ts";
-import { jsonBody, must } from "#test-support/adapters.ts";
 import { responsesRequestSchema } from "./openai/responses.ts";
 import type { CanonicalChatRequest } from "#core/canonical.ts";
+import { jsonBody, must } from "#test-support/adapters.ts";
 import type { AdapterContext } from "#adapters/types.ts";
 import { GatewayError } from "#core/errors.ts";
 import assert from "node:assert/strict";

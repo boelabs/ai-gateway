@@ -1,10 +1,4 @@
 import { pricingFromDollarStrings, type RawDollarPricing } from "../pricing.ts";
-import {
-	FetchRetryError,
-	fetchJsonWithRetry,
-	isFetchComplete,
-	boundedMap,
-} from "../fetch.ts";
 
 import type {
 	SourceReasoningOption,
@@ -13,6 +7,13 @@ import type {
 	CatalogSource,
 	SourceModel,
 } from "../types.ts";
+
+import {
+	fetchJsonWithRetry,
+	FetchRetryError,
+	isFetchComplete,
+	boundedMap,
+} from "../fetch.ts";
 
 export interface VercelPricingTier {
 	cost: string;
