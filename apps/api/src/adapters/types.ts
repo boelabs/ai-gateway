@@ -1,4 +1,5 @@
 import type { UpstreamTransport, AdapterTransports } from "#core/transport.ts";
+import type { ServerToolKind } from "#core/serverTools.ts";
 import type { AttemptWatchdog } from "#gateway/attemptWatchdog.ts";
 import type { ParameterSupportMap } from "#catalog/parameters.ts";
 import type { ReasoningControlKind } from "#core/reasoning.ts";
@@ -548,6 +549,12 @@ export interface Adapter {
 	 * strategy) instead of the adapter losing it silently. A model's catalog entry overrides it.
 	 */
 	chatParameters?: Partial<Record<UpstreamTransport, ParameterSupportMap>>;
+	/**
+	 * Server-side tools the provider runs itself on each transport (`serverTools` on the canonical
+	 * request): the adapter renders them in the provider's own form there. Anything not listed is run
+	 * by the gateway or lost (`gateway/serverTools/resolve.ts`).
+	 */
+	serverTools?: Partial<Record<UpstreamTransport, readonly ServerToolKind[]>>;
 	/**
 	 * Checks a deployment's credentials when they are saved (create or patch), so a malformed value
 	 * is the operator's error at that moment instead of every request's later. Throws a GatewayError.

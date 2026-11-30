@@ -573,9 +573,13 @@ test("request->canonical: native tools retain their exact Messages definitions",
 	assert.deepEqual(canonical.messagesTransport?.rawTools, tools);
 	assert.deepEqual(
 		canonical.tools?.map((tool) => tool.name),
-		["web_search", "weather"],
+		["weather"],
 	);
-	assert.equal(canonical.tools?.[1]?.strict, true);
+	assert.equal(canonical.tools?.[0]?.strict, true);
+	// Server tools are canonical too, so any deployment can serve them.
+	assert.deepEqual(canonical.serverTools, [
+		{ kind: "web_search", name: "web_search", maxUses: 3 },
+	]);
 });
 
 test("request->canonical: LiteLLM provider_specific_fields restore tool_use state", () => {

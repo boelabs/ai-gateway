@@ -1,4 +1,10 @@
 import { type BaseCreds, requireApiKeyCreds } from "#adapters/creds.ts";
+import {
+	anthropicServerToolDefinitions,
+	anthropicCitationAnnotations,
+	anthropicServerToolCalls,
+	anthropicServerToolCall,
+} from "./serverTools.ts";
 import { mapUpstreamHttpError } from "#adapters/upstreamError.ts";
 import type { ParameterSupportMap } from "#catalog/parameters.ts";
 import { assertNoPrefixCachePolicy } from "#core/promptCache.ts";
@@ -898,8 +904,8 @@ function buildBody(
 	}
 	if (req.messagesTransport?.rawTools) {
 		body.tools = structuredClone(req.messagesTransport.rawTools);
-	} else if (req.tools) {
-		body.tools = req.tools.map((tool) => {
+	} else if (req.tools || req.serverTools) {
+		body.tools = (req.tools ?? []).map((tool) => {
 			const schema = tool.parameters ?? { type: "object", properties: {} };
 			return {
 				name: tool.name,
@@ -914,6 +920,9 @@ function buildBody(
 					: { cache_control: tool.cacheControl }),
 			};
 		});
+		(body.tools as Record<string, unknown>[]).push(
+			...anthropicServerToolDefinitions(req.serverTools ?? []),
+		);
 	}
 	if (req.toolChoice !== undefined) {
 		if (req.toolChoice === "auto") {
@@ -1195,6 +1204,15 @@ function parseResponse(
 	}
 	if (toolCalls.length > 0) {
 		outMessage.toolCalls = toolCalls;
+	}
+	const responseBlocks = (message.content ?? []) as Record<string, unknown>[];
+	const serverToolCalls = anthropicServerToolCalls(responseBlocks);
+	if (serverToolCalls.length > 0) {
+		outMessage.serverToolCalls = serverToolCalls;
+	}
+	const annotations = anthropicCitationAnnotations(responseBlocks);
+	if (annotations.length > 0) {
+		outMessage.annotations = annotations;
 	}
 	if (message.stop_reason && FOLDED_STOP_REASONS.has(message.stop_reason)) {
 		const fields = providerFieldsWithAnthropicStopReason(message.stop_reason);
@@ -1670,7 +1688,19 @@ async function* parseStream(
 				stopped.type !== "text" &&
 				hasNonCanonicalAnthropicContent([stopped])
 			) {
-				// A block the canonical delta cannot carry, handed on whole in its streamed position.
+				// A block the canonical delta cannot carry, handed on whole in its streamed position. A
+				// server tool result also closes its call, which every other wire renders its own way.
+				const use =
+					typeof stopped.type === "string" &&
+					stopped.type.endsWith("_tool_result")
+						? [...native.blocks.values()].find(
+								(candidate) =>
+									candidate.type === "server_tool_use" &&
+									candidate.id === stopped.tool_use_id,
+							)
+						: undefined;
+				const serverToolCall =
+					use === undefined ? undefined : anthropicServerToolCall(use, stopped);
 				yield {
 					id,
 					created,
@@ -1680,6 +1710,7 @@ async function* parseStream(
 							index: 0,
 							delta: {
 								providerFields: providerFieldsWithAnthropicStreamBlock(stopped),
+								...(serverToolCall === undefined ? {} : { serverToolCall }),
 							},
 							finishReason: null,
 						},
@@ -2023,6 +2054,7 @@ export const anthropicAdapter: Adapter = {
 		},
 	},
 	transports: { chat: { supported: ["messages"], default: "messages" } },
+	serverTools: { messages: ["web_search", "web_fetch", "code_execution"] },
 	chatRequestParameters: anthropicRequestParameters,
 	// The Messages request has no sampling seed, no repetition penalties and no cache key (caching is
 	// marked per block with cache_control).

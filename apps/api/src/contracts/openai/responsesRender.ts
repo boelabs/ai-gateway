@@ -1,4 +1,7 @@
 import { liftThinkingBlockBinding } from "#contracts/thinkingBlockBinding.ts";
+import { responsesServerToolItem } from "./serverToolItems.ts";
+import { isGatewayServerToolId } from "#core/serverTools.ts";
+import { serverToolFromResponses } from "#contracts/serverTools.ts";
 import { portableItemMessage } from "./foreignTransport.ts";
 import { responsesAnnotationFromChat, logprobTokens } from "./outputText.ts";
 import { fileParserOptionsFromPlugins } from "#contracts/fileParser.ts";
@@ -471,11 +474,35 @@ function isUnresolvableReasoningItem(item: unknown): boolean {
  */
 export function withoutGatewayStateItems<T>(items: T[]): T[] {
 	return items
+		.map((item) => gatewayServerToolItemAsMessage(item) ?? item)
 		.filter(
 			(item) =>
 				!(isGatewayStateItem(item) || isUnresolvableReasoningItem(item)),
 		)
 		.map(reasoningInputForUpstream);
+}
+
+/**
+ * A server tool call the gateway ran, replayed by the client: no provider made it, so it travels
+ * as the assistant text the model read instead of an item a provider would reject.
+ */
+function gatewayServerToolItemAsMessage<T>(item: T): T | undefined {
+	const record = item as Record<string, unknown> | null;
+	if (
+		record === null ||
+		typeof record !== "object" ||
+		!isGatewayServerToolId(record.id)
+	) {
+		return undefined;
+	}
+	const portable = portableItemMessage(record);
+	return portable === null || typeof portable.content !== "string"
+		? undefined
+		: ({
+				type: "message",
+				role: "assistant",
+				content: [{ type: "output_text", text: portable.content }],
+			} as T);
 }
 
 export interface ResponsesCanonicalOptions {
@@ -1004,6 +1031,7 @@ export function responsesRequestToCanonical(
 
 	if (Array.isArray(req.tools)) {
 		const tools: NonNullable<CanonicalChatRequest["tools"]> = [];
+		const serverTools: NonNullable<CanonicalChatRequest["serverTools"]> = [];
 		let requiresNativeTools = false;
 		for (const t of req.tools) {
 			const tool = t as Record<string, unknown>;
@@ -1023,10 +1051,17 @@ export function responsesRequestToCanonical(
 				tools.push(entry);
 			} else {
 				requiresNativeTools = true;
+				const server = serverToolFromResponses(tool);
+				if (server !== undefined) {
+					serverTools.push(server);
+				}
 			}
 		}
 		if (tools.length > 0) {
 			u.tools = tools;
+		}
+		if (serverTools.length > 0) {
+			u.serverTools = serverTools;
 		}
 		if (requiresNativeTools) {
 			u.requiresNativeWire = true;
@@ -1384,6 +1419,9 @@ export function canonicalToResponsesResponse(
 				reasoningItem(choice.message.reasoning, `rs_${randomUUID()}`),
 			);
 		}
+		for (const call of choice?.message.serverToolCalls ?? []) {
+			output.push(responsesServerToolItem(call));
+		}
 		const refusal = choice?.message.refusal ?? undefined;
 		const messageId =
 			content || refusal !== undefined ? `msg_${randomUUID()}` : undefined;
@@ -1696,6 +1734,24 @@ export async function* canonicalChunksToResponsesEvents(
 		const { delta } = choice;
 		if (delta.phase !== undefined) {
 			messagePhase = delta.phase;
+		}
+		// A native Responses stream already carries the item; anything else is rendered here.
+		if (
+			delta.serverToolCall !== undefined &&
+			openaiResponsesStreamEventFromProviderFields(delta.providerFields) ===
+				undefined
+		) {
+			const item = responsesServerToolItem(delta.serverToolCall);
+			const outputIndex = nextOutputIndex++;
+			output.push(item);
+			yield sse("response.output_item.added", next(), {
+				output_index: outputIndex,
+				item,
+			});
+			yield sse("response.output_item.done", next(), {
+				output_index: outputIndex,
+				item,
+			});
 		}
 		const tokens = logprobTokens(choice.logprobs);
 		if (tokens !== undefined) {

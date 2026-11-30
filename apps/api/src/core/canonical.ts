@@ -1,3 +1,7 @@
+import type {
+	CanonicalServerToolCall,
+	CanonicalServerTool,
+} from "./serverTools.ts";
 import type { CanonicalReasoning } from "./reasoning.ts";
 import type { Usage } from "./usage.ts";
 
@@ -277,6 +281,11 @@ export interface CanonicalChatRequest {
 	messagesTransport?: CanonicalMessagesTransportOptions;
 	/** Gateway-side file portability policy, normalized from the file-parser plugin. */
 	fileParser?: CanonicalFileParserOptions;
+	/**
+	 * Server-side tools the request asks for (web search, web fetch, code execution), whatever wire
+	 * asked. Per deployment each is sent natively, run by the gateway, or lost (`gateway/serverTools`).
+	 */
+	serverTools?: CanonicalServerTool[];
 }
 
 interface CanonicalChatResponseChoice {
@@ -297,6 +306,8 @@ interface CanonicalChatResponseChoice {
 		/** Native audio output object when the public/upstream chat wire supports it. */
 		audio?: Record<string, unknown> | null;
 		annotations?: Record<string, unknown>[];
+		/** Server-side tool calls made in this turn, in order, by the provider or the gateway. */
+		serverToolCalls?: CanonicalServerToolCall[];
 		/** Opaque provider-namespaced per-message state (see CanonicalMessage.providerFields). */
 		providerFields?: Record<string, unknown>;
 	};
@@ -333,6 +344,8 @@ export interface CanonicalChatStreamChunk {
 			/** Native streaming audio delta when available. */
 			audio?: Record<string, unknown>;
 			annotations?: Record<string, unknown>[];
+			/** One finished server-side tool call, in the position it happened. */
+			serverToolCall?: CanonicalServerToolCall;
 			/** Opaque provider-namespaced per-message state (see CanonicalMessage.providerFields). */
 			providerFields?: Record<string, unknown>;
 		};

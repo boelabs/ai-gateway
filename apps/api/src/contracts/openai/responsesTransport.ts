@@ -11,6 +11,11 @@
  * reasoning content for unstored responses.
  */
 
+import {
+	responsesServerToolDefinitions,
+	openAIServerToolCall,
+} from "./serverToolItems.ts";
+
 import { writePromptCachePolicy, writeCacheBreakpoint } from "./promptCache.ts";
 import { chatAnnotationFromResponses, chatLogprobs } from "./outputText.ts";
 import { completionTokensWithReasoning } from "./chatTransport.ts";
@@ -418,14 +423,17 @@ export function buildResponsesRequestBody(
 	}
 	if (req.responsesTransport?.rawTools) {
 		body.tools = req.responsesTransport.rawTools;
-	} else if (req.tools) {
-		body.tools = req.tools.map((t) => ({
+	} else if (req.tools || req.serverTools) {
+		body.tools = (req.tools ?? []).map((t) => ({
 			type: "function",
 			name: t.name,
 			...(t.description === undefined ? {} : { description: t.description }),
 			...(t.parameters === undefined ? {} : { parameters: t.parameters }),
 			...(t.strict === undefined ? {} : { strict: t.strict }),
 		}));
+		(body.tools as Record<string, unknown>[]).push(
+			...responsesServerToolDefinitions(req.serverTools ?? []),
+		);
 	}
 	if (req.responsesTransport?.rawToolChoice !== undefined) {
 		body.tool_choice = structuredClone(req.responsesTransport.rawToolChoice);
@@ -762,6 +770,13 @@ export function parseResponsesResponse(raw: unknown): CanonicalChatResponse {
 	}
 	if (toolCalls.length > 0) {
 		message.toolCalls = toolCalls;
+	}
+	const serverToolCalls = output.flatMap((item) => {
+		const call = openAIServerToolCall(item);
+		return call === undefined ? [] : [call];
+	});
+	if (serverToolCalls.length > 0) {
+		message.serverToolCalls = serverToolCalls;
 	}
 	return {
 		id: r.id ?? `resp-${randomUUID()}`,
@@ -1100,9 +1115,22 @@ export async function* responsesEventsToCanonicalChunks(
 						]),
 					) ?? {};
 			}
+			const serverToolCall =
+				item === undefined
+					? undefined
+					: openAIServerToolCall(item as unknown as Record<string, unknown>);
 			yield {
 				...base(),
-				choices: [{ index: 0, delta: { providerFields }, finishReason: null }],
+				choices: [
+					{
+						index: 0,
+						delta: {
+							providerFields,
+							...(serverToolCall === undefined ? {} : { serverToolCall }),
+						},
+						finishReason: null,
+					},
+				],
 			};
 			continue;
 		}

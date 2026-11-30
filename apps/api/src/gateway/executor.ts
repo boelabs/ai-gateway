@@ -1,4 +1,5 @@
 import { assertRerankResponseValid } from "./rerankResponseValidation.ts";
+import { providerServerToolCounts } from "#core/serverTools.ts";
 import { assertTextRequestSupported } from "./textRequestValidation.ts";
 import { assertDecisionResponseValid } from "./decisionValidation.ts";
 import type { AdapterDiagnostics } from "#adapters/types.ts";
@@ -334,6 +335,15 @@ export async function executeChat(
 	}
 
 	const response = handler.parseResponse(await readBody(res, ctx), ctx);
+	const serverToolCalls = providerServerToolCounts(
+		response.choices.flatMap((choice) => choice.message.serverToolCalls ?? []),
+	);
+	if (
+		serverToolCalls !== undefined &&
+		response.usage.serverToolCalls === undefined
+	) {
+		response.usage = { ...response.usage, serverToolCalls };
+	}
 	const responseDiagnostics = adapterDiagnostics(response);
 	const anomalies = chatResponseAnomalies(response);
 	const diagnostics = {

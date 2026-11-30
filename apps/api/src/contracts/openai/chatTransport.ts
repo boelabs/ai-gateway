@@ -6,6 +6,7 @@
  * (chat.ts is the edge with the CLIENT; chatTransport.ts is the edge with the OpenAI PROVIDER.)
  */
 
+import { chatWebSearchOptions } from "./serverToolItems.ts";
 import { writePromptCachePolicy, writeCacheBreakpoint } from "./promptCache.ts";
 import { mergeExtraBody } from "#core/extraBody.ts";
 import { GatewayError } from "#core/errors.ts";
@@ -446,8 +447,10 @@ export function buildOpenAIChatBody(
 	if (chatOptions?.verbosity !== undefined) {
 		body.verbosity = chatOptions.verbosity;
 	}
-	if (chatOptions?.webSearchOptions !== undefined) {
-		body.web_search_options = chatOptions.webSearchOptions;
+	const webSearchOptions =
+		chatOptions?.webSearchOptions ?? chatWebSearchOptions(req.serverTools);
+	if (webSearchOptions !== undefined) {
+		body.web_search_options = webSearchOptions;
 	}
 	if (req.parallelToolCalls !== undefined) {
 		body.parallel_tool_calls = req.parallelToolCalls;

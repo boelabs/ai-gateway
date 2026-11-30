@@ -1,4 +1,6 @@
 import { liftThinkingBlockBinding } from "#contracts/thinkingBlockBinding.ts";
+import { chatServerToolCalls } from "./serverToolItems.ts";
+import { serverToolFromChatWebSearch } from "#contracts/serverTools.ts";
 import { fileParserOptionsFromPlugins } from "#contracts/fileParser.ts";
 import { EFFORT_ORDER, summaryForEffort } from "#core/reasoning.ts";
 import { assertNoManagedExtraBodyKeys } from "#core/extraBody.ts";
@@ -703,6 +705,9 @@ export function toCanonicalChatRequest(
 	if (Object.keys(chatTransport).length > 0) {
 		u.chatTransport = chatTransport;
 	}
+	if (req.web_search_options !== undefined) {
+		u.serverTools = [serverToolFromChatWebSearch(req.web_search_options)];
+	}
 	const requiresNativeChatTransport =
 		req.audio !== undefined ||
 		req.messages.some(
@@ -935,8 +940,11 @@ export function toOpenAIChatResponse(
 		choices: resp.choices.map((c) => {
 			const providerSpecificFields = withoutOpenAIResponsesStreamMetadata(
 				mergeProviderFields(
-					providerSpecificFieldsFromToolCalls(c.message.toolCalls),
-					c.message.providerFields,
+					mergeProviderFields(
+						providerSpecificFieldsFromToolCalls(c.message.toolCalls),
+						c.message.providerFields,
+					),
+					chatServerToolCalls(c.message.serverToolCalls),
 				),
 			);
 			return {
@@ -1012,7 +1020,14 @@ export function toOpenAIChatChunk(
 		model: publicModel,
 		choices: chunk.choices.map((c) => {
 			let providerSpecificFields = withoutOpenAIResponsesStreamMetadata(
-				c.delta.providerFields,
+				mergeProviderFields(
+					c.delta.providerFields,
+					chatServerToolCalls(
+						c.delta.serverToolCall === undefined
+							? undefined
+							: [c.delta.serverToolCall],
+					),
+				),
 			);
 			const event = openaiResponsesStreamEventFromProviderFields(
 				c.delta.providerFields,
