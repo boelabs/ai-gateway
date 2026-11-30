@@ -29,6 +29,20 @@ Si un deployment determinada realmente **admite** un campo que envía es una dec
 
 Los deployments de OpenAI y Azure OpenAI usan por defecto la API Responses, que no tiene `n`, `stop` ni `seed`. Una solicitud que los usa, o un campo exclusivo de Chat como `logprobs` o `audio`, va a la API Chat Completions del deployment cuando el modelo la ofrece. Los modelos que OpenAI documenta para una sola API la declaran en el catálogo (`gpt-5-pro` y los modelos Codex solo responden en Responses; `gpt-audio` y los modelos search-preview solo en Chat Completions), y el override de transport de un deployment siempre gana. Si la solicitud termina en Responses, `n`, `stop` y `seed` pasan por la política de parámetros.
 
+## Campos de Chat Completions en otros proveedores [#chat-completions-fields-on-other-providers]
+
+Un deployment que habla otro protocolo sigue atendiendo estos campos donde tienen equivalente:
+
+| Campo | Upstream Responses | Upstream Anthropic |
+|---|---|---|
+| `logprobs`, `top_logprobs` | `include: ["message.output_text.logprobs"]` y `top_logprobs`; se devuelven con la forma de Chat | Se pierde |
+| `verbosity` | `text.verbosity` | Se pierde |
+| `web_search_options` | La herramienta hospedada `web_search`, con tamaño de contexto y ubicación | La server tool `web_search` de Anthropic, con ubicación |
+| `stream_options.include_obfuscation` | `stream_options.include_obfuscation` | Se pierde |
+| `service_tier`, `metadata`, `safety_identifier` | Los mismos campos | `safety_identifier` pasa a ser el usuario final (`metadata.user_id`) |
+
+`audio`, las `modalities` de audio, `prediction`, `logit_bias` y `store: true` solo existen en Chat Completions. Como todo lo que se pierde, ahí son parámetros no soportados: se eliminan y aparecen en `droppedParameters` con la estrategia `drop` por defecto, o excluyen el deployment con `error`. Un pool que también tiene un deployment de Chat Completions lo prueba primero.
+
 ## Tools y selección de herramientas [#tools-and-tool-choice]
 
 `tools` (esquema JSON `parameters`) y `tool_choice` (`"auto"`, `"none"`, `"required"` o `{"type": "function", "function": {"name": "..."}}`) siguen la forma OpenAI. El formulario `allowed_tools` también se acepta y conserva tanto el subconjunto permitido como su modo `auto` o `required`. La traducción del proveedor se realiza por adapter; en particular, Google AI Studio limita la herramienta `parameters` a su propio subconjunto OpenAPI; consulta [Google AI Studio](/docs/providers-google).

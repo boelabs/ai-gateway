@@ -21,7 +21,20 @@ El mismo núcleo canonical que [Chat completions](/docs/chat-completions), rende
 
 `input_image` también acepta URL de datos HTTPS o base64. El mismo solucionador compatible con candidatos conserva las URL nativas donde son compatibles y las materializa de forma segura para transports que requieren datos inline, de modo que las imágenes históricas siguen siendo portátiles cuando una conversación Responses se reproduce a través de otro proveedor.
 
-El router prefiere el transport nativo Responses cuando un deployment lo admite. Las entradas que solo existen en este protocolo, como herramientas integradas o tipos de elementos nativos, se conservan palabra por palabra y requieren un deployment nativo; nunca se borran silenciosamente durante la conversión a otro protocolo de texto.
+El router prefiere el transport nativo Responses cuando un deployment lo admite, y ahí las herramientas integradas y los tipos de elementos nativos viajan tal cual. Los demás proveedores reciben lo que tiene equivalente; consulta [Campos de Responses en otros proveedores](/docs/responses#responses-fields-on-other-providers).
+
+## Campos de Responses en otros proveedores [#responses-fields-on-other-providers]
+
+| Campo | Upstream Chat Completions | Upstream Anthropic |
+|---|---|---|
+| `service_tier`, `metadata`, `safety_identifier` | Los mismos campos | `safety_identifier` pasa a ser el usuario final |
+| `top_logprobs`, `include: ["message.output_text.logprobs"]` | `logprobs` y `top_logprobs`; se devuelven como `output_text.logprobs` | Se pierde |
+| `text.verbosity` | `verbosity` | Se pierde |
+| Herramienta hospedada `web_search` | `web_search_options` (los `filters` se pierden) | La server tool `web_search` de Anthropic, con ubicación y dominios permitidos |
+| `allowed_tools` con herramientas hospedadas | Las herramientas de función de la lista | Las herramientas de función de la lista |
+| Llamadas a herramientas hospedadas, custom y de shell en `input` | Texto que el siguiente modelo puede leer | Texto que el siguiente modelo puede leer |
+
+Las demás herramientas hospedadas (`file_search`, `code_interpreter`, `image_generation`, `mcp`, `computer`, herramientas custom), `truncation: "auto"`, `context_management` y `max_tool_calls` solo existen en Responses. Ahí son parámetros no soportados: se eliminan y aparecen en `droppedParameters` con la estrategia `drop` por defecto, o excluyen el deployment con `error`. Un elemento `compaction` representa el historial que reemplazó, así que una solicitud que lo lleva sigue requiriendo un deployment de Responses (`400 native_transport_required`).
 
 ## Estado persistente [#persisted-state]
 

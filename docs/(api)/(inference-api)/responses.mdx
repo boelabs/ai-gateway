@@ -31,9 +31,27 @@ deployments receive an explicit parser fallback. See [Content inputs](/docs/file
 native URLs where supported and securely materializes them for inline-only transports, so historical
 images remain portable when a Responses conversation is replayed through another provider.
 
-The router prefers the native Responses transport when a deployment supports it. Inputs that only
-exist on this wire, such as built-in tools or native item types, are preserved verbatim and require a
-native deployment; they are never silently erased during conversion to another text protocol.
+The router prefers the native Responses transport when a deployment supports it, and there built-in
+tools and native item types travel verbatim. Other providers receive what has an equivalent; see
+[Responses fields on other providers](/docs/responses#responses-fields-on-other-providers).
+
+## Responses fields on other providers
+
+| Field | Chat Completions upstream | Anthropic upstream |
+|---|---|---|
+| `service_tier`, `metadata`, `safety_identifier` | Same fields | `safety_identifier` becomes the end user |
+| `top_logprobs`, `include: ["message.output_text.logprobs"]` | `logprobs` and `top_logprobs`; returned as `output_text.logprobs` | Lost |
+| `text.verbosity` | `verbosity` | Lost |
+| Hosted `web_search` tool | `web_search_options` (`filters` are lost) | Anthropic's `web_search` server tool, with location and allowed domains |
+| `allowed_tools` with hosted tools | The function tools of the list | The function tools of the list |
+| Hosted, custom and shell tool calls in `input` | Text the next model can read | Text the next model can read |
+
+Other hosted tools (`file_search`, `code_interpreter`, `image_generation`, `mcp`, `computer`, custom
+tools), `truncation: "auto"`, `context_management` and `max_tool_calls` exist only on Responses. They
+are unsupported parameters there: dropped and listed in `droppedParameters` under the default `drop`
+strategy, or a reason to exclude the deployment under `error`. A `compaction` item stands for the
+history it replaced, so a request carrying one still requires a Responses deployment
+(`400 native_transport_required`).
 
 ## Persisted state
 
