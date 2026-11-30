@@ -1,4 +1,5 @@
 import { assertStrictTextRequestSupported } from "#gateway/textRequestValidation.ts";
+import { lowerMessagesRequest } from "#contracts/anthropic/foreignTransport.ts";
 import type { DeploymentCandidate } from "#gateway/deploymentCandidates.ts";
 import { estimateTokenReservation } from "#router/tokenReservation.ts";
 import type { RouteOptions, RouteResult } from "#router/index.ts";
@@ -28,6 +29,7 @@ import {
 	type ContentInputResolutionMetadata,
 	MAX_PORTABLE_CONTENT_INPUT_BYTES,
 	createContentInputResolver,
+	type ContentInputResolver,
 } from "#files/requestContentInputs.ts";
 
 import type {
@@ -64,6 +66,44 @@ export function preferredChatTransport(
 	return undefined;
 }
 
+/**
+ * The request as one transport receives it, and the public parameters that transport cannot carry.
+ * On the client's own wire nothing changes. Messages requests are translated for every other wire
+ * (`lowerMessagesRequest`); what is left is dropped or refused by the parameter policy like any other
+ * unsupported parameter. Chat Completions and Responses features with no canonical form still need
+ * their own wire.
+ */
+export function requestForTransport(
+	req: CanonicalChatRequest,
+	transport: UpstreamTransport,
+): { request: CanonicalChatRequest; lost: string[] } {
+	const publicWire = req.publicWire ?? "chat_completions";
+	if (transport === publicWire) {
+		return { request: req, lost: [] };
+	}
+	if (publicWire === "messages") {
+		return lowerMessagesRequest(req);
+	}
+	if (req.requiresNativeWire) {
+		throw new GatewayError({
+			class: "bad_request",
+			code: "native_transport_required",
+			param: null,
+			message: `The request uses ${publicWire} features that the configured transport cannot preserve; configure a ${publicWire} deployment override`,
+		});
+	}
+	return { request: req, lost: [] };
+}
+
+function lostParametersError(lost: readonly string[]): GatewayError {
+	return new GatewayError({
+		class: "bad_request",
+		code: "unsupported_parameter",
+		message: `The selected deployment's transport cannot carry parameter(s): ${lost.join(", ")}`,
+		param: lost[0] ?? null,
+	});
+}
+
 export function parameterEligibility(
 	req: CanonicalChatRequest,
 	strategy: UnsupportedParameterStrategy,
@@ -71,15 +111,21 @@ export function parameterEligibility(
 	if (strategy !== "error") {
 		return undefined;
 	}
-	return (candidate) =>
-		assertSupportedChatParameters(
-			req,
-			candidateParameterMeta(
-				candidate,
-				resolveTransport(candidate, "chat", preferredChatTransport(req)),
-				req,
-			),
+	return (candidate) => {
+		const transport = resolveTransport(
+			candidate,
+			"chat",
+			preferredChatTransport(req),
 		);
+		const lowered = requestForTransport(req, transport);
+		if (lowered.lost.length > 0) {
+			throw lostParametersError(lowered.lost);
+		}
+		assertSupportedChatParameters(
+			lowered.request,
+			candidateParameterMeta(candidate, transport, lowered.request),
+		);
+	};
 }
 
 /**
@@ -105,19 +151,36 @@ export function candidateParameterMeta(
 	);
 }
 
+/**
+ * The request one candidate receives: already translated for its transport (`requestForTransport`),
+ * then stripped of what the model cannot take. Parameters the transport could not carry count as dropped; under `error`
+ * `parameterEligibility` already ruled the candidate out for them.
+ */
 export function requestForCandidate(
-	req: CanonicalChatRequest,
+	lowered: { request: CanonicalChatRequest; lost: readonly string[] },
 	candidate: DeploymentCandidate,
 	transport: UpstreamTransport,
 	strategy: UnsupportedParameterStrategy,
 	record: ParameterPolicyRecorder,
 ): CanonicalChatRequest {
 	const result = applyUnsupportedParameterPolicy(
-		req,
-		candidateParameterMeta(candidate, transport, req),
+		lowered.request,
+		candidateParameterMeta(candidate, transport, lowered.request),
 		strategy,
 	);
-	record(result);
+	record(
+		lowered.lost.length === 0
+			? result
+			: {
+					...result,
+					unsupportedParameters: [
+						...new Set([...result.unsupportedParameters, ...lowered.lost]),
+					].sort(),
+					droppedParameters: [
+						...new Set([...result.droppedParameters, ...lowered.lost]),
+					].sort(),
+				},
+	);
 	return result.request;
 }
 
@@ -149,43 +212,78 @@ export async function routeChat(
 		settings.executionPolicies.chat[canonical.stream ? "stream" : "json"];
 	const totalDeadlineAt = Date.now() + policy.totalMs;
 	const clientSignal = options?.signal ?? c.req.raw.signal;
+	const contentSignal = AbortSignal.any([
+		clientSignal,
+		AbortSignal.timeout(Math.max(1, totalDeadlineAt - Date.now())),
+	]);
 	const contentInputResolver = createContentInputResolver(
 		canonical,
-		AbortSignal.any([
-			clientSignal,
-			AbortSignal.timeout(Math.max(1, totalDeadlineAt - Date.now())),
-		]),
+		contentSignal,
 	);
 	const eligibility = parameterEligibility(
 		canonical,
 		settings.unsupportedParameterStrategy,
 	);
-	const publicWire = canonical.publicWire ?? "chat_completions";
 	const preferredTransport = preferredChatTransport(canonical);
 	// The request's own input bound is the same for every candidate: computed once.
 	const requestInputTokens = estimateTokenReservation(canonical).inputTokens;
 	const transportForCandidate = (candidate: DeploymentCandidate) =>
 		resolveTransport(candidate, "chat", preferredTransport);
+	// One translation per transport, shared by eligibility, preference and execution, with the
+	// content resolver for what that transport actually receives.
+	const byTransport = new Map<
+		UpstreamTransport,
+		| {
+				lowered: ReturnType<typeof requestForTransport>;
+				resolver: ContentInputResolver;
+		  }
+		| { error: unknown }
+	>();
+	const forTransport = (transport: UpstreamTransport) => {
+		let entry = byTransport.get(transport);
+		if (entry === undefined) {
+			try {
+				const lowered = requestForTransport(canonical, transport);
+				entry = {
+					lowered,
+					resolver:
+						lowered.request === canonical
+							? contentInputResolver
+							: createContentInputResolver(lowered.request, contentSignal),
+				};
+			} catch (error) {
+				entry = { error };
+			}
+			byTransport.set(transport, entry);
+		}
+		if ("error" in entry) {
+			throw entry.error;
+		}
+		return entry;
+	};
 	const candidateEligibility: NonNullable<
 		RouteOptions["candidateEligibility"]
 	> = (candidate) => {
 		eligibility?.(candidate);
 		const transport = transportForCandidate(candidate);
-		assertStrictTextRequestSupported(canonical, candidate.meta);
-		if (canonical.requiresNativeWire && transport !== publicWire) {
-			throw new GatewayError({
-				class: "bad_request",
-				code: "native_transport_required",
-				param: null,
-				message: `The request uses ${publicWire} features that the configured transport cannot preserve; configure a ${publicWire} deployment override`,
-			});
-		}
-		candidate.adapter.assertChatRequestSupported?.(canonical, {
+		const { lowered, resolver } = forTransport(transport);
+		assertStrictTextRequestSupported(lowered.request, candidate.meta);
+		candidate.adapter.assertChatRequestSupported?.(lowered.request, {
 			upstreamModel: candidate.upstreamModel,
 			meta: candidate.meta,
 			transport,
 		});
-		contentInputResolver.assertCandidate(candidate, transport);
+		resolver.assertCandidate(candidate, transport);
+	};
+	// A deployment that carries the whole request is tried before one that would lose part of it.
+	const losesNothing = (candidate: DeploymentCandidate) => {
+		try {
+			return (
+				forTransport(transportForCandidate(candidate)).lowered.lost.length === 0
+			);
+		} catch {
+			return false;
+		}
 	};
 	const previouslyFailed = new Set<string>();
 	// Shared across every re-entry below, so the whole request spends at most one transient signal
@@ -213,6 +311,7 @@ export async function routeChat(
 					? { preferredDeploymentId: options.preferredDeploymentId }
 					: {}),
 				candidateEligibility,
+				prefersCandidate: losesNothing,
 				...(preferredTransport === undefined
 					? {}
 					: { preferredTransport: () => preferredTransport }),
@@ -231,13 +330,14 @@ export async function routeChat(
 				usageQuota: usageQuotaForRequest(c),
 			},
 			async (cand, ctx) => {
-				const resolved = await contentInputResolver.resolveForCandidate(
+				const { lowered, resolver } = forTransport(ctx.transport);
+				const resolved = await resolver.resolveForCandidate(
 					cand,
 					ctx.transport,
 				);
 				contentInputResolution = resolved.metadata ?? null;
 				const candidateRequest = requestForCandidate(
-					resolved.request,
+					{ request: resolved.request, lost: lowered.lost },
 					cand,
 					ctx.transport,
 					settings.unsupportedParameterStrategy,

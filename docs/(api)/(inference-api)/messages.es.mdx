@@ -23,19 +23,38 @@ El formato nativo de Anthropic usa `stop_sequences` en lugar de `stop`, `system`
 
 Los bloques `document` de Messages admiten URL, base64 y archivos del proveedor. Se envían de forma nativa en el transport de Anthropic; los demás transports aplican la política compartida de entradas. Consulta [Entradas de contenido](/docs/file-inputs).
 
-El router prefiere el transport nativo de Messages cuando está disponible. `top_k` se convierte al formato canonical y se traduce para los proveedores que admiten ese control. Los metadatos de solicitud requieren un deployment compatible con Messages; no se descartan silenciosamente.
+El router prefiere el transport nativo de Messages cuando está disponible. `top_k` se convierte al formato canonical y se traduce para los proveedores que admiten ese control. `metadata.user_id` llega a los demás proveedores como identificador del usuario final (`user`).
 
 ## Campos y betas exclusivos de Anthropic [#anthropic-only-fields-and-betas]
 
-`container`, `mcp_servers`, `context_management`, `inference_geo`, `service_tier`, `speed`, `diagnostics` y `safeguards` no tienen equivalente en otros proveedores. Llegan a un deployment de Anthropic tal como se enviaron, y una solicitud que lleva alguno solo se enruta a Anthropic (los metadatos nativos de respuesta como `safeguard_results` y `diagnostics` también se devuelven intactos). El header `anthropic-beta` se reenvía a los deployments de Anthropic junto con los betas que añade el propio gateway; cada nombre debe ser un token beta en minúsculas válido (como `feature-name-YYYY-MM-DD` o `claude-code-20250219`). Cualquier otro campo de nivel superior que la API no define se rechaza con `400 unknown_parameter` en lugar de descartarse. Lo mismo vale para el contenido: los documentos con citations o una fuente de texto, las imágenes por `file_id`, los search results y las definiciones de herramientas con campos exclusivos de Anthropic llegan a Anthropic tal como se escribieron, y solo a Anthropic.
+`container`, `mcp_servers`, `context_management`, `inference_geo`, `service_tier`, `speed`, `diagnostics` y `safeguards` llegan a un deployment de Anthropic tal como se enviaron (los metadatos nativos de respuesta como `safeguard_results` y `diagnostics` también se devuelven intactos). En otros proveedores siguen lo descrito en [Messages en otros proveedores](/docs/messages#messages-on-other-providers). El header `anthropic-beta` se reenvía a los deployments de Anthropic junto con los betas que añade el propio gateway; cada nombre debe ser un token beta en minúsculas válido (como `feature-name-YYYY-MM-DD` o `claude-code-20250219`). Cualquier otro campo de nivel superior que la API no define se rechaza con `400 unknown_parameter` en lugar de descartarse. Lo mismo vale para el contenido: los documentos con citations o una fuente de texto, las imágenes por `file_id`, los search results y las definiciones de herramientas con campos exclusivos de Anthropic llegan a Anthropic tal como se escribieron.
 
 ## Mensajes system a mitad de la conversación [#mid-conversation-system-messages]
 
-Una entrada `role: "system"` en `messages` se acepta, como en la API de Anthropic, y rige desde su posición. El campo `system` de nivel superior sigue llevando las instrucciones de toda la conversación. Los mensajes system de texto plano siguen siendo portables: los deployments de Anthropic en modelos compatibles (Claude Opus 4.8 y la familia Claude 5) emiten `role: "system"` de forma nativa en posiciones válidas, mientras que los modelos anteriores de Claude y los proveedores sin rol system en esa posición lo reciben como instrucciones etiquetadas dentro de un turno de usuario. Las directivas exclusivas de Anthropic en un mensaje system (`clear_at: "next_user_message"`, `output_config` por mensaje y bloques `tool_addition`/`tool_removal`) llegan intactas a Anthropic y requieren un deployment nativo de Messages.
+Una entrada `role: "system"` en `messages` se acepta, como en la API de Anthropic, y rige desde su posición. El campo `system` de nivel superior sigue llevando las instrucciones de toda la conversación. Los mensajes system de texto plano siguen siendo portables: los deployments de Anthropic en modelos compatibles (Claude Opus 4.8 y la familia Claude 5) emiten `role: "system"` de forma nativa en posiciones válidas, mientras que los modelos anteriores de Claude y los proveedores sin rol system en esa posición lo reciben como instrucciones etiquetadas dentro de un turno de usuario. Las directivas exclusivas de Anthropic en un mensaje system (`clear_at: "next_user_message"`, `output_config` por mensaje y bloques `tool_addition`/`tool_removal`) llegan intactas a Anthropic; los demás proveedores reciben su efecto (ver más abajo).
 
 ## Breakpoints de prompt caching [#prompt-caching-breakpoints]
 
-`cache_control: { "type": "ephemeral" }` se conserva en bloques de sistema, contenido y herramientas como un valor opaco: el core no lo interpreta y solo lo emite el adapter de Anthropic. Como eliminar un breakpoint de cache altera la facturación y la latencia, estas solicitudes requieren un deployment nativo de Messages; no se degradan silenciosamente a otro protocolo.
+`cache_control: { "type": "ephemeral" }` se conserva en bloques de sistema, contenido y herramientas como un valor opaco: el core no lo interpreta y solo lo emite el adapter de Anthropic. El router prefiere un deployment que conserve los breakpoints. En los demás se descartan según la [política de parámetros](/docs/parameter-policy) y se registran como `cache_control`; los proveedores con caché automática de prefijos (OpenAI, Azure, DeepSeek, Moonshot) siguen cacheando el prefijo repetido.
+
+## Messages en otros proveedores [#messages-on-other-providers]
+
+Cualquier modelo puede atender este contrato, incluido Claude Code apuntando a un modelo que no es de Anthropic. Una solicitud conserva todo cuando llega a Anthropic; en otro proveedor el gateway traduce lo que tiene equivalente y hace por su cuenta parte del trabajo de Anthropic:
+
+| Función de Messages | En otros proveedores |
+|---|---|
+| Herramientas `bash` y `text_editor_20250728` | Herramientas de función con la forma de entrada que ejecuta el cliente |
+| Herramientas con `defer_loading`, tool search | Se envían todas desde el inicio; tool search se omite |
+| `input_examples`, `eager_input_streaming` | Los ejemplos pasan a la descripción; la pista de streaming se ignora |
+| Bloques system `tool_addition` / `tool_removal` | El siguiente turno ve la lista de herramientas resultante |
+| `clear_at: "next_user_message"` | Se omite cuando un turno de usuario posterior ya lo limpió |
+| `context_management` `clear_tool_uses_20250919` | Lo ejecuta el gateway: `trigger`, `keep`, `clear_at_least`, `exclude_tools`, `clear_tool_inputs` |
+| `context_management` `clear_thinking_20251015` | Lo ejecuta el gateway: los turnos anteriores fuera de `keep` pierden el reasoning que reenvían otros modelos (reasoning cifrado de OpenAI, partes de pensamiento de Gemini) |
+| Documentos con fuente de texto o de contenido, search results | Partes de texto, etiquetadas con título y fuente |
+| Llamadas y resultados de server tools en turnos anteriores | Texto que el siguiente modelo puede leer |
+| Thinking firmado y oculto | Se omite; pertenece al modelo que lo produjo |
+
+Lo que no tiene equivalente —`cache_control`, `citations`, server tools como `web_search`, herramientas que solo puede llamar code execution (`allowed_callers`), `output_config` por mensaje, compaction, `container`, `mcp_servers`, `inference_geo`, `service_tier`, `speed`, `diagnostics`, `safeguards`— es un parámetro no soportado. Con la estrategia `drop` por defecto la solicitud se atiende sin él y los nombres aparecen en `droppedParameters` de la operación; con `error` esos deployments quedan excluidos. En un pool que también tiene un deployment de Anthropic, el router prueba primero el deployment que lo conserva todo. Una imagen por `file_id` de Anthropic, o un bloque de contenido que el gateway no puede leer, sigue requiriendo un deployment de Anthropic (`400 native_transport_required`).
 
 ## Salida estructurada [#structured-output]
 

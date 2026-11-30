@@ -33,21 +33,21 @@ Anthropic transport and use the same portable routing policy elsewhere. See
 [Content inputs](/docs/file-inputs).
 
 The router prefers the native Messages transport when it is available. `top_k` is canonicalized and
-translated to providers that expose the same control. Request metadata is native-only and requires a
-Messages-capable deployment instead of being silently dropped.
+translated to providers that expose the same control. `metadata.user_id` reaches other providers as
+the end-user identifier (`user`).
 
 ## Anthropic-only fields and betas
 
 `container`, `mcp_servers`, `context_management`, `inference_geo`, `service_tier`, `speed`,
-`diagnostics` and `safeguards` have no equivalent on other providers. They reach an Anthropic
-deployment exactly as sent, and a request that carries one is only routed to Anthropic (native
-response metadata such as `safeguard_results` and `diagnostics` also passes back verbatim). The `anthropic-beta` header is
+`diagnostics` and `safeguards` reach an Anthropic deployment exactly as sent (native response
+metadata such as `safeguard_results` and `diagnostics` also passes back verbatim). On other providers
+they follow [Messages on other providers](/docs/messages#messages-on-other-providers). The `anthropic-beta` header is
 forwarded to Anthropic deployments together with the betas the gateway adds itself; each name must
 be a valid lowercase beta token (such as `feature-name-YYYY-MM-DD` or `claude-code-20250219`). Any
 other top-level field the API does not define
 is rejected with `400 unknown_parameter` rather than dropped. The same goes for content: documents
 with citations or a text source, images by `file_id`, search results and tool definitions with
-Anthropic-only fields reach Anthropic as written, and only Anthropic.
+Anthropic-only fields reach Anthropic as written.
 
 ## Mid-conversation system messages
 
@@ -57,15 +57,44 @@ text system messages stay portable: Anthropic deployments on models that support
 and the Claude 5 family) emit `role: "system"` natively in valid positions, while older Claude models
 and providers without a mid-conversation system role receive them as tagged instructions in a user turn.
 Anthropic-only directives on a system message (`clear_at: "next_user_message"`, per-message
-`output_config`, and `tool_addition`/`tool_removal` blocks) travel verbatim to Anthropic and require a
-native Messages deployment.
+`output_config`, and `tool_addition`/`tool_removal` blocks) travel verbatim to Anthropic; other
+providers receive their effect (see below).
 
 ## Prompt-caching breakpoints
 
 `cache_control: { "type": "ephemeral" }` on a system block, content block, or tool is preserved
 end-to-end as an opaque pass-through — the canonical core doesn't interpret it, only the Anthropic
-adapter emits it. Because dropping a cache breakpoint changes billing and latency semantics, requests
-that contain one require a native Messages deployment instead of silently degrading on another wire.
+adapter emits it. The router prefers a deployment that keeps the breakpoints. Elsewhere they are
+dropped under the [parameter policy](/docs/parameter-policy) and reported as `cache_control`; providers
+with automatic prefix caching (OpenAI, Azure, DeepSeek, Moonshot) still cache the repeated prefix.
+
+## Messages on other providers
+
+Any model can serve this contract, including Claude Code pointed at a non-Anthropic model. A request
+keeps everything when it reaches Anthropic; on another provider the gateway translates what has an
+equivalent and does part of Anthropic's work itself:
+
+| Messages feature | On other providers |
+|---|---|
+| `bash` and `text_editor_20250728` tools | Function tools with the input shape the client executes |
+| `defer_loading` tools, tool search | All tools are sent up front; tool search is left out |
+| `input_examples`, `eager_input_streaming` | Examples move into the description; the streaming hint is ignored |
+| `tool_addition` / `tool_removal` system blocks | The next turn sees the resulting tool list |
+| `clear_at: "next_user_message"` | Left out once a later user turn cleared it |
+| `context_management` `clear_tool_uses_20250919` | Run by the gateway: `trigger`, `keep`, `clear_at_least`, `exclude_tools`, `clear_tool_inputs` |
+| `context_management` `clear_thinking_20251015` | Run by the gateway: earlier turns beyond `keep` lose the reasoning other models replay (OpenAI encrypted reasoning, Gemini thought parts) |
+| Documents with a text or content source, search results | Text parts, labelled with title and source |
+| Server tool calls and results in earlier turns | Text the next model can read |
+| Signed and redacted thinking | Left out; it belongs to the model that produced it |
+
+What has no equivalent — `cache_control`, `citations`, server tools such as `web_search`, tools only
+code execution may call (`allowed_callers`), per-message `output_config`, compaction, `container`,
+`mcp_servers`, `inference_geo`, `service_tier`, `speed`, `diagnostics`, `safeguards` — is an
+unsupported parameter. With the default `drop` strategy the request is served without it and the
+names appear in the operation's `droppedParameters`; with `error` such deployments are excluded. In a
+pool that also has an Anthropic deployment, the router tries the deployment that keeps everything
+first. An image by Anthropic `file_id`, or a content block the gateway cannot read, still requires an
+Anthropic deployment (`400 native_transport_required`).
 
 ## Structured output
 

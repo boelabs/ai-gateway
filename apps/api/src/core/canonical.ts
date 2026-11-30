@@ -17,7 +17,8 @@ export type CanonicalRole =
 /**
  * Passthrough of `cache_control` (Anthropic-style prompt-caching breakpoint). It is opaque to the
  * core: filled in by the contract that understands it (Anthropic /messages) and emitted by the adapter
- * that supports it. Requests carrying these markers require a compatible native transport.
+ * that supports it. Routing prefers a transport that keeps them; elsewhere they are dropped by the
+ * parameter policy.
  */
 interface CanonicalCacheControlled {
 	cacheControl?: Record<string, unknown>;
@@ -54,7 +55,7 @@ export interface CanonicalFilePart extends CanonicalCacheControlled {
 	/**
 	 * The provider's own input block, when it holds what no canonical part can (an Anthropic
 	 * document with citations, context or a text source, an image by file id, a search result).
-	 * Sent unchanged; a request carrying one requires the native wire.
+	 * Sent unchanged to its own wire; translated for other transports where possible.
 	 */
 	native?: Record<string, unknown>;
 }
@@ -220,7 +221,12 @@ export interface CanonicalChatRequest {
 	callType: "chat";
 	/** Public wire used by the client; routing uses it as a native-transport preference. */
 	publicWire?: PublicChatWire;
-	/** True when exact semantics require the native transport instead of canonical emulation. */
+	/**
+	 * True when the request carries features of its public wire that the canonical form does not
+	 * hold. Routing prefers that wire; on another transport a Messages request is translated and
+	 * loses only what the parameter policy accepts, while Chat Completions and Responses requests
+	 * still need their own wire.
+	 */
 	requiresNativeWire?: boolean;
 	/** Public model requested by the client. */
 	model: string;

@@ -23,6 +23,8 @@ Un `true`/`false` desnudo significa compatible/no compatible. Un objeto lo refin
 
 Por debajo del catálogo, cada proveedor declara, por transporte, los parámetros que su formato no puede transportar: `top_k` en los transportes Chat Completions y Responses de OpenAI; `seed`, `presence_penalty`, `frequency_penalty` y `prompt_cache_key` en Anthropic Messages; y `user`, `parallel_tool_calls` y `prompt_cache_key` en Gemini `generateContent`. Cuentan como `unsupported` para todos los modelos de ese transporte salvo que la entrada del modelo diga otra cosa, así que la estrategia de abajo los elimina (y los registra en `droppedParameters`) o los rechaza en lugar de dejar que desaparezcan. `supported_parameters` en `/v1/models` refleja la misma vista.
 
+Lo mismo vale para las funciones del contrato del cliente que el transporte elegido no puede expresar, como una solicitud a `/v1/messages` con `cache_control`, `citations` o `web_search` atendida por un deployment de Chat Completions. Lo que el gateway puede traducir se traduce primero (ver [Messages en otros proveedores](/docs/messages#messages-on-other-providers)); el resto se elimina, se rechaza o, con `allow`, también se elimina, porque ese transporte no tiene dónde enviarlo. Cuando un pool mezcla deployments, el router prueba primero los que transportan la solicitud completa.
+
 ## Las tres estrategias [#the-three-strategies]
 
 Configurado globalmente con `PUT /admin/router-settings` (`unsupportedParameterStrategy`); no hay anulación por modelo o por solicitud.

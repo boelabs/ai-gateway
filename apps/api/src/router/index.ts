@@ -88,6 +88,11 @@ export interface RouteOptions {
 	/** Excludes deployments incompatible with the request before balancing, without cooldown. */
 	candidateEligibility?: (candidate: DeploymentCandidate) => void;
 	/**
+	 * Deployments that serve the request better (they carry all of it): each pick balances among
+	 * those still selectable first, and falls back to the rest only when none of them is.
+	 */
+	prefersCandidate?: (candidate: DeploymentCandidate) => boolean;
+	/**
 	 * The transport this request would rather use on a candidate, when one of the adapter's
 	 * transports carries it better than the default. Overrides and model declarations still win.
 	 */
@@ -769,11 +774,18 @@ export async function route<T>(
 					? new Map<string, DeploymentMetrics>()
 					: await fetchMetrics(withAttemptsLeft.map((c) => c.row.id));
 
+				const preferred = opts.prefersCandidate
+					? withAttemptsLeft.filter(opts.prefersCandidate)
+					: withAttemptsLeft;
 				const chosen =
 					withAttemptsLeft.find(
 						(candidate) => candidate.row.id === opts.preferredDeploymentId,
 					) ??
-					pickDeployment(settings.routingStrategy, withAttemptsLeft, metrics);
+					pickDeployment(
+						settings.routingStrategy,
+						preferred.length > 0 ? preferred : withAttemptsLeft,
+						metrics,
+					);
 				const transport = resolveTransport(
 					chosen,
 					callType,
