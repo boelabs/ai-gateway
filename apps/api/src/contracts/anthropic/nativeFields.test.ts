@@ -1,8 +1,3 @@
-import {
-	canonicalChunksToMessagesEvents,
-	canonicalToMessagesResponse,
-	messagesRequestToCanonical,
-} from "./messagesRender.ts";
 import { anthropicAdapter } from "#adapters/anthropic/index.ts";
 import { jsonBody, must } from "#test-support/adapters.ts";
 import type { AdapterContext } from "#adapters/types.ts";
@@ -10,6 +5,12 @@ import { messagesRequestSchema } from "./messages.ts";
 import { GatewayError } from "#core/errors.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
+import {
+	canonicalChunksToMessagesEvents,
+	canonicalToMessagesResponse,
+	messagesRequestToCanonical,
+} from "./messagesRender.ts";
 
 const ctx: AdapterContext = {
 	upstreamModel: "claude-sonnet-4-5",

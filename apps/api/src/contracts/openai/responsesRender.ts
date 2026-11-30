@@ -1,11 +1,11 @@
 import { liftThinkingBlockBinding } from "#contracts/thinkingBlockBinding.ts";
-import { responsesServerToolItem } from "./serverToolItems.ts";
-import { isGatewayServerToolId } from "#core/serverTools.ts";
-import { serverToolFromResponses } from "#contracts/serverTools.ts";
-import { portableItemMessage } from "./foreignTransport.ts";
 import { responsesAnnotationFromChat, logprobTokens } from "./outputText.ts";
 import { fileParserOptionsFromPlugins } from "#contracts/fileParser.ts";
+import { serverToolFromResponses } from "#contracts/serverTools.ts";
 import { assertNoManagedExtraBodyKeys } from "#core/extraBody.ts";
+import { responsesServerToolItem } from "./serverToolItems.ts";
+import { isGatewayServerToolId } from "#core/serverTools.ts";
+import { portableItemMessage } from "./foreignTransport.ts";
 import type { ResponsesRequest } from "./responses.ts";
 import { GatewayError } from "#core/errors.ts";
 import type { SSEEvent } from "#core/sse.ts";

@@ -9,11 +9,6 @@ import { Form } from "#/components/ui/form";
 import { useState } from "react";
 
 import {
-	createToolProviderAction,
-	updateToolProviderAction,
-} from "./actions.ts";
-
-import {
 	DialogDescription,
 	DialogHeader,
 	DialogFooter,
@@ -29,6 +24,11 @@ import {
 	type ToolProvider,
 	KIND_LABELS,
 } from "./common.ts";
+
+import {
+	createToolProviderAction,
+	updateToolProviderAction,
+} from "./actions.ts";
 
 /**
  * Adds a tool provider, or edits one. Six fields at most, so a dialog. The key is write-only: when

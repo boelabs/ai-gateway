@@ -1,10 +1,11 @@
+import type { ResolvedModelMetadata } from "./types.ts";
+import { imageProfileFor } from "./types.ts";
+
 import {
 	type ImageModelProfile,
 	imageDimensionOptions,
 	normalizeAspectRatio,
 } from "#core/images.ts";
-import type { ResolvedModelMetadata } from "./types.ts";
-import { imageProfileFor } from "./types.ts";
 
 const OPERATIONS = {
 	generate: ["image.generate", "generation"],

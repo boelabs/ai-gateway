@@ -1,14 +1,6 @@
 import { createDeployment, deleteDeployment } from "#db/repos/deployments.ts";
-import {
-	getOperationDetail,
-	listOperationsPage,
-} from "#db/repos/operations.ts";
 import { jsonResponse, withStubbedFetch } from "#test-support/fetch.ts";
 import { redisAvailable, pgAvailable } from "#test-support/infra.ts";
-import {
-	makeOpenAIContractTestApp,
-	makeGatewayTestApp,
-} from "#test-support/app.ts";
 import { messagesHandler } from "#endpoints/messages.ts";
 import { eventually } from "#test-support/wait.ts";
 import { adminApp } from "#admin/index.ts";
@@ -16,6 +8,16 @@ import { randomUUID } from "node:crypto";
 import assert from "node:assert/strict";
 import { env } from "#config/env.ts";
 import { test } from "node:test";
+
+import {
+	makeOpenAIContractTestApp,
+	makeGatewayTestApp,
+} from "#test-support/app.ts";
+
+import {
+	getOperationDetail,
+	listOperationsPage,
+} from "#db/repos/operations.ts";
 
 import "#adapters/index.ts";
 

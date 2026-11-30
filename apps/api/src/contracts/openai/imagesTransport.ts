@@ -13,9 +13,9 @@ import {
 	type CanonicalImageData,
 	type ImageOutputFormat,
 	type ImageBackground,
+	matchImageDimensions,
 	type ImageQuality,
 	resolveImageSize,
-	matchImageDimensions,
 	type ImageUsage,
 } from "#core/images.ts";
 

@@ -1,14 +1,13 @@
+import type { CanonicalServerTool, ServerToolKind } from "#core/serverTools.ts";
 import type { DeploymentCandidate } from "#gateway/deploymentCandidates.ts";
-import type { CanonicalChatRequest } from "#core/canonical.ts";
 import { supportedParameterNames } from "#catalog/parameters.ts";
+import type { CanonicalChatRequest } from "#core/canonical.ts";
 import type { UpstreamTransport } from "#core/transport.ts";
 
 import {
 	anthropicServerToolKind,
 	serverToolFromResponses,
 } from "#contracts/serverTools.ts";
-
-import type { CanonicalServerTool, ServerToolKind } from "#core/serverTools.ts";
 
 import type {
 	ServerToolsRuntime,

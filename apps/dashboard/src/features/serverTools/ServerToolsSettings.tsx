@@ -1,34 +1,38 @@
 "use client";
 
-import {
-	ButtonSkeleton,
-	FormSkeleton,
-	TableSkeleton,
-} from "#/shared/components/Skeleton";
 import { saveRouterSettingsAction } from "#/features/settings/actions.ts";
 import { type Column, DataTable, Mono } from "#/components/ui/datatable";
 import { useNotify } from "#/shared/feedback/notifications.tsx";
 import { RowActions } from "#/shared/components/RowActions.tsx";
 import { TextSkeleton } from "#/shared/components/TextSkeleton";
-import { useConfirm } from "#/shared/feedback/confirm.tsx";
+import { ToolProviderDialog } from "./ToolProviderDialog.tsx";
 import { Select, SelectItem } from "#/components/ui/select";
+import { useConfirm } from "#/shared/feedback/confirm.tsx";
 import { useRowActions } from "#/shared/lib/mutation.ts";
 import { useSession } from "#/features/auth/session.tsx";
 import { useRefresh } from "#/shared/lib/useRefresh.ts";
-import { ToolProviderDialog } from "./ToolProviderDialog.tsx";
 import { deleteToolProviderAction } from "./actions.ts";
 import { Panel } from "#/shared/components/Panel.tsx";
 import { EmptyState } from "#/components/ui/page";
-import { Badge } from "#/components/ui/badge";
 import { Button } from "#/components/ui/button";
+import { Badge } from "#/components/ui/badge";
 import { Input } from "#/components/ui/input";
 import { useState } from "react";
 
 import {
-	SettingsCardSkeleton,
-	type SettingsCopy,
-	SettingsCard,
-} from "#/features/settings/SettingsCard.tsx";
+	type ServerToolSettings,
+	type ToolProviderType,
+	type ServerToolKind,
+	type ServerToolMode,
+	NO_PROVIDER_LABEL,
+	SERVER_TOOL_MODES,
+	SERVER_TOOL_KINDS,
+	KIND_DESCRIPTIONS,
+	type ToolProvider,
+	DEFAULT_ROUNDS,
+	MODE_LABELS,
+	KIND_LABELS,
+} from "./common.ts";
 
 import {
 	PencilSimpleIcon as IconEdit,
@@ -37,19 +41,16 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 
 import {
-	type ServerToolSettings,
-	type ToolProviderType,
-	NO_PROVIDER_LABEL,
-	SERVER_TOOL_MODES,
-	SERVER_TOOL_KINDS,
-	type ServerToolKind,
-	type ServerToolMode,
-	KIND_DESCRIPTIONS,
-	type ToolProvider,
-	DEFAULT_ROUNDS,
-	MODE_LABELS,
-	KIND_LABELS,
-} from "./common.ts";
+	SettingsCardSkeleton,
+	type SettingsCopy,
+	SettingsCard,
+} from "#/features/settings/SettingsCard.tsx";
+
+import {
+	ButtonSkeleton,
+	TableSkeleton,
+	FormSkeleton,
+} from "#/shared/components/Skeleton";
 
 const SERVING: SettingsCopy = {
 	title: "Server tools",

@@ -19,6 +19,12 @@ import {
 } from "./components.ts";
 
 import {
+	createToolProviderSchema,
+	updateToolProviderSchema,
+	serverToolSettingsSchema,
+} from "#admin/toolProviders.ts";
+
+import {
 	createKeySchema,
 	rotateKeySchema,
 	updateKeySchema,
@@ -28,12 +34,6 @@ import {
 	createCredentialSchema,
 	updateCredentialSchema,
 } from "#admin/credentials.ts";
-
-import {
-	createToolProviderSchema,
-	updateToolProviderSchema,
-	serverToolSettingsSchema,
-} from "#admin/toolProviders.ts";
 
 import {
 	createDeploymentSchema,

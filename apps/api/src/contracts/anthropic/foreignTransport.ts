@@ -1,11 +1,6 @@
-import { withoutInlineMedia } from "#core/mediaTokens.ts";
 import { anthropicServerToolKind } from "#contracts/serverTools.ts";
+import { withoutInlineMedia } from "#core/mediaTokens.ts";
 import { GatewayError } from "#core/errors.ts";
-
-import {
-	type ForeignTransportLowering,
-	visibleText,
-} from "#contracts/foreignTransport.ts";
 
 import {
 	anthropicSystemMessageFromProviderFields,
@@ -19,6 +14,11 @@ import type {
 	CanonicalFilePart,
 	CanonicalMessage,
 } from "#core/canonical.ts";
+
+import {
+	type ForeignTransportLowering,
+	visibleText,
+} from "#contracts/foreignTransport.ts";
 
 type Tool = NonNullable<CanonicalChatRequest["tools"]>[number];
 type RawTool = Record<string, unknown>;

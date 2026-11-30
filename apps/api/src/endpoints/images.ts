@@ -1,9 +1,4 @@
 import { assertImageRequestSupported } from "#gateway/imageRequestValidation.ts";
-import {
-	type imageUsageToCore,
-	withResolvedDimensions,
-	imageResponseUsage,
-} from "#core/images.ts";
 import { executeImage, type ImageExecResult } from "#gateway/executor.ts";
 import { estimateTokenReservation } from "#router/tokenReservation.ts";
 import { withResolvedQuality } from "#gateway/qualityResolution.ts";
@@ -61,6 +56,12 @@ import type {
 	CanonicalImageStreamEvent,
 	CanonicalImageResponse,
 	CanonicalImageRequest,
+} from "#core/images.ts";
+
+import {
+	withResolvedDimensions,
+	type imageUsageToCore,
+	imageResponseUsage,
 } from "#core/images.ts";
 
 import {

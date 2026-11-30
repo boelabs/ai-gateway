@@ -1,5 +1,5 @@
-import { asc, count, eq, sql } from "drizzle-orm";
 import { decryptRecord, encryptJson } from "#db/crypto.ts";
+import { asc, count, eq, sql } from "drizzle-orm";
 import { writtenRow } from "#db/returning.ts";
 import { randomUUID } from "node:crypto";
 import { db } from "#db/client.ts";

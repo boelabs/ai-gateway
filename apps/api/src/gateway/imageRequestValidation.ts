@@ -1,12 +1,13 @@
 import type { UnsupportedParameterStrategy } from "#catalog/parameters.ts";
 import type { ResolvedModelMetadata } from "#catalog/types.ts";
+import { imageProfileFor } from "#catalog/types.ts";
+import { GatewayError } from "#core/errors.ts";
+
 import {
 	type CanonicalImageRequest,
 	imageDimensionOptions,
 	matchImageDimensions,
 } from "#core/images.ts";
-import { imageProfileFor } from "#catalog/types.ts";
-import { GatewayError } from "#core/errors.ts";
 
 function unsupported(param: string, message: string): never {
 	throw new GatewayError({

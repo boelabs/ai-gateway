@@ -1,7 +1,3 @@
-import {
-	DEFAULT_DEPENDENCIES,
-	fetchInput,
-} from "#files/requestContentInputs.ts";
 import { pdfWorkerPool } from "#files/pdfWorkerPool.ts";
 import { providerJson, record, text } from "./http.ts";
 import { GatewayError } from "#core/errors.ts";
@@ -12,6 +8,11 @@ import {
 	type ServerToolInput,
 	ServerToolError,
 } from "../engine.ts";
+
+import {
+	DEFAULT_DEPENDENCIES,
+	fetchInput,
+} from "#files/requestContentInputs.ts";
 
 /** Web fetch engines: one URL in, the page's readable text out. */
 

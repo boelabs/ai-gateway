@@ -6,8 +6,8 @@
  * (chat.ts is the edge with the CLIENT; chatTransport.ts is the edge with the OpenAI PROVIDER.)
  */
 
-import { chatWebSearchOptions } from "./serverToolItems.ts";
 import { writePromptCachePolicy, writeCacheBreakpoint } from "./promptCache.ts";
+import { chatWebSearchOptions } from "./serverToolItems.ts";
 import { mergeExtraBody } from "#core/extraBody.ts";
 import { GatewayError } from "#core/errors.ts";
 import type { Usage } from "#core/usage.ts";

@@ -1,11 +1,6 @@
 import { type MessagesRequest, messagesRequestSchema } from "./messages.ts";
-import {
-	gatewayServerToolBlockText,
-	anthropicServerToolBlocks,
-	isGatewayServerToolBlock,
-} from "./serverToolBlocks.ts";
-import { serverToolFromAnthropic } from "#contracts/serverTools.ts";
 import { thinkingBlockBinding } from "#contracts/thinkingBlockBinding.ts";
+import { serverToolFromAnthropic } from "#contracts/serverTools.ts";
 import { assertNoManagedExtraBodyKeys } from "#core/extraBody.ts";
 import { GatewayError } from "#core/errors.ts";
 import type { SSEEvent } from "#core/sse.ts";
@@ -58,6 +53,12 @@ import type {
 	CanonicalToolChoice,
 	CanonicalMessage,
 } from "#core/canonical.ts";
+
+import {
+	gatewayServerToolBlockText,
+	anthropicServerToolBlocks,
+	isGatewayServerToolBlock,
+} from "./serverToolBlocks.ts";
 
 import {
 	effortFromBudgetTokens,

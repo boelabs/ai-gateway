@@ -1,9 +1,9 @@
 import type { UpstreamTransport, AdapterTransports } from "#core/transport.ts";
-import type { ServerToolKind } from "#core/serverTools.ts";
 import type { AttemptWatchdog } from "#gateway/attemptWatchdog.ts";
 import type { ParameterSupportMap } from "#catalog/parameters.ts";
 import type { ReasoningControlKind } from "#core/reasoning.ts";
 import type { ResolvedModelMetadata } from "#catalog/types.ts";
+import type { ServerToolKind } from "#core/serverTools.ts";
 import type { ServiceMode } from "#core/serviceMode.ts";
 import type { GatewayError } from "#core/errors.ts";
 import type { CallType } from "#core/callType.ts";
