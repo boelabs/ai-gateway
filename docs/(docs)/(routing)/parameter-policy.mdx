@@ -40,6 +40,13 @@ per transport: `top_k` on the OpenAI Chat Completions and Responses transports, 
 strategy below drops them (and records them in `droppedParameters`) or rejects them rather than
 letting them disappear. `supported_parameters` in `/v1/models` reflects the same view.
 
+The same applies to features of the client's own contract that the selected transport has no form for,
+such as a `/v1/messages` request with `cache_control`, `citations` or `web_search` served by a Chat
+Completions deployment. Whatever the gateway can translate is translated first (see
+[Messages on other providers](/docs/messages#messages-on-other-providers)); the rest is dropped,
+refused, or, under `allow`, also dropped, since that transport has nowhere to send it. When a pool mixes
+deployments, the router tries those that carry the whole request first.
+
 ## The three strategies
 
 Set globally with `PUT /admin/router-settings` (`unsupportedParameterStrategy`); there is no per-model

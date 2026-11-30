@@ -256,6 +256,11 @@ function imageSource(part: CanonicalImagePart): ContentSource {
 		: { kind: "url", value: part.url };
 }
 
+/** A provider's own input block: delivered as written by its transport, never materialized. */
+function isNativeBlock(part: CanonicalFilePart): boolean {
+	return part.native !== undefined;
+}
+
 function inputParts(req: CanonicalChatRequest): MaterializablePart[] {
 	const parts: MaterializablePart[] = [];
 	for (const message of req.messages) {
@@ -263,7 +268,10 @@ function inputParts(req: CanonicalChatRequest): MaterializablePart[] {
 			continue;
 		}
 		for (const part of message.content) {
-			if (part.type === "file" || part.type === "image") {
+			if (
+				part.type === "image" ||
+				(part.type === "file" && !isNativeBlock(part))
+			) {
 				parts.push(part);
 			}
 		}
@@ -1452,7 +1460,7 @@ export class ContentInputResolver {
 				}
 				const content = await Promise.all(
 					message.content.map((part) => {
-						if (part.type === "file") {
+						if (part.type === "file" && !isNativeBlock(part)) {
 							return this.#resolvePart(part, candidate, transport, metadata);
 						}
 						if (part.type === "image") {

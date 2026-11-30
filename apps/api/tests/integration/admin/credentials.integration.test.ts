@@ -94,7 +94,7 @@ test("saved credentials fill deployments without becoming a dependency", {
 		const both = await call("POST", "/deployments", {
 			publicModel: `cred-${randomUUID()}`,
 			adapterKey: "anthropic",
-			upstreamModel: "claude-sonnet-4-5",
+			upstreamModel: "claude-sonnet-5-5",
 			credentialId: credential.id,
 			credentials: { apiKey: "typed" },
 		});
@@ -112,7 +112,7 @@ test("saved credentials fill deployments without becoming a dependency", {
 		const deployment = await call("POST", "/deployments", {
 			publicModel: `cred-${randomUUID()}`,
 			adapterKey: "anthropic",
-			upstreamModel: "claude-sonnet-4-5",
+			upstreamModel: "claude-sonnet-5-5",
 			credentialId: credential.id,
 		});
 		assert.equal(deployment.status, 201, await deployment.clone().text());

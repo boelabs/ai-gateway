@@ -96,8 +96,9 @@ Completions; Responses does not support that combination.
 ## Other providers
 
 For Anthropic, `/v1/messages` accepts top-level automatic `cache_control` and explicit markers on
-system/content/tool blocks, including `tool_use` and `tool_result`. Native markers require a Messages
-upstream. OpenAI-shaped clients targeting Anthropic can request automatic caching through
+system/content/tool blocks, including `tool_use` and `tool_result`. Only a Messages upstream keeps the
+markers; on another provider they are dropped as `cache_control` under the
+[parameter policy](/docs/parameter-policy). OpenAI-shaped clients targeting Anthropic can request automatic caching through
 `extra_body: { cache_control: { type: "ephemeral" } }`. TTLs of `5m` and `1h` have different write
 prices. AI Gateway merges cumulative initial/final stream usage, adds the three disjoint input buckets,
 and retains native `cache_creation` detail. See
