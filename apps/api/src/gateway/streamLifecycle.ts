@@ -1,4 +1,8 @@
 import type { CanonicalTranscriptionStreamEvent } from "#core/audio.ts";
+import {
+	type CanonicalServerToolCall,
+	providerServerToolCounts,
+} from "#core/serverTools.ts";
 import type { CanonicalImageStreamEvent } from "#core/images.ts";
 import type { AdapterDiagnostics } from "#adapters/types.ts";
 import { GatewayError } from "#core/errors.ts";
@@ -346,6 +350,7 @@ export function observeChatStream(
 			let adapterTerminal: AdapterDiagnostics["terminal"];
 			let usage: Usage | null = null;
 			let lastChunk: CanonicalChatStreamChunk | null = null;
+			const serverToolCalls: CanonicalServerToolCall[] = [];
 			const choices = new Map<
 				number,
 				{
@@ -390,6 +395,9 @@ export function observeChatStream(
 						hasTool: false,
 					};
 					const { delta } = choice;
+					if (delta.serverToolCall !== undefined) {
+						serverToolCalls.push(delta.serverToolCall);
+					}
 					observation.outputBytes += deltaTextBytes(delta);
 					const hasTool = (delta.toolCalls?.length ?? 0) > 0;
 					state.hasTool ||= hasTool;
@@ -437,6 +445,15 @@ export function observeChatStream(
 						? attachAdapterDiagnostics(held, diagnostics)
 						: held;
 				}
+			}
+			const counted = providerServerToolCounts(serverToolCalls);
+			if (
+				counted !== undefined &&
+				usage !== null &&
+				usage.serverToolCalls === undefined
+			) {
+				usage = { ...usage, serverToolCalls: counted };
+				observation.usage = usage;
 			}
 			observation.transportTerminator =
 				contextDiagnostics?.transportTerminator ?? "eof";

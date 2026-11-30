@@ -1043,6 +1043,68 @@ export interface paths {
         patch: operations["updateProviderCredential"];
         trace?: never;
     };
+    "/admin/tool-providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List tool providers (paginated) */
+        get: operations["listToolProviders"];
+        put?: never;
+        /**
+         * Add a tool provider
+         * @description An external service the gateway runs server tools with (web search, web fetch, code execution) when the model's provider cannot. Select it per kind in router settings (`serverTools`). Code sandboxes (`e2b`) take the owner's `extensions:manage` permission.
+         */
+        post: operations["createToolProvider"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/tool-providers/types": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the tool provider types the gateway can run */
+        get: operations["listToolProviderTypes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/tool-providers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        /** Retrieve a tool provider (without its key) */
+        get: operations["retrieveToolProvider"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a tool provider
+         * @description A kind that selected it is then served natively only, or by the built-in fetcher for web fetch.
+         */
+        delete: operations["deleteToolProvider"];
+        options?: never;
+        head?: never;
+        /** Rename, re-key, reprice, enable or disable a tool provider */
+        patch: operations["updateToolProvider"];
+        trace?: never;
+    };
     "/docs/export.json": {
         parameters: {
             query?: never;
@@ -2985,7 +3047,7 @@ export interface components {
             max_tokens: number;
             messages: ({
                 /** @enum {string} */
-                role: "user" | "assistant";
+                role: "user" | "assistant" | "system";
                 content?: unknown;
             } & {
                 [key: string]: unknown;
@@ -3028,7 +3090,7 @@ export interface components {
             model: string;
             messages: ({
                 /** @enum {string} */
-                role: "user" | "assistant";
+                role: "user" | "assistant" | "system";
                 content: unknown;
             } & {
                 [key: string]: unknown;
@@ -3750,6 +3812,9 @@ export interface components {
             audioOutputCentsPerMTokens?: number;
             videoOutputCentsPerMTokens?: number;
             searchUnitCents?: number;
+            serverToolCallCents?: {
+                [key: string]: number;
+            };
             imageOutputCentsPerImage?: number;
             imageOutputCentsPerImageByVariant?: {
                 [key: string]: number;
@@ -3784,6 +3849,9 @@ export interface components {
                     audioOutputCentsPerMTokens?: number;
                     videoOutputCentsPerMTokens?: number;
                     searchUnitCents?: number;
+                    serverToolCallCents?: {
+                        [key: string]: number;
+                    };
                     imageOutputCentsPerImage?: number;
                     imageOutputCentsPerImageByVariant?: {
                         [key: string]: number;
@@ -3905,6 +3973,29 @@ export interface components {
             credentials?: {
                 [key: string]: unknown;
             };
+        };
+        CreateToolProvider: {
+            /** @description Unique name, regardless of case. */
+            name: string;
+            /** @enum {string} */
+            providerKey: "exa" | "tavily" | "brave" | "perplexity" | "firecrawl" | "jina" | "e2b";
+            /** @description Encrypted; never returned. */
+            apiKey: string;
+            settings?: {
+                maxResults?: number;
+            };
+            /** @description What one call costs, in USD cents, added to the operation's cost. */
+            centsPerCall?: number | null;
+            enabled?: boolean;
+        };
+        UpdateToolProvider: {
+            name?: string;
+            apiKey?: string;
+            settings?: {
+                maxResults?: number;
+            };
+            centsPerCall?: number | null;
+            enabled?: boolean;
         };
         Login: {
             /** @description DASH_ROOT_USER, or the username of a row in dashboard_users. Compared case-insensitively. */
@@ -4052,6 +4143,7 @@ export interface components {
             throttleCooldownSeconds?: number;
             /** @description Minimum wait before a transient retry. Exponential full jitter is added above this floor. */
             retryAfterSeconds?: number;
+            serverTools?: components["schemas"]["ServerToolSettings"];
         };
         ExecutionPolicy: {
             /** @description JSON: time until the complete upstream response has arrived. Stream: time until the upstream answers with response headers. */
@@ -4062,6 +4154,23 @@ export interface components {
             totalMs: number;
             /** @description Upstream attempts per request, across deployments and fallbacks. */
             maxAttempts: number;
+        };
+        /** @description How server-side tools (web search, web fetch, code execution) are served per kind. */
+        ServerToolSettings: {
+            web_search?: components["schemas"]["ServerToolKindSettings"];
+            web_fetch?: components["schemas"]["ServerToolKindSettings"];
+            code_execution?: components["schemas"]["ServerToolKindSettings"];
+            /** @description Most model rounds one request may spend on gateway-run tools (default 8). */
+            maxRounds?: number;
+        };
+        ServerToolKindSettings: {
+            /**
+             * @description native_first (default): the provider runs it when it can, otherwise the gateway. gateway_only: always the gateway. native_only: never the gateway. off: never served.
+             * @enum {string}
+             */
+            mode?: "native_first" | "gateway_only" | "native_only" | "off";
+            /** @description The tool provider the gateway runs this kind with. Web fetch without one uses the built-in fetcher. */
+            providerId?: string | null;
         };
         /** @description Operator-session policy. Every field is optional; only those supplied change. */
         DashboardSettings: {
@@ -4565,6 +4674,36 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        /** @description An external service the gateway runs server tools with when the model's provider cannot. The key is never returned. */
+        ToolProvider: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            providerKey: string;
+            kind: ("web_search" | "web_fetch" | "code_execution") | null;
+            /** @description Enough to recognize the key, never to use it. */
+            hint: {
+                /** @description Last four characters of the key, when it is long enough. */
+                apiKey?: string;
+            };
+            settings: {
+                maxResults?: number;
+            };
+            centsPerCall: number | null;
+            enabled: boolean;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ToolProviderType: {
+            key: string;
+            label: string;
+            /** @enum {string} */
+            kind: "web_search" | "web_fetch" | "code_execution";
+            /** @description Runs code a model wrote: only the owner may configure it. */
+            ownerOnly: boolean;
         };
         /** @description Whether human authentication exists on this deployment. Unauthenticated and content-free. */
         DashboardConfig: {
@@ -5119,6 +5258,7 @@ export interface components {
                     stream: components["schemas"]["ExecutionPolicyOutput"];
                 };
             };
+            serverTools: components["schemas"]["ServerToolSettingsOutput"];
             /** Format: date-time */
             updatedAt: string;
         };
@@ -5158,6 +5298,23 @@ export interface components {
             totalMs: number;
             /** @description Upstream attempts per request, across deployments and fallbacks. */
             maxAttempts: number;
+        };
+        /** @description How server-side tools (web search, web fetch, code execution) are served per kind. */
+        ServerToolSettingsOutput: {
+            web_search?: components["schemas"]["ServerToolKindSettingsOutput"];
+            web_fetch?: components["schemas"]["ServerToolKindSettingsOutput"];
+            code_execution?: components["schemas"]["ServerToolKindSettingsOutput"];
+            /** @description Most model rounds one request may spend on gateway-run tools (default 8). */
+            maxRounds?: number;
+        };
+        ServerToolKindSettingsOutput: {
+            /**
+             * @description native_first (default): the provider runs it when it can, otherwise the gateway. gateway_only: always the gateway. native_only: never the gateway. off: never served.
+             * @enum {string}
+             */
+            mode?: "native_first" | "gateway_only" | "native_only" | "off";
+            /** @description The tool provider the gateway runs this kind with. Web fetch without one uses the built-in fetcher. */
+            providerId?: string | null;
         };
     };
     responses: {
@@ -6208,6 +6365,164 @@ export interface operations {
                 };
             };
             400: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    listToolProviders: {
+        parameters: {
+            query?: {
+                limit?: components["parameters"]["Limit"];
+                offset?: components["parameters"]["Offset"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated tool providers (without keys) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ToolProvider"][];
+                        pagination: components["schemas"]["Pagination"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    createToolProvider: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Opt-in. Retrying a create with the same key returns the first response (marked with `Idempotent-Replay: true`) instead of creating a second resource. Reusing a key for a different body is a 409. Keys are scoped to the caller and expire after 24 hours. */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKeyHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateToolProvider"];
+            };
+        };
+        responses: {
+            /** @description Tool provider added; the key is never returned */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ToolProvider"];
+                    };
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    listToolProviderTypes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tool provider types */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ToolProviderType"][];
+                    };
+                };
+            };
+        };
+    };
+    retrieveToolProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tool provider */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ToolProvider"];
+                    };
+                };
+            };
+            404: components["responses"]["Error"];
+        };
+    };
+    deleteToolProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    updateToolProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["IdPath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateToolProvider"];
+            };
+        };
+        responses: {
+            /** @description Tool provider updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ToolProvider"];
+                    };
+                };
+            };
+            400: components["responses"]["Error"];
+            403: components["responses"]["Error"];
             404: components["responses"]["Error"];
         };
     };

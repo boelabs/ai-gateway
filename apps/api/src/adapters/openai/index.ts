@@ -32,6 +32,10 @@ const openAIStyle = makeOpenAIStyleAdapter({
 	defaultBaseUrl: "https://api.openai.com/v1",
 	defaultTransport: "responses",
 	supportedChatTransports: ["responses", "chat_completions"],
+	serverTools: {
+		responses: ["web_search", "code_execution"],
+		chat_completions: ["web_search"],
+	},
 	responsesWebSocket: true,
 	contentInputs: {
 		responses: {

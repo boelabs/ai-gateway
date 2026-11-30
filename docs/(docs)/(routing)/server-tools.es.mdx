@@ -1,0 +1,79 @@
+---
+title: "Herramientas server-side"
+description: "Búsqueda web, lectura de páginas y ejecución de código para cualquier modelo: nativas donde el proveedor las tiene, ejecutadas por el gateway en los demás casos."
+---
+
+Una herramienta server-side es una que ejecuta la propia API en lugar del cliente: buscar en la web, leer una página, ejecutar código. Cada contrato público tiene su forma de pedirla, y AI Gateway acepta todas:
+
+| Contrato | Cómo la pide una solicitud |
+|---|---|
+| [Messages](/docs/messages) | Las herramientas `web_search_*`, `web_fetch_*` y `code_execution_*` de Anthropic |
+| [Responses](/docs/responses) | Las herramientas hospedadas `web_search` y `code_interpreter` |
+| [Chat completions](/docs/chat-completions) | `web_search_options` |
+
+Sea cual sea el modelo que atiende la solicitud, el cliente recibe el resultado con la forma de su propio contrato: los clientes de Messages reciben bloques `server_tool_use` y `web_search_tool_result` (lo que lee la WebSearch de Claude Code), los de Responses un elemento `web_search_call` o `code_interpreter_call`, y los de Chat Completions `annotations` más `provider_specific_fields.server_tool_calls`.
+
+Solo estas herramientas tipadas son server-side. Una herramienta de función que definas tú, aunque se llame `web_search`, sigue siendo tuya: el gateway te devuelve sus llamadas y nunca la ejecuta.
+
+## Quién ejecuta la herramienta [#who-runs-the-tool]
+
+Por cada herramienta que pide una solicitud, en cada deployment, en este orden:
+
+1. **El proveedor del modelo**, cuando la ejecuta de forma nativa: Anthropic (las tres), OpenAI y Azure OpenAI en Responses (búsqueda y código), los modelos de búsqueda de OpenAI en Chat Completions (búsqueda) y Gemini (búsqueda con Google Search, lectura con URL context y código).
+2. **El gateway**, con el proveedor de herramientas que elegiste para ese tipo, o con su lector integrado en el caso de la lectura de páginas. El modelo recibe una herramienta de función, el gateway ejecuta cada llamada y vuelve a llamar al modelo con el resultado, y el cliente ve una sola respuesta.
+3. **Nadie**: la herramienta es un parámetro no soportado, registrado como `server_tools.<kind>` y tratado por la [política de parámetros](/docs/parameter-policy).
+
+El modo de cada tipo cambia ese orden:
+
+| Modo | Comportamiento |
+|---|---|
+| `native_first` (por defecto) | El proveedor cuando puede, el gateway en los demás casos |
+| `gateway_only` | Siempre el gateway, para un mismo buscador y un mismo costo en todas partes |
+| `native_only` | Nunca el gateway |
+| `off` | Nunca se atiende |
+
+En un pool con varios deployments, el router prueba primero los que atienden todas las herramientas.
+
+## Proveedores de herramientas [#tool-providers]
+
+| Proveedor | Ejecuta | Notas |
+|---|---|---|
+| Exa | Búsqueda web | Admite filtros de dominio |
+| Tavily | Búsqueda web | Admite filtros de dominio |
+| Brave Search | Búsqueda web | Filtros de dominio mediante operadores de consulta |
+| Perplexity Search | Búsqueda web | Admite filtros de dominio |
+| Firecrawl | Lectura de páginas | Devuelve la página en Markdown |
+| Jina Reader | Lectura de páginas | Devuelve la página en Markdown |
+| E2B | Ejecución de código | Un sandbox por llamada, sin acceso a internet, borrado al terminar |
+| Lector integrado | Lectura de páginas | Sin clave; solo HTTPS público, con la misma protección SSRF que las entradas de archivos |
+
+La búsqueda web no tiene motor integrado: sin búsqueda nativa y sin proveedor, se pierde.
+
+Agrega proveedores en **Settings → Server tools** o con la API admin, y luego elige uno por tipo:
+
+```bash
+curl -X POST "$GATEWAY/admin/tool-providers" \
+  -H "Authorization: Bearer $MASTER_KEY" -H "Content-Type: application/json" \
+  -d '{ "name": "Exa", "providerKey": "exa", "apiKey": "...", "centsPerCall": 0.7 }'
+
+curl -X PUT "$GATEWAY/admin/router-settings" \
+  -H "Authorization: Bearer $MASTER_KEY" -H "Content-Type: application/json" \
+  -d '{ "serverTools": { "web_search": { "providerId": "<id>" } } }'
+```
+
+La clave se cifra igual que las credenciales de los deployments y nunca se devuelve. Los sandboxes de código ejecutan código que escribió un modelo, así que solo el owner (`extensions:manage`) puede agregar o cambiar uno.
+
+## Límites [#limits]
+
+- Se respeta el `max_uses` de la solicitud; una llamada que lo supera llega al modelo como `max_uses_exceeded`.
+- Una solicitud gasta como máximo `serverTools.maxRounds` llamadas al modelo en herramientas del gateway (8 por defecto). La última ronda no le ofrece herramientas del gateway, así que el modelo responde con lo que encontró.
+- Cada llamada tiene 30 segundos. Un proveedor que falla se le informa al modelo como resultado con error (`too_many_requests`, `unavailable`, `url_not_accessible`), y la solicitud continúa.
+- Una solicitud que pide varias respuestas (`n` mayor que uno) no se atiende con herramientas del gateway.
+
+## Costo y uso [#cost-and-usage]
+
+Cada ronda es una llamada al modelo por sí misma, así que sus tokens se suman en el uso de la operación. Las llamadas aparecen en `usage.serverToolCalls` por tipo (los clientes de Messages ven `server_tool_use.web_search_requests`). Las llamadas propias del gateway se cobran al `centsPerCall` del proveedor; las nativas, al precio `serverToolCallCents` del modelo, cuando el catálogo o el deployment lo declaran. Ambas cuentan para los presupuestos de las virtual keys.
+
+## Reenviar una conversación [#replaying-a-conversation]
+
+Los clientes devuelven los turnos de herramientas server-side en solicitudes posteriores. Una llamada que ejecutó el gateway, o una que un proveedor ejecutó para el protocolo de otro, llega al siguiente modelo como texto, nunca como un bloque nativo que un proveedor rechazaría. Los bloques nativos solo vuelven intactos al proveedor que los produjo.

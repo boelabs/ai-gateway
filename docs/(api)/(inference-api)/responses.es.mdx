@@ -30,7 +30,7 @@ El router prefiere el transport nativo Responses cuando un deployment lo admite,
 | `service_tier`, `metadata`, `safety_identifier` | Los mismos campos | `safety_identifier` pasa a ser el usuario final |
 | `top_logprobs`, `include: ["message.output_text.logprobs"]` | `logprobs` y `top_logprobs`; se devuelven como `output_text.logprobs` | Se pierde |
 | `text.verbosity` | `verbosity` | Se pierde |
-| Herramienta hospedada `web_search` | `web_search_options` (los `filters` se pierden) | La server tool `web_search` de Anthropic, con ubicación y dominios permitidos |
+| Herramientas hospedadas `web_search` y `code_interpreter` | Nativas donde el proveedor las ejecuta; si no, las ejecuta el gateway ([Herramientas server-side](/docs/server-tools)) | Las server tools propias de Anthropic, con ubicación y dominios permitidos |
 | `allowed_tools` con herramientas hospedadas | Las herramientas de función de la lista | Las herramientas de función de la lista |
 | Llamadas a herramientas hospedadas, custom y de shell en `input` | Texto que el siguiente modelo puede leer | Texto que el siguiente modelo puede leer |
 

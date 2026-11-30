@@ -116,7 +116,7 @@ Las sesiones son tokens opacos en las cookies httpOnly y cada mutación hace eco
 - **Playground**: inferencia real frente a un deployment real, facturada y registrada como cualquier otra solicitud, atribuida al operador que la envió.
 - **Registros**: una fila por operación con su resultado, tiempo y costo; abrir uno muestra cada intento upstream. Se ofrece una carga útil retenida solo cuando hay una para abrir y el deployment lo permite, y su lectura se registra en el registro de auditoría.
 - **Extensiones**: módulos cargados y las instancias que los ejecutan, con estado en vivo desde la réplica que responde a la página.
-- **Configuración**: comportamiento del router, cadenas de fallback y cache de respuesta.
+- **Configuración**: comportamiento del router, cadenas de fallback, herramientas server-side y sus proveedores (búsqueda web, lectura de páginas y ejecución de código para cualquier modelo) y cache de respuesta.
 - **Auditoría**: quién cambió la configuración y quién leyó una muestra de carga útil. Solo propietario, solo anexo y no editable desde aquí ni en ningún otro lugar.
 
 ## Protecciones [#safety-rails]

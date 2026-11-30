@@ -149,6 +149,7 @@ export function makeAzurev1Adapter(
 		| "defaultTransport"
 		| "supportedChatTransports"
 		| "contentInputs"
+		| "serverTools"
 		| "embeddings"
 		| "supportsDeveloperRole"
 		| "toolMessageName"

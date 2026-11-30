@@ -59,7 +59,7 @@ A deployment that speaks another protocol still serves these fields where it has
 |---|---|---|
 | `logprobs`, `top_logprobs` | `include: ["message.output_text.logprobs"]` and `top_logprobs`; returned in Chat shape | Lost |
 | `verbosity` | `text.verbosity` | Lost |
-| `web_search_options` | The hosted `web_search` tool, with context size and location | Anthropic's `web_search` server tool, with location |
+| `web_search_options` | The hosted `web_search` tool, with context size and location | Anthropic's `web_search` server tool, with location. Elsewhere see [Server tools](/docs/server-tools) |
 | `stream_options.include_obfuscation` | `stream_options.include_obfuscation` | Lost |
 | `service_tier`, `metadata`, `safety_identifier` | Same fields | `safety_identifier` becomes the end user (`metadata.user_id`) |
 

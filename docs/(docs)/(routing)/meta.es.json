@@ -3,6 +3,7 @@
 	"pages": [
 		"routing",
 		"parameter-policy",
+		"server-tools",
 		"fallbacks",
 		"caching",
 		"provider-prompt-caching"

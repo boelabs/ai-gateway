@@ -1,4 +1,5 @@
 import { withoutInlineMedia } from "#core/mediaTokens.ts";
+import { anthropicServerToolKind } from "#contracts/serverTools.ts";
 import { GatewayError } from "#core/errors.ts";
 
 import {
@@ -225,8 +226,13 @@ function lowerRawTool(raw: RawTool, lost: Set<string>): Tool | null {
 	if (client !== undefined) {
 		return client;
 	}
-	// Tool search only loads deferred tools, and here every tool is loaded from the start.
-	if (!type.startsWith("tool_search_tool_")) {
+	// Tool search only loads deferred tools, and here every tool is loaded from the start. Web
+	// search, web fetch and code execution are server tools (`req.serverTools`), resolved per
+	// deployment.
+	if (
+		!type.startsWith("tool_search_tool_") &&
+		anthropicServerToolKind(type) === undefined
+	) {
 		lost.add(`tools.${type}`);
 	}
 	return null;

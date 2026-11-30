@@ -42,6 +42,21 @@ Credenciales de proveedor guardadas para reutilizarlas; rellenan el `credentialI
 | `PATCH /admin/credentials/:id` | Renombrarla o fusionar `credentials` con los campos guardados (`null` elimina uno). |
 | `DELETE /admin/credentials/:id` | Eliminarla. Los deployments rellenados con ella conservan su propia copia. |
 
+## Proveedores de herramientas [#tool-providers]
+
+Servicios externos con los que el gateway ejecuta las [herramientas server-side](/docs/server-tools). Los mismos permisos que la configuración del router; los sandboxes de código requieren además `extensions:manage`.
+
+| Ruta | Propósito |
+|---|---|
+| `GET /admin/tool-providers` | Los lista, nunca sus claves. Query: `limit`, `offset`. |
+| `GET /admin/tool-providers/types` | Los tipos de proveedor que el gateway puede ejecutar, con el tipo de herramienta de cada uno. |
+| `POST /admin/tool-providers` | Agrega `{ name, providerKey, apiKey, settings?, centsPerCall?, enabled? }`. |
+| `GET /admin/tool-providers/:id` | Lee uno. |
+| `PATCH /admin/tool-providers/:id` | Lo renombra, le cambia la clave o el precio, o lo activa o desactiva. |
+| `DELETE /admin/tool-providers/:id` | Lo borra. Un tipo que lo usaba pasa a atenderse solo de forma nativa. |
+
+Elige uno por tipo con `serverTools` en `PUT /admin/router-settings`.
+
 ## Virtual keys [#virtual-keys]
 
 | Ruta | Propósito |

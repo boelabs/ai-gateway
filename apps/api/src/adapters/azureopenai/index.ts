@@ -16,6 +16,10 @@ const base = makeAzurev1Adapter({
 	label: LABEL,
 	defaultTransport: "responses",
 	supportedChatTransports: ["responses", "chat_completions"],
+	serverTools: {
+		responses: ["web_search", "code_execution"],
+		chat_completions: ["web_search"],
+	},
 	supportsDeveloperRole: true,
 	contentInputs: {
 		responses: {

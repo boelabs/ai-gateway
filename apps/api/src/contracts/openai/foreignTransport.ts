@@ -1,4 +1,5 @@
 import type { UpstreamTransport } from "#core/transport.ts";
+import { serverToolFromResponses } from "#contracts/serverTools.ts";
 import { GatewayError } from "#core/errors.ts";
 
 import {
@@ -13,7 +14,6 @@ import type {
 } from "#core/canonical.ts";
 
 type RawTool = Record<string, unknown>;
-type Tool = NonNullable<CanonicalChatRequest["tools"]>[number];
 type ChatOptions = NonNullable<CanonicalChatRequest["chatTransport"]>;
 type ResponsesOptions = NonNullable<CanonicalChatRequest["responsesTransport"]>;
 
@@ -21,110 +21,8 @@ type ResponsesOptions = NonNullable<CanonicalChatRequest["responsesTransport"]>;
 const LOGPROBS_INCLUDE = "message.output_text.logprobs";
 /** Service tiers that ask for nothing beyond the provider's default capacity. */
 const DEFAULT_SERVICE_TIERS = new Set(["auto", "default"]);
-const LOCATION_FIELDS = ["city", "region", "country", "timezone"] as const;
-
 function hasEntries(value: object | undefined): boolean {
 	return value !== undefined && Object.keys(value).length > 0;
-}
-
-function pickLocation(source: unknown): Record<string, unknown> | undefined {
-	if (source === null || typeof source !== "object") {
-		return undefined;
-	}
-	const record = source as Record<string, unknown>;
-	const location = Object.fromEntries(
-		LOCATION_FIELDS.filter((key) => typeof record[key] === "string").map(
-			(key) => [key, record[key]],
-		),
-	);
-	return hasEntries(location) ? location : undefined;
-}
-
-function isWebSearchTool(tool: RawTool): boolean {
-	return typeof tool.type === "string" && tool.type.startsWith("web_search");
-}
-
-/* -------------------------------------------------------- tool translation */
-
-/** Chat `web_search_options` as the Responses hosted `web_search` tool. */
-function responsesWebSearchTool(options: Record<string, unknown>): RawTool {
-	const location = pickLocation(
-		(options.user_location as { approximate?: unknown } | undefined)
-			?.approximate,
-	);
-	return {
-		type: "web_search",
-		...(options.search_context_size === undefined
-			? {}
-			: { search_context_size: options.search_context_size }),
-		...(location === undefined
-			? {}
-			: { user_location: { type: "approximate", ...location } }),
-	};
-}
-
-/** The Responses hosted `web_search` tool as Chat `web_search_options`. */
-function chatWebSearchOptions(tool: RawTool): Record<string, unknown> {
-	const location = pickLocation(tool.user_location);
-	return {
-		...(tool.search_context_size === undefined
-			? {}
-			: { search_context_size: tool.search_context_size }),
-		...(location === undefined
-			? {}
-			: { user_location: { type: "approximate", approximate: location } }),
-	};
-}
-
-/** Anthropic's server-side web search, with what of the OpenAI options it has a field for. */
-function anthropicWebSearchTool(
-	location: Record<string, unknown> | undefined,
-	allowedDomains: unknown,
-): RawTool {
-	return {
-		type: "web_search_20250305",
-		name: "web_search",
-		...(location === undefined
-			? {}
-			: { user_location: { type: "approximate", ...location } }),
-		...(Array.isArray(allowedDomains) && allowedDomains.length > 0
-			? { allowed_domains: structuredClone(allowedDomains) }
-			: {}),
-	};
-}
-
-/** Canonical function tools as Anthropic tool definitions, for a request that adds a server tool. */
-function anthropicFunctionTools(tools: Tool[] | undefined): RawTool[] {
-	return (tools ?? []).map((tool) => ({
-		name: tool.name,
-		...(tool.description === undefined
-			? {}
-			: { description: tool.description }),
-		input_schema: tool.parameters ?? { type: "object", properties: {} },
-		...(tool.strict === undefined ? {} : { strict: tool.strict }),
-	}));
-}
-
-function responsesFunctionTools(tools: Tool[] | undefined): RawTool[] {
-	return (tools ?? []).map((tool) => ({
-		type: "function",
-		name: tool.name,
-		...(tool.description === undefined
-			? {}
-			: { description: tool.description }),
-		...(tool.parameters === undefined ? {} : { parameters: tool.parameters }),
-		...(tool.strict === undefined ? {} : { strict: tool.strict }),
-	}));
-}
-
-function withMessagesTools(
-	req: CanonicalChatRequest,
-	serverTool: RawTool,
-): NonNullable<CanonicalChatRequest["messagesTransport"]> {
-	return {
-		...req.messagesTransport,
-		rawTools: [...anthropicFunctionTools(req.tools), serverTool],
-	};
 }
 
 function finish(
@@ -150,10 +48,10 @@ function finish(
 
 /**
  * A Chat Completions request on another transport. Responses has a field for most Chat controls:
- * log probabilities, `verbosity`, web search (as its hosted tool), stream obfuscation, service tier
- * and metadata all carry over. Anthropic gets web search as its own server tool and the end user
- * from `safety_identifier`. Audio output, predicted outputs, `logit_bias` and stored completions
- * have no equivalent outside Chat Completions and are reported as lost.
+ * log probabilities, `verbosity`, stream obfuscation, service tier and metadata all carry over.
+ * Anthropic gets the end user from `safety_identifier`. Web search is a server tool, resolved per
+ * deployment (`gateway/serverTools`). Audio output, predicted outputs, `logit_bias` and stored
+ * completions have no equivalent outside Chat Completions and are reported as lost.
  */
 export function lowerChatCompletionsRequest(
 	req: CanonicalChatRequest,
@@ -211,12 +109,6 @@ export function lowerChatCompletionsRequest(
 		if (chat.verbosity !== undefined) {
 			responses.text = { ...responses.text, verbosity: chat.verbosity };
 		}
-		if (chat.webSearchOptions !== undefined) {
-			responses.rawTools = [
-				...responsesFunctionTools(req.tools),
-				responsesWebSearchTool(chat.webSearchOptions),
-			];
-		}
 		if (obfuscation !== undefined) {
 			responses.streamOptions = {
 				...responses.streamOptions,
@@ -248,21 +140,6 @@ export function lowerChatCompletionsRequest(
 			next.user = chat.safetyIdentifier;
 		}
 		delete chat.safetyIdentifier;
-		const search = chat.webSearchOptions;
-		if (search !== undefined && transport === "messages") {
-			next.messagesTransport = withMessagesTools(
-				req,
-				anthropicWebSearchTool(
-					pickLocation(
-						(search.user_location as { approximate?: unknown } | undefined)
-							?.approximate,
-					),
-					undefined,
-				),
-			);
-		} else if (search !== undefined) {
-			lost.add("web_search_options");
-		}
 	}
 	for (const key of [
 		"logprobs",
@@ -407,8 +284,8 @@ function lowerToolChoice(
 /**
  * A Responses request on another transport. Chat Completions has a field for most Responses
  * options: service tier, log probabilities, `text.verbosity`, metadata, `safety_identifier`, stream
- * obfuscation, and the hosted web search tool (as `web_search_options`). Anthropic gets web search
- * as its own server tool. Hosted tool calls in the input become text. Other hosted tools,
+ * obfuscation. Web search and code interpreter are server tools, resolved per deployment
+ * (`gateway/serverTools`). Hosted tool calls in the input become text. Other hosted tools,
  * `truncation`, `context_management` and `max_tool_calls` are reported as lost; a compaction item,
  * which stands for the history it replaced, still needs Responses.
  */
@@ -446,9 +323,9 @@ export function lowerResponsesRequest(
 	const hosted = (options.rawTools ?? []).filter(
 		(tool) => tool.type !== "function",
 	);
-	const webSearch = hosted.find(isWebSearchTool);
 	for (const tool of hosted) {
-		if (tool !== webSearch) {
+		// Web search and code execution are server tools (`req.serverTools`), resolved per deployment.
+		if (serverToolFromResponses(tool) === undefined) {
 			lost.add(`tools.${String(tool.type)}`);
 		}
 	}
@@ -467,9 +344,6 @@ export function lowerResponsesRequest(
 	const obfuscation = (
 		options.streamOptions as { include_obfuscation?: unknown } | undefined
 	)?.include_obfuscation;
-	const filters = (
-		webSearch?.filters as { allowed_domains?: unknown } | undefined
-	)?.allowed_domains;
 	if (transport === "chat_completions") {
 		if (options.serviceTier !== undefined) {
 			chat.serviceTier = options.serviceTier;
@@ -492,12 +366,6 @@ export function lowerResponsesRequest(
 		if (typeof obfuscation === "boolean") {
 			chat.streamOptions = { include_obfuscation: obfuscation };
 		}
-		if (webSearch !== undefined) {
-			chat.webSearchOptions = chatWebSearchOptions(webSearch);
-			if (filters !== undefined) {
-				lost.add("tools.web_search.filters");
-			}
-		}
 	} else {
 		if (
 			options.serviceTier !== undefined &&
@@ -516,14 +384,6 @@ export function lowerResponsesRequest(
 		}
 		if (next.user === undefined && options.safetyIdentifier !== undefined) {
 			next.user = options.safetyIdentifier;
-		}
-		if (webSearch !== undefined && transport === "messages") {
-			next.messagesTransport = withMessagesTools(
-				req,
-				anthropicWebSearchTool(pickLocation(webSearch.user_location), filters),
-			);
-		} else if (webSearch !== undefined) {
-			lost.add(`tools.${String(webSearch.type)}`);
 		}
 	}
 	return finish(next, chat, {}, lost);

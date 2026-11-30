@@ -172,7 +172,7 @@ test("lost parameters are dropped and recorded under drop, and rule the deployme
 	assert.doesNotThrow(() => eligible(claude));
 });
 
-test("Anthropic-defined client tools become function tools; server tools are lost", () => {
+test("Anthropic-defined client tools become function tools; server tools stay canonical", () => {
 	const { request, lost } = lowerMessagesRequest(
 		canonical({
 			tools: [
@@ -193,11 +193,7 @@ test("Anthropic-defined client tools become function tools; server tools are los
 			tool_choice: { type: "tool", name: "web_search" },
 		}),
 	);
-	assert.deepEqual(lost, [
-		"allowed_callers",
-		"tool_choice",
-		"tools.web_search_20260209",
-	]);
+	assert.deepEqual(lost, ["allowed_callers", "tool_choice"]);
 	assert.deepEqual(
 		request.tools?.map((tool) => tool.name),
 		["bash", "str_replace_based_edit_tool", "lookup"],
@@ -208,6 +204,10 @@ test("Anthropic-defined client tools become function tools; server tools are los
 	);
 	assert.match(request.tools?.[2]?.description ?? "", /\{"q":"x"\}/u);
 	assert.equal(request.toolChoice, undefined);
+	assert.deepEqual(
+		request.serverTools?.map((tool) => tool.kind),
+		["web_search"],
+	);
 });
 
 test("documents, search results and cited text become portable content", () => {

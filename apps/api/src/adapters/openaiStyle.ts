@@ -111,6 +111,8 @@ export interface OpenAIStyleConfig {
 	supportedChatTransports?: readonly ("chat_completions" | "responses")[];
 	/** Native multimodal-input forms exposed by each configured text transport. */
 	contentInputs?: Adapter["contentInputs"];
+	/** Server tools the upstream runs itself, per text transport (see Adapter.serverTools). */
+	serverTools?: Adapter["serverTools"];
 	/** Output-limit field (chat_completions transport only). OpenAI: max_completion_tokens; compatibles: max_tokens. */
 	maxTokensField: "max_completion_tokens" | "max_tokens";
 	/** Preserve role=developer on Chat Completions. Defaults to false for broad compatibility. */
@@ -1261,6 +1263,9 @@ export function makeOpenAIStyleAdapter(config: OpenAIStyleConfig): Adapter {
 			chatTransports,
 			config.supportsTopK === true,
 		),
+		...(config.serverTools === undefined
+			? {}
+			: { serverTools: config.serverTools }),
 		// The chat_completions transport emits reasoning_effort (openai_effort), top-level thinking
 		// (openai_body), ignores fixed reasoners, and supports chat_template_kwargs.
 		reasoningKinds: new Set<ReasoningControlKind>([

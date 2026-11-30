@@ -1,4 +1,10 @@
 import { makeGeminiRealtimeConversationHandler } from "./liveConversation.ts";
+import {
+	geminiServerToolDefinitions,
+	geminiCitationAnnotations,
+	geminiServerToolCalls,
+	type GeminiGrounding,
+} from "./serverTools.ts";
 import { makeGeminiRealtimeTranslationHandler } from "./liveTranslation.ts";
 import { mergeExtraBody, mergeExtraBodyDeep } from "#core/extraBody.ts";
 import { type BaseCreds, requireApiKeyCreds } from "#adapters/creds.ts";
@@ -403,7 +409,10 @@ interface GeminiBody extends Record<string, unknown> {
 	contents: Array<{ role: "user" | "model"; parts: Record<string, unknown>[] }>;
 	systemInstruction?: { parts: Record<string, unknown>[] };
 	generationConfig?: Record<string, unknown>;
-	tools?: Array<{ functionDeclarations: Record<string, unknown>[] }>;
+	tools?: Array<
+		| { functionDeclarations: Record<string, unknown>[] }
+		| Record<string, unknown>
+	>;
 	toolConfig?: Record<string, unknown>;
 }
 
@@ -706,8 +715,13 @@ function buildGeminiBody(
 		body.generationConfig = gen;
 	}
 
+	const builtinTools = geminiServerToolDefinitions(req.serverTools ?? []);
+	if (builtinTools.length > 0) {
+		body.tools = builtinTools;
+	}
 	if (req.tools && req.tools.length > 0) {
 		body.tools = [
+			...builtinTools,
 			{
 				functionDeclarations: req.tools.map((t) => ({
 					name: t.name,
@@ -845,8 +859,10 @@ interface GeminiPart {
 	thought_signature?: string;
 	functionCall?: { id?: string; name?: string; args?: unknown };
 	inlineData?: { mimeType?: string; data?: string };
+	executableCode?: { language?: string; code?: string };
+	codeExecutionResult?: { outcome?: string; output?: string };
 }
-interface GeminiCandidate {
+interface GeminiCandidate extends GeminiGrounding {
 	content?: { parts?: GeminiPart[] };
 	finishReason?: string;
 	index?: number;
@@ -1328,6 +1344,14 @@ function candidateToChoice(
 	if (toolCalls.length > 0) {
 		message.toolCalls = toolCalls;
 	}
+	const serverToolCalls = geminiServerToolCalls(c, parts, `gemini_${index}`);
+	if (serverToolCalls.length > 0) {
+		message.serverToolCalls = serverToolCalls;
+	}
+	const annotations = geminiCitationAnnotations(c);
+	if (annotations.length > 0) {
+		message.annotations = annotations;
+	}
 	if (parts.some((part) => geminiPartThoughtSignature(part) !== undefined)) {
 		message.providerFields = providerFieldsWithGoogleContentParts(
 			parts as unknown as Record<string, unknown>[],
@@ -1420,6 +1444,7 @@ const chat: ChatHandler = {
 	},
 
 	async *parseStream(stream, ctx) {
+		let serverToolChunks = 0;
 		const id = `gen-${randomUUID()}`;
 		const created = Math.floor(Date.now() / 1000);
 		const roleSent = new Set<number>();
@@ -1565,6 +1590,34 @@ const chat: ChatHandler = {
 					};
 				},
 			);
+			// Built-in tool activity reaches the stream as it is reported: code parts as they come,
+			// grounding with the candidate's last chunk.
+			const [firstCandidate] = json.candidates ?? [];
+			if (firstCandidate !== undefined) {
+				for (const serverToolCall of geminiServerToolCalls(
+					firstCandidate,
+					firstCandidate.content?.parts ?? [],
+					`gemini_${id}_${serverToolChunks++}`,
+				)) {
+					yield {
+						id,
+						created,
+						model: json.modelVersion ?? ctx.upstreamModel,
+						choices: [
+							{
+								index: firstCandidate.index ?? 0,
+								delta: { serverToolCall },
+								finishReason: null,
+							},
+						],
+					};
+				}
+				const annotations = geminiCitationAnnotations(firstCandidate);
+				const [first] = choices;
+				if (annotations.length > 0 && first !== undefined) {
+					first.delta.annotations = annotations;
+				}
+			}
 			const chunk: CanonicalChatStreamChunk = {
 				id,
 				created,
@@ -2829,6 +2882,9 @@ export const googleAdapter: Adapter = {
 			parallel_tool_calls: { mode: "unsupported" },
 			prompt_cache_key: { mode: "unsupported" },
 		},
+	},
+	serverTools: {
+		generate_content: ["web_search", "web_fetch", "code_execution"],
 	},
 	transports: {
 		chat: { supported: ["generate_content"], default: "generate_content" },

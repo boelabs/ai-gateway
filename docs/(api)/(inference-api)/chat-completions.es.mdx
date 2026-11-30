@@ -37,7 +37,7 @@ Un deployment que habla otro protocolo sigue atendiendo estos campos donde tiene
 |---|---|---|
 | `logprobs`, `top_logprobs` | `include: ["message.output_text.logprobs"]` y `top_logprobs`; se devuelven con la forma de Chat | Se pierde |
 | `verbosity` | `text.verbosity` | Se pierde |
-| `web_search_options` | La herramienta hospedada `web_search`, con tamaño de contexto y ubicación | La server tool `web_search` de Anthropic, con ubicación |
+| `web_search_options` | La herramienta hospedada `web_search`, con tamaño de contexto y ubicación | La server tool `web_search` de Anthropic, con ubicación. En los demás, consulta [Herramientas server-side](/docs/server-tools) |
 | `stream_options.include_obfuscation` | `stream_options.include_obfuscation` | Se pierde |
 | `service_tier`, `metadata`, `safety_identifier` | Los mismos campos | `safety_identifier` pasa a ser el usuario final (`metadata.user_id`) |
 

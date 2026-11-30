@@ -1,4 +1,10 @@
 import { type MessagesRequest, messagesRequestSchema } from "./messages.ts";
+import {
+	gatewayServerToolBlockText,
+	anthropicServerToolBlocks,
+	isGatewayServerToolBlock,
+} from "./serverToolBlocks.ts";
+import { serverToolFromAnthropic } from "#contracts/serverTools.ts";
 import { thinkingBlockBinding } from "#contracts/thinkingBlockBinding.ts";
 import { assertNoManagedExtraBodyKeys } from "#core/extraBody.ts";
 import { GatewayError } from "#core/errors.ts";
@@ -671,7 +677,12 @@ export function messagesRequestToCanonical(
 			const carriers: string[] = [];
 			for (const [blockIndex, b] of blocks.entries()) {
 				const carrier = gatewayStateOf(b);
-				if (carrier !== undefined) {
+				if (isGatewayServerToolBlock(b as Record<string, unknown>)) {
+					parts.push({
+						type: "text",
+						text: gatewayServerToolBlockText(b as Record<string, unknown>),
+					});
+				} else if (carrier !== undefined) {
 					carriers.push(carrier);
 				} else if (
 					b.type === "thinking" &&
@@ -722,7 +733,9 @@ export function messagesRequestToCanonical(
 				msg.toolCalls = toolCalls;
 			}
 			const nativeBlocks = blocks.filter(
-				(block) => gatewayStateOf(block) === undefined,
+				(block) =>
+					gatewayStateOf(block) === undefined &&
+					!isGatewayServerToolBlock(block as Record<string, unknown>),
 			) as Record<string, unknown>[];
 			if (
 				thinkingBlocks.length > 0 ||
@@ -887,6 +900,7 @@ export function messagesRequestToCanonical(
 	}
 	if (Array.isArray(req.tools)) {
 		const tools: NonNullable<CanonicalChatRequest["tools"]> = [];
+		const serverTools: NonNullable<CanonicalChatRequest["serverTools"]> = [];
 		let hasNativeTool = false;
 		for (const t of req.tools) {
 			const tool = t as {
@@ -897,6 +911,12 @@ export function messagesRequestToCanonical(
 				strict?: boolean;
 				cache_control?: Record<string, unknown>;
 			};
+			const server = serverToolFromAnthropic(t as Record<string, unknown>);
+			if (server !== undefined) {
+				serverTools.push(server);
+				hasNativeTool = true;
+				continue;
+			}
 			if (typeof tool.name === "string") {
 				if (
 					typeof tool.type === "string" ||
@@ -927,6 +947,9 @@ export function messagesRequestToCanonical(
 		}
 		if (tools.length > 0) {
 			u.tools = tools;
+		}
+		if (serverTools.length > 0) {
+			u.serverTools = serverTools;
 		}
 		if (hasNativeTool) {
 			u.messagesTransport = {
@@ -1081,6 +1104,9 @@ function canonicalBlocks(
 			thinking: message.reasoning,
 			signature: "",
 		});
+	}
+	for (const call of message?.serverToolCalls ?? []) {
+		blocks.push(...anthropicServerToolBlocks(call));
 	}
 	if (content) {
 		blocks.push({ type: "text", text: content });
@@ -1263,17 +1289,21 @@ export async function* canonicalChunksToMessagesEvents(
 		const streamBlock = anthropicStreamBlockFromProviderFields(
 			delta.providerFields,
 		);
+		// A server-tool call or result, where Anthropic streamed it or the gateway ran it.
+		let wholeBlocks: Record<string, unknown>[] = [];
 		if (streamBlock !== undefined) {
-			// A server-tool call or result, where Anthropic streamed it.
+			wholeBlocks = [streamBlock];
+		} else if (delta.serverToolCall !== undefined) {
+			wholeBlocks = anthropicServerToolBlocks(delta.serverToolCall);
+		}
+		for (const block of wholeBlocks) {
 			yield* closeOpenBlocks();
 			const index = nextIndex++;
-			const { input } = streamBlock;
-			const streamedInput = "input" in streamBlock;
+			const { input } = block;
+			const streamedInput = "input" in block;
 			yield sse("content_block_start", {
 				index,
-				content_block: streamedInput
-					? { ...streamBlock, input: {} }
-					: streamBlock,
+				content_block: streamedInput ? { ...block, input: {} } : block,
 			});
 			if (streamedInput) {
 				yield sse("content_block_delta", {

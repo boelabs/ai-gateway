@@ -131,7 +131,9 @@ test("a Responses request with hosted tools is served by a Chat Completions depl
 				const body = JSON.parse(String(init?.body));
 				assert.equal(body.logprobs, true);
 				assert.equal(body.top_logprobs, 2);
-				assert.deepEqual(body.web_search_options, {});
+				// Kimi cannot search and no search provider is configured: the search is dropped
+				// (recorded as server_tools.web_search) rather than sent where nothing runs it.
+				assert.equal(body.web_search_options, undefined);
 				assert.ok(
 					body.messages.some(
 						(message: { content: unknown }) =>

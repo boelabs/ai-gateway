@@ -1,5 +1,9 @@
 import { assertStrictTextRequestSupported } from "#gateway/textRequestValidation.ts";
 import { lowerMessagesRequest } from "#contracts/anthropic/foreignTransport.ts";
+import { getServerToolsRuntime } from "#gateway/serverTools/runtime.ts";
+import { resolveServerTools } from "#gateway/serverTools/resolve.ts";
+import { NO_SERVER_TOOLS } from "#gateway/serverTools/engine.ts";
+import { runServerToolLoop } from "#gateway/serverTools/loop.ts";
 import type { ForeignTransportLowering } from "#contracts/foreignTransport.ts";
 
 import {
@@ -213,6 +217,9 @@ export async function routeChat(
 	const policy =
 		settings.executionPolicies.chat[canonical.stream ? "stream" : "json"];
 	const totalDeadlineAt = Date.now() + policy.totalMs;
+	const serverTools = canonical.serverTools?.length
+		? await getServerToolsRuntime()
+		: NO_SERVER_TOOLS;
 	const clientSignal = options?.signal ?? c.req.raw.signal;
 	const contentSignal = AbortSignal.any([
 		clientSignal,
@@ -263,14 +270,32 @@ export async function routeChat(
 		}
 		return entry;
 	};
+	// Where each server tool runs on a candidate: natively, in the gateway, or nowhere.
+	const toolsFor = (
+		candidate: DeploymentCandidate,
+		transport: UpstreamTransport,
+	) =>
+		resolveServerTools(
+			forTransport(transport).lowered.request,
+			candidate,
+			transport,
+			serverTools,
+		);
 	const candidateEligibility: NonNullable<
 		RouteOptions["candidateEligibility"]
 	> = (candidate) => {
 		eligibility?.(candidate);
 		const transport = transportForCandidate(candidate);
-		const { lowered, resolver } = forTransport(transport);
-		assertStrictTextRequestSupported(lowered.request, candidate.meta);
-		candidate.adapter.assertChatRequestSupported?.(lowered.request, {
+		const { resolver } = forTransport(transport);
+		const tools = toolsFor(candidate, transport);
+		if (
+			settings.unsupportedParameterStrategy === "error" &&
+			tools.lost.length > 0
+		) {
+			throw lostParametersError(tools.lost);
+		}
+		assertStrictTextRequestSupported(tools.request, candidate.meta);
+		candidate.adapter.assertChatRequestSupported?.(tools.request, {
 			upstreamModel: candidate.upstreamModel,
 			meta: candidate.meta,
 			transport,
@@ -280,8 +305,10 @@ export async function routeChat(
 	// A deployment that carries the whole request is tried before one that would lose part of it.
 	const losesNothing = (candidate: DeploymentCandidate) => {
 		try {
+			const transport = transportForCandidate(candidate);
 			return (
-				forTransport(transportForCandidate(candidate)).lowered.lost.length === 0
+				forTransport(transport).lowered.lost.length === 0 &&
+				toolsFor(candidate, transport).lost.length === 0
 			);
 		} catch {
 			return false;
@@ -338,8 +365,14 @@ export async function routeChat(
 					ctx.transport,
 				);
 				contentInputResolution = resolved.metadata ?? null;
+				const tools = resolveServerTools(
+					resolved.request,
+					cand,
+					ctx.transport,
+					serverTools,
+				);
 				const candidateRequest = requestForCandidate(
-					{ request: resolved.request, lost: lowered.lost },
+					{ request: tools.request, lost: [...lowered.lost, ...tools.lost] },
 					cand,
 					ctx.transport,
 					settings.unsupportedParameterStrategy,
@@ -347,9 +380,19 @@ export async function routeChat(
 						parameterPolicy = result;
 					},
 				);
-				return options?.execute
-					? options.execute(cand, ctx, candidateRequest)
-					: executeChat(cand.adapter, candidateRequest, ctx);
+				const execute = (request: CanonicalChatRequest) =>
+					options?.execute
+						? options.execute(cand, ctx, request)
+						: executeChat(cand.adapter, request, ctx);
+				return tools.gateway.length === 0
+					? execute(candidateRequest)
+					: runServerToolLoop({
+							request: candidateRequest,
+							gateway: tools.gateway,
+							maxRounds: serverTools.maxRounds,
+							signal: contentSignal,
+							execute,
+						});
 			},
 		);
 	let routing = await runRoute();

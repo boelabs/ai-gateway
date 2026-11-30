@@ -7,10 +7,12 @@ import type { VideoModelProfile } from "#core/videos.ts";
 import type { CatalogEntry } from "#catalog/types.ts";
 import type { RerankProfile } from "#core/rerank.ts";
 import type { CallType } from "#core/callType.ts";
+import type { ServerToolSettings } from "#core/serverTools.ts";
 import type { EncEnvelope } from "./crypto.ts";
 import { sql } from "drizzle-orm";
 
 import {
+	doublePrecision,
 	uniqueIndex,
 	timestamp,
 	smallint,
@@ -140,6 +142,11 @@ export interface TokenPricing {
 	videoOutputCentsPerMTokens?: number;
 	/** Cost in USD cents per reranking search unit. */
 	searchUnitCents?: number;
+	/**
+	 * Cost in USD cents of one call to a tool the provider runs itself (`usage.serverToolCalls`),
+	 * keyed by kind: `{ "web_search": 1 }` is $10 per 1,000 searches.
+	 */
+	serverToolCallCents?: Record<string, number>;
 	/** Cost in USD cents per generated image, for models priced per image. */
 	imageOutputCentsPerImage?: number;
 	/**
@@ -331,6 +338,61 @@ export const providerCredentials = pgTable(
 	],
 );
 
+/* --------------------------------------------------------- tool_providers */
+
+/** What an operator may see of a tool provider's key to recognize it: its last characters. */
+export interface ToolProviderHint {
+	apiKey?: string;
+}
+
+/** Non-secret options of a tool provider (search result count). */
+export interface ToolProviderSettings {
+	maxResults?: number | undefined;
+}
+
+/**
+ * An external service the gateway runs server tools with when the model's own provider cannot (a
+ * search API, a code sandbox). Router settings choose which one serves each kind. Write-only like
+ * saved credentials: the API never returns the key.
+ */
+export const toolProviders = pgTable(
+	"tool_providers",
+	{
+		/** Assigned by the application: the envelope's AAD binds the ciphertext to it. */
+		id: uuid("id").primaryKey(),
+		name: text("name").notNull(),
+		/** `exa`, `tavily`, `brave`, `perplexity`, `firecrawl`, `jina`, `e2b`. */
+		providerKey: text("provider_key").notNull(),
+		/** Purpose-bound, row-bound AES-256-GCM envelope of `{ apiKey }`. */
+		secret: jsonb("secret").$type<EncEnvelope>().notNull(),
+		hint: jsonb("hint").$type<ToolProviderHint>().notNull().default({}),
+		settings: jsonb("settings")
+			.$type<ToolProviderSettings>()
+			.notNull()
+			.default({}),
+		/** What one call costs, in USD cents, added to the operation's cost. */
+		centsPerCall: doublePrecision("cents_per_call"),
+		enabled: boolean("enabled").notNull().default(true),
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.notNull()
+			.defaultNow(),
+		updatedAt: timestamp("updated_at", { withTimezone: true })
+			.notNull()
+			.defaultNow(),
+	},
+	(t) => [
+		uniqueIndex("tool_providers_name_idx").on(sql`lower(${t.name})`),
+		check(
+			"tool_providers_provider_key_format",
+			sql`${t.providerKey} ~ '^[a-z0-9]+$'`,
+		),
+		check(
+			"tool_providers_cents_per_call_valid",
+			sql`${t.centsPerCall} is null or ${t.centsPerCall} >= 0`,
+		),
+	],
+);
+
 /* ------------------------------------------------------- router_settings */
 
 /** Singleton (id = 1). The router's global config. */
@@ -408,6 +470,11 @@ export const routerSettings = pgTable(
 		)
 			.notNull()
 			.default("drop"),
+		/** Per server tool kind, its mode and the tool provider the gateway runs it with. */
+		serverTools: jsonb("server_tools")
+			.$type<ServerToolSettings>()
+			.notNull()
+			.default({}),
 		updatedAt: timestamp("updated_at", { withTimezone: true })
 			.notNull()
 			.defaultNow(),

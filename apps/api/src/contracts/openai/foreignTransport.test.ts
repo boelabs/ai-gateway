@@ -108,11 +108,15 @@ test("Chat Completions-only controls are reported as lost elsewhere", () => {
 		).lost,
 		["logprobs", "top_logprobs", "verbosity"],
 	);
-	assert.deepEqual(
-		requestForTransport(chat({ web_search_options: {} }), "generate_content")
-			.lost,
-		["web_search_options"],
+	// Web search is a server tool: resolved per deployment, not lost by the translation.
+	const search = requestForTransport(
+		chat({ web_search_options: {} }),
+		"generate_content",
 	);
+	assert.deepEqual(search.lost, []);
+	assert.deepEqual(search.request.serverTools, [
+		{ kind: "web_search", name: "web_search" },
+	]);
 });
 
 test("Chat web search becomes Anthropic's server tool; safety_identifier names the user", () => {

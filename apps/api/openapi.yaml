@@ -1449,6 +1449,160 @@ paths:
           description: No Content
         "404":
           $ref: "#/components/responses/Error"
+  /admin/tool-providers:
+    get:
+      tags:
+        - Admin
+      operationId: listToolProviders
+      summary: List tool providers (paginated)
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: Paginated tool providers (without keys)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ToolProvider"
+                  pagination:
+                    $ref: "#/components/schemas/Pagination"
+                required:
+                  - data
+                  - pagination
+                additionalProperties: false
+        "401":
+          $ref: "#/components/responses/Error"
+    post:
+      tags:
+        - Admin
+      operationId: createToolProvider
+      summary: Add a tool provider
+      description: An external service the gateway runs server tools with (web search, web fetch, code execution) when the model's provider cannot. Select it per kind in router settings (`serverTools`). Code sandboxes (`e2b`) take the owner's `extensions:manage` permission.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKeyHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateToolProvider"
+            examples:
+              exa:
+                value:
+                  name: Exa
+                  providerKey: exa
+                  apiKey: exa-...
+                  centsPerCall: 0.7
+      responses:
+        "201":
+          description: Tool provider added; the key is never returned
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ToolProvider"
+                required:
+                  - data
+                additionalProperties: false
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+  /admin/tool-providers/types:
+    get:
+      tags:
+        - Admin
+      operationId: listToolProviderTypes
+      summary: List the tool provider types the gateway can run
+      responses:
+        "200":
+          description: Tool provider types
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ToolProviderType"
+                required:
+                  - data
+                additionalProperties: false
+  /admin/tool-providers/{id}:
+    parameters:
+      - $ref: "#/components/parameters/IdPath"
+    get:
+      tags:
+        - Admin
+      operationId: retrieveToolProvider
+      summary: Retrieve a tool provider (without its key)
+      responses:
+        "200":
+          description: Tool provider
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ToolProvider"
+                required:
+                  - data
+                additionalProperties: false
+        "404":
+          $ref: "#/components/responses/Error"
+    patch:
+      tags:
+        - Admin
+      operationId: updateToolProvider
+      summary: Rename, re-key, reprice, enable or disable a tool provider
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateToolProvider"
+      responses:
+        "200":
+          description: Tool provider updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ToolProvider"
+                required:
+                  - data
+                additionalProperties: false
+        "400":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
+    delete:
+      tags:
+        - Admin
+      operationId: deleteToolProvider
+      summary: Delete a tool provider
+      description: A kind that selected it is then served natively only, or by the built-in fetcher for web fetch.
+      responses:
+        "204":
+          description: No Content
+        "403":
+          $ref: "#/components/responses/Error"
+        "404":
+          $ref: "#/components/responses/Error"
   /docs/export.json:
     get:
       tags:
@@ -5796,6 +5950,13 @@ components:
         searchUnitCents:
           type: number
           minimum: 0
+        serverToolCallCents:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            type: number
+            minimum: 0
         imageOutputCentsPerImage:
           type: number
           minimum: 0
@@ -5901,6 +6062,13 @@ components:
               searchUnitCents:
                 type: number
                 minimum: 0
+              serverToolCallCents:
+                type: object
+                propertyNames:
+                  type: string
+                additionalProperties:
+                  type: number
+                  minimum: 0
               imageOutputCentsPerImage:
                 type: number
                 minimum: 0
@@ -6219,6 +6387,65 @@ components:
           propertyNames:
             type: string
           additionalProperties: {}
+    CreateToolProvider:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Unique name, regardless of case.
+        providerKey:
+          type: string
+          enum:
+            - exa
+            - tavily
+            - brave
+            - perplexity
+            - firecrawl
+            - jina
+            - e2b
+        apiKey:
+          type: string
+          description: Encrypted; never returned.
+        settings:
+          type: object
+          properties:
+            maxResults:
+              type: integer
+              minimum: 1
+              maximum: 20
+        centsPerCall:
+          description: What one call costs, in USD cents, added to the operation's cost.
+          anyOf:
+            - type: number
+              minimum: 0
+            - type: "null"
+        enabled:
+          type: boolean
+      required:
+        - name
+        - providerKey
+        - apiKey
+    UpdateToolProvider:
+      type: object
+      properties:
+        name:
+          type: string
+        apiKey:
+          type: string
+        settings:
+          type: object
+          properties:
+            maxResults:
+              type: integer
+              minimum: 1
+              maximum: 20
+        centsPerCall:
+          anyOf:
+            - type: number
+              minimum: 0
+            - type: "null"
+        enabled:
+          type: boolean
     Login:
       type: object
       properties:
@@ -6630,6 +6857,8 @@ components:
           type: integer
           minimum: 0
           maximum: 9007199254740991
+        serverTools:
+          $ref: "#/components/schemas/ServerToolSettings"
     ExecutionPolicy:
       type: object
       properties:
@@ -6660,6 +6889,39 @@ components:
         - idleMs
         - totalMs
         - maxAttempts
+    ServerToolSettings:
+      type: object
+      properties:
+        web_search:
+          $ref: "#/components/schemas/ServerToolKindSettings"
+        web_fetch:
+          $ref: "#/components/schemas/ServerToolKindSettings"
+        code_execution:
+          $ref: "#/components/schemas/ServerToolKindSettings"
+        maxRounds:
+          description: Most model rounds one request may spend on gateway-run tools (default 8).
+          type: integer
+          minimum: 1
+          maximum: 20
+      description: How server-side tools (web search, web fetch, code execution) are served per kind.
+    ServerToolKindSettings:
+      type: object
+      properties:
+        mode:
+          description: "native_first (default): the provider runs it when it can, otherwise the gateway. gateway_only: always the gateway. native_only: never the gateway. off: never served."
+          type: string
+          enum:
+            - native_first
+            - gateway_only
+            - native_only
+            - off
+        providerId:
+          description: The tool provider the gateway runs this kind with. Web fetch without one uses the built-in fetcher.
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            - type: "null"
     DashboardSettings:
       type: object
       properties:
@@ -8276,6 +8538,90 @@ components:
         - updatedAt
       additionalProperties: false
       description: A saved provider credential. It fills deployments when they are created or edited; the secret is never returned.
+    ToolProvider:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        name:
+          type: string
+        providerKey:
+          type: string
+        kind:
+          anyOf:
+            - type: string
+              enum:
+                - web_search
+                - web_fetch
+                - code_execution
+            - type: "null"
+        hint:
+          type: object
+          properties:
+            apiKey:
+              description: Last four characters of the key, when it is long enough.
+              type: string
+          additionalProperties: false
+          description: Enough to recognize the key, never to use it.
+        settings:
+          type: object
+          properties:
+            maxResults:
+              type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+          additionalProperties: false
+        centsPerCall:
+          type:
+            - number
+            - "null"
+        enabled:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+      required:
+        - id
+        - name
+        - providerKey
+        - kind
+        - hint
+        - settings
+        - centsPerCall
+        - enabled
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+      description: An external service the gateway runs server tools with when the model's provider cannot. The key is never returned.
+    ToolProviderType:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        kind:
+          type: string
+          enum:
+            - web_search
+            - web_fetch
+            - code_execution
+        ownerOnly:
+          type: boolean
+          description: "Runs code a model wrote: only the owner may configure it."
+      required:
+        - key
+        - label
+        - kind
+        - ownerOnly
+      additionalProperties: false
     DashboardConfig:
       type: object
       properties:
@@ -10163,6 +10509,8 @@ components:
               - json
               - stream
             additionalProperties: false
+        serverTools:
+          $ref: "#/components/schemas/ServerToolSettingsOutput"
         updatedAt:
           type: string
           format: date-time
@@ -10183,6 +10531,7 @@ components:
         - throttleCooldownSeconds
         - retryAfterSeconds
         - executionPolicies
+        - serverTools
         - updatedAt
       additionalProperties: false
       description: The effective router configuration. GET returns null when it has never been written.
@@ -10329,6 +10678,41 @@ components:
         - idleMs
         - totalMs
         - maxAttempts
+      additionalProperties: false
+    ServerToolSettingsOutput:
+      type: object
+      properties:
+        web_search:
+          $ref: "#/components/schemas/ServerToolKindSettingsOutput"
+        web_fetch:
+          $ref: "#/components/schemas/ServerToolKindSettingsOutput"
+        code_execution:
+          $ref: "#/components/schemas/ServerToolKindSettingsOutput"
+        maxRounds:
+          description: Most model rounds one request may spend on gateway-run tools (default 8).
+          type: integer
+          minimum: 1
+          maximum: 20
+      additionalProperties: false
+      description: How server-side tools (web search, web fetch, code execution) are served per kind.
+    ServerToolKindSettingsOutput:
+      type: object
+      properties:
+        mode:
+          description: "native_first (default): the provider runs it when it can, otherwise the gateway. gateway_only: always the gateway. native_only: never the gateway. off: never served."
+          type: string
+          enum:
+            - native_first
+            - gateway_only
+            - native_only
+            - off
+        providerId:
+          description: The tool provider the gateway runs this kind with. Web fetch without one uses the built-in fetcher.
+          anyOf:
+            - type: string
+              format: uuid
+              pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+            - type: "null"
       additionalProperties: false
   responses:
     Error:

@@ -5,6 +5,7 @@ import { closeDb, db } from "#db/client.ts";
 
 import {
 	providerCredentials,
+	toolProviders,
 	extensionArtifacts,
 	modelDeployments,
 	idempotencyKeys,
@@ -126,6 +127,19 @@ const ROTATIONS: Record<string, Rotation> = {
 			encryptJson(
 				decryptRecord(envelope, "provider-credential", id),
 				"provider-credential",
+				id,
+			),
+	},
+	toolProviders: {
+		table: "tool_providers",
+		from: toolProviders,
+		id: toolProviders.id,
+		envelope: toolProviders.secret,
+		pending: notActive(toolProviders.secret),
+		reseal: (envelope, id) =>
+			encryptJson(
+				decryptRecord(envelope, "tool-provider-credential", id),
+				"tool-provider-credential",
 				id,
 			),
 	},

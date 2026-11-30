@@ -1,4 +1,6 @@
 import { PUBLIC_QUALITY_VALUES, QUALITY_ORDER } from "#core/quality.ts";
+import { TOOL_PROVIDER_KEYS } from "#gateway/serverTools/engines/registry.ts";
+import { SERVER_TOOL_KINDS, SERVER_TOOL_MODES } from "#core/serverTools.ts";
 import { MIN_SESSION_IDLE_MINUTES } from "#auth/sessionPolicy.ts";
 import { cacheUsage } from "#admin/metricsSchema.ts";
 import { IMAGE_RESOLUTIONS } from "#core/images.ts";
@@ -1185,6 +1187,65 @@ export const UpdateProviderCredential = z
 	})
 	.meta({ id: "UpdateProviderCredential" });
 
+/* ------------------------------------------------------------- server tools */
+
+const ServerToolKindSettings = z
+	.object({
+		mode: z.enum(SERVER_TOOL_MODES).optional().meta({
+			description:
+				"native_first (default): the provider runs it when it can, otherwise the gateway. gateway_only: always the gateway. native_only: never the gateway. off: never served.",
+		}),
+		providerId: z.uuid().nullable().optional().meta({
+			description:
+				"The tool provider the gateway runs this kind with. Web fetch without one uses the built-in fetcher.",
+		}),
+	})
+	.meta({ id: "ServerToolKindSettings" });
+
+export const ServerToolSettings = z
+	.object({
+		web_search: ServerToolKindSettings.optional(),
+		web_fetch: ServerToolKindSettings.optional(),
+		code_execution: ServerToolKindSettings.optional(),
+		maxRounds: z.int().min(1).max(20).optional().meta({
+			description:
+				"Most model rounds one request may spend on gateway-run tools (default 8).",
+		}),
+	})
+	.meta({
+		id: "ServerToolSettings",
+		description:
+			"How server-side tools (web search, web fetch, code execution) are served per kind.",
+	});
+
+export const CreateToolProvider = z
+	.object({
+		name: z.string().meta({ description: "Unique name, regardless of case." }),
+		providerKey: z.enum(TOOL_PROVIDER_KEYS as [string, ...string[]]),
+		apiKey: z.string().meta({ description: "Encrypted; never returned." }),
+		settings: z
+			.object({ maxResults: z.int().min(1).max(20).optional() })
+			.optional(),
+		centsPerCall: z.number().min(0).nullable().optional().meta({
+			description:
+				"What one call costs, in USD cents, added to the operation's cost.",
+		}),
+		enabled: z.boolean().optional(),
+	})
+	.meta({ id: "CreateToolProvider" });
+
+export const UpdateToolProvider = z
+	.object({
+		name: z.string().optional(),
+		apiKey: z.string().optional(),
+		settings: z
+			.object({ maxResults: z.int().min(1).max(20).optional() })
+			.optional(),
+		centsPerCall: z.number().min(0).nullable().optional(),
+		enabled: z.boolean().optional(),
+	})
+	.meta({ id: "UpdateToolProvider" });
+
 /* ---------------------------------------------------------------- virtual keys */
 
 const budgetReset = z.union([
@@ -1358,6 +1419,7 @@ export const RouterSettings = z
 			description:
 				"Minimum wait before a transient retry. Exponential full jitter is added above this floor.",
 		}),
+		serverTools: ServerToolSettings.optional(),
 	})
 	.meta({ id: "RouterSettings" });
 
@@ -1507,6 +1569,43 @@ export const ProviderCredential = z
 		description:
 			"A saved provider credential. It fills deployments when they are created or edited; the secret is never returned.",
 	});
+
+export const ToolProvider = z
+	.object({
+		id: z.uuid(),
+		name: z.string(),
+		providerKey: z.string(),
+		kind: z.enum(SERVER_TOOL_KINDS).nullable(),
+		hint: z
+			.object({
+				apiKey: z.string().optional().meta({
+					description:
+						"Last four characters of the key, when it is long enough.",
+				}),
+			})
+			.meta({ description: "Enough to recognize the key, never to use it." }),
+		settings: z.object({ maxResults: z.int().optional() }),
+		centsPerCall: z.number().nullable(),
+		enabled: z.boolean(),
+		createdAt: timestamp,
+		updatedAt: timestamp,
+	})
+	.meta({
+		id: "ToolProvider",
+		description:
+			"An external service the gateway runs server tools with when the model's provider cannot. The key is never returned.",
+	});
+
+export const ToolProviderType = z
+	.object({
+		key: z.string(),
+		label: z.string(),
+		kind: z.enum(SERVER_TOOL_KINDS),
+		ownerOnly: z.boolean().meta({
+			description: "Runs code a model wrote: only the owner may configure it.",
+		}),
+	})
+	.meta({ id: "ToolProviderType" });
 
 export const VirtualKey = z
 	.object({
@@ -1698,6 +1797,7 @@ export const RouterSettingsState = z
 		throttleCooldownSeconds: z.int(),
 		retryAfterSeconds: z.int(),
 		executionPolicies: z.record(z.string(), OperationExecutionPolicy),
+		serverTools: ServerToolSettings,
 		updatedAt: timestamp,
 	})
 	.meta({

@@ -8,6 +8,9 @@ import { parse } from "yaml";
 import {
 	UpdateProviderCredential,
 	CreateProviderCredential,
+	ServerToolSettings,
+	CreateToolProvider,
+	UpdateToolProvider,
 	CreateDeployment,
 	UpdateDeployment,
 	CreateKey,
@@ -25,6 +28,12 @@ import {
 	createCredentialSchema,
 	updateCredentialSchema,
 } from "#admin/credentials.ts";
+
+import {
+	createToolProviderSchema,
+	updateToolProviderSchema,
+	serverToolSettingsSchema,
+} from "#admin/toolProviders.ts";
 
 import {
 	createDeploymentSchema,
@@ -51,7 +60,7 @@ test("openapi: committed openapi.yaml is up to date with the generator", () => {
 
 test("openapi: document is a structurally valid 3.1 spec with resolving refs", () => {
 	assert.equal(doc.openapi, "3.1.0");
-	assert.equal(Object.keys(doc.paths).length, 68);
+	assert.equal(Object.keys(doc.paths).length, 71);
 
 	// Every local $ref must resolve to a defined component.
 	const text = JSON.stringify(doc);
@@ -105,6 +114,9 @@ test("openapi: CreateKey/UpdateKey/RotateKey stay in sync with the runtime schem
 			updateCredentialSchema,
 			"UpdateProviderCredential",
 		],
+		[CreateToolProvider, createToolProviderSchema, "CreateToolProvider"],
+		[UpdateToolProvider, updateToolProviderSchema, "UpdateToolProvider"],
+		[ServerToolSettings, serverToolSettingsSchema, "ServerToolSettings"],
 	] as const) {
 		assert.deepEqual(
 			keys(published as never),
