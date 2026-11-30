@@ -1,4 +1,10 @@
 import { EXECUTION_POLICY_MAX_TOTAL_MS } from "#core/executionPolicy.ts";
+import { invalidateServerToolsRuntime } from "#gateway/serverTools/config.ts";
+import {
+	assertServerToolSettings,
+	serverToolSettingsSchema,
+	toolProvidersAdminApp,
+} from "./toolProviders.ts";
 import { keySecretAccessIsOpen, revealKeySecret } from "./keySecrets.ts";
 import { invalidateRouterSettingsCache } from "#router/settings.ts";
 import { auditRevealMiddleware, auditMiddleware } from "./audit.ts";
@@ -350,6 +356,8 @@ adminApp.use("/usage", requirePermission("usage:read"));
 adminApp.use("/observability/*", requirePermission("usage:read"));
 adminApp.use("/operations", requirePermission("deployments:read"));
 adminApp.use("/router-settings", methodPermission("settings"));
+adminApp.use("/tool-providers/*", methodPermission("settings"));
+adminApp.use("/tool-providers", methodPermission("settings"));
 // Owner-only: session lifetime and lockout decide how long a stolen cookie is worth stealing.
 adminApp.use("/dashboard-settings", requirePermission("users:manage"));
 adminApp.use("/fallbacks/*", methodPermission("settings"));
@@ -375,6 +383,7 @@ adminApp.use(
 );
 adminApp.route("/users", dashboardUsersApp);
 adminApp.route("/credentials", credentialsAdminApp);
+adminApp.route("/tool-providers", toolProvidersAdminApp);
 // Model CRUD (with inline CatalogEntry for custom models) and adapter introspection.
 adminApp.route("/", platformAdminApp);
 
@@ -1052,6 +1061,7 @@ const routerSettingsSchema = z
 		configurationCooldownSeconds: z.int().min(1),
 		throttleCooldownSeconds: z.int().min(1),
 		retryAfterSeconds: z.int().min(0),
+		serverTools: serverToolSettingsSchema,
 	})
 	.partial()
 	.strict();
@@ -1063,8 +1073,12 @@ adminApp.get("/router-settings", async (c) => {
 
 adminApp.put("/router-settings", async (c) => {
 	const patch = await parseJsonBody(c, routerSettingsSchema);
+	if (patch.serverTools !== undefined) {
+		await assertServerToolSettings(patch.serverTools);
+	}
 	const updated = await updateRouterSettings(patch);
 	invalidateRouterSettingsCache();
+	invalidateServerToolsRuntime();
 	return ok(c, routerSettingsView(updated));
 });
 

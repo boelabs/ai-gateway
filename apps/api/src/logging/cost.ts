@@ -17,6 +17,8 @@ export interface CostBreakdown {
 	audioCents: number;
 	/** Cost of reranking search units, in USD cents. */
 	searchUnitCents: number;
+	/** Cost of the calls the provider made to tools it runs itself, in USD cents. */
+	serverToolCents: number;
 	/** Cost of per-unit prices (per generated image, per second of audio), in USD cents. */
 	unitCents: number;
 	/** Cost of work handed to other models, priced against them (`usage.delegatedCostCents`). */
@@ -238,6 +240,12 @@ export function computeCost(
 		videoCompletion * videoOutputRate;
 	const searchUnitCents =
 		(usage.searchUnits ?? 0) * (meta.pricing?.searchUnitCents ?? 0);
+	const serverToolCents = Object.entries(usage.serverToolCalls ?? {}).reduce(
+		(total, [kind, calls]) =>
+			total +
+			Math.max(0, calls) * (meta.pricing?.serverToolCallCents?.[kind] ?? 0),
+		0,
+	);
 	const unitCents = perUnitCents(meta.pricing ?? {}, usage);
 	const providerReportedCents = usage.providerCostCents ?? null;
 	const delegatedCents = Math.max(0, usage.delegatedCostCents ?? 0);
@@ -255,6 +263,7 @@ export function computeCost(
 			configuredPricing.audioOutputCentsPerMTokens !== undefined ||
 			configuredPricing.videoOutputCentsPerMTokens !== undefined ||
 			configuredPricing.searchUnitCents !== undefined ||
+			configuredPricing.serverToolCallCents !== undefined ||
 			configuredPricing.imageOutputCentsPerImage !== undefined ||
 			configuredPricing.imageOutputCentsPerImageByVariant !== undefined ||
 			configuredPricing.audioInputCentsPerSecond !== undefined ||
@@ -265,6 +274,7 @@ export function computeCost(
 		cacheWriteCents +
 		outputCents +
 		searchUnitCents +
+		serverToolCents +
 		unitCents;
 
 	return {
@@ -275,6 +285,7 @@ export function computeCost(
 		imageCents,
 		audioCents,
 		searchUnitCents,
+		serverToolCents,
 		unitCents,
 		delegatedCents,
 		providerReportedCents,

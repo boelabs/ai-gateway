@@ -68,6 +68,7 @@ export interface RouterSettingsPatch {
 	throttleCooldownSeconds?: number | undefined;
 	executionPolicies?: ExecutionPolicies | undefined;
 	retryAfterSeconds?: number | undefined;
+	serverTools?: RouterSettingsRow["serverTools"] | undefined;
 }
 
 export function updateRouterSettings(

@@ -15,6 +15,7 @@ export type EncryptionPurpose =
 	| "provider-credential"
 	| "reasoning-state"
 	| "response-compaction"
+	| "tool-provider-credential"
 	| "virtual-key-secret";
 
 function parseKeyring(raw: string): ReadonlyMap<string, Buffer> {
@@ -66,6 +67,7 @@ export function parseEncryptedEnvelope(value: unknown): EncEnvelope {
 			"provider-credential",
 			"reasoning-state",
 			"response-compaction",
+			"tool-provider-credential",
 			"virtual-key-secret",
 		].includes(candidate.purpose ?? "") ||
 		typeof candidate.iv !== "string" ||

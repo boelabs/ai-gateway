@@ -293,6 +293,14 @@ function validateTokenPricing(
 		value.cacheWriteCentsPerMTokensByTtl,
 		`${path}.cacheWriteCentsPerMTokensByTtl`,
 	);
+	if (value.serverToolCallCents !== undefined) {
+		if (!isRecord(value.serverToolCallCents)) {
+			fail(`${path}.serverToolCallCents`, "must be an object");
+		}
+		for (const [kind, cents] of Object.entries(value.serverToolCallCents)) {
+			assertNumber(cents, `${path}.serverToolCallCents.${kind}`);
+		}
+	}
 	if (value.imageOutputCentsPerImageByVariant !== undefined) {
 		if (!isRecord(value.imageOutputCentsPerImageByVariant)) {
 			fail(`${path}.imageOutputCentsPerImageByVariant`, "must be an object");

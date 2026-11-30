@@ -27,6 +27,7 @@ type PricingField = Exclude<
 	| "serviceTiers"
 	| "scheduled"
 	| "imageOutputCentsPerImageByVariant"
+	| "serverToolCallCents"
 >;
 type TierPricingField = Exclude<
 	PricingField,

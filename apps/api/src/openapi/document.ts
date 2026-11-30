@@ -1422,6 +1422,101 @@ export function buildOpenApiDocument() {
 					},
 				},
 			},
+			"/admin/tool-providers": {
+				get: {
+					tags: ["Admin"],
+					operationId: "listToolProviders",
+					summary: "List tool providers (paginated)",
+					parameters: [
+						{ $ref: "#/components/parameters/Limit" },
+						{ $ref: "#/components/parameters/Offset" },
+					],
+					responses: {
+						"200": paginatedResponse(
+							c.ToolProvider,
+							"Paginated tool providers (without keys)",
+						),
+						"401": errorResponse,
+					},
+				},
+				post: {
+					tags: ["Admin"],
+					operationId: "createToolProvider",
+					parameters: [
+						{ $ref: "#/components/parameters/IdempotencyKeyHeader" },
+					],
+					summary: "Add a tool provider",
+					description:
+						"An external service the gateway runs server tools with (web search, web fetch, code execution) when the model's provider cannot. Select it per kind in router settings (`serverTools`). Code sandboxes (`e2b`) take the owner's `extensions:manage` permission.",
+					requestBody: jsonBody(c.CreateToolProvider, {
+						exa: {
+							value: {
+								name: "Exa",
+								providerKey: "exa",
+								apiKey: "exa-...",
+								centsPerCall: 0.7,
+							},
+						},
+					}),
+					responses: {
+						"201": dataResponse(
+							c.ToolProvider,
+							"Tool provider added; the key is never returned",
+						),
+						"400": errorResponse,
+						"403": errorResponse,
+					},
+				},
+			},
+			"/admin/tool-providers/types": {
+				get: {
+					tags: ["Admin"],
+					operationId: "listToolProviderTypes",
+					summary: "List the tool provider types the gateway can run",
+					responses: {
+						"200": dataResponse(
+							z.array(c.ToolProviderType),
+							"Tool provider types",
+						),
+					},
+				},
+			},
+			"/admin/tool-providers/{id}": {
+				parameters: [{ $ref: "#/components/parameters/IdPath" }],
+				get: {
+					tags: ["Admin"],
+					operationId: "retrieveToolProvider",
+					summary: "Retrieve a tool provider (without its key)",
+					responses: {
+						"200": dataResponse(c.ToolProvider, "Tool provider"),
+						"404": errorResponse,
+					},
+				},
+				patch: {
+					tags: ["Admin"],
+					operationId: "updateToolProvider",
+					summary: "Rename, re-key, reprice, enable or disable a tool provider",
+					requestBody: jsonBody(c.UpdateToolProvider),
+					responses: {
+						"200": dataResponse(c.ToolProvider, "Tool provider updated"),
+						"400": errorResponse,
+						"403": errorResponse,
+						"404": errorResponse,
+					},
+				},
+				delete: {
+					tags: ["Admin"],
+					operationId: "deleteToolProvider",
+					summary: "Delete a tool provider",
+					description:
+						"A kind that selected it is then served natively only, or by the built-in fetcher for web fetch.",
+					responses: {
+						"204": { description: "No Content" },
+						"403": errorResponse,
+						"404": errorResponse,
+					},
+				},
+			},
 			"/docs/export.json": {
 				get: {
 					tags: ["Docs"],

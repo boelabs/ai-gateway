@@ -21,6 +21,10 @@ const tokenPricingShape = {
 	audioOutputCentsPerMTokens: z.number().nonnegative().optional(),
 	videoOutputCentsPerMTokens: z.number().nonnegative().optional(),
 	searchUnitCents: z.number().nonnegative().optional(),
+	/** Price of one call to a tool the provider runs itself, keyed by kind (`web_search`). */
+	serverToolCallCents: z
+		.record(z.string(), z.number().nonnegative())
+		.optional(),
 	imageOutputCentsPerImage: z.number().nonnegative().optional(),
 	imageOutputCentsPerImageByVariant: z
 		.record(z.string().min(1).max(64), z.number().nonnegative())
