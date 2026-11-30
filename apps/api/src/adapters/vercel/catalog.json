@@ -6328,8 +6328,9 @@
 				}
 			},
 			"pricing": {
-				"inputCentsPerMTokens": 0,
-				"outputCentsPerMTokens": 0
+				"inputCentsPerMTokens": 100,
+				"outputCentsPerMTokens": 520,
+				"cacheReadCentsPerMTokens": 20
 			}
 		},
 		"inception/mercury-3": {
@@ -14356,9 +14357,9 @@
 				}
 			},
 			"pricing": {
-				"inputCentsPerMTokens": 3.5,
-				"outputCentsPerMTokens": 14.05,
-				"cacheReadCentsPerMTokens": 0.15
+				"inputCentsPerMTokens": 7,
+				"outputCentsPerMTokens": 28.1,
+				"cacheReadCentsPerMTokens": 0.3
 			}
 		},
 		"tencent/hy4-preview": {
