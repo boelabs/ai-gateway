@@ -149,25 +149,6 @@ test("the request is unchanged on its own wire", () => {
 	assert.deepEqual(lowered.lost, []);
 });
 
-test("Chat Completions features with no canonical form still need their own wire", () => {
-	assert.throws(
-		() =>
-			requestForTransport(
-				{
-					callType: "chat",
-					publicWire: "chat_completions",
-					requiresNativeWire: true,
-					model: "m",
-					stream: false,
-					messages: [{ role: "user", content: "hi" }],
-				},
-				"messages",
-			),
-		(error) =>
-			GatewayError.is(error) && error.code === "native_transport_required",
-	);
-});
-
 test("lost parameters are dropped and recorded under drop, and rule the deployment out under error", () => {
 	const req = canonical(claudeCodeBody);
 	let recorded: ParameterPolicyResult | undefined;

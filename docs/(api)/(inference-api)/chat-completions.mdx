@@ -51,6 +51,23 @@ API only declare it in the catalog (`gpt-5-pro` and the Codex models answer only
 override always wins. Where the request ends up on Responses, `n`, `stop` and `seed` go through the
 parameter policy.
 
+## Chat Completions fields on other providers
+
+A deployment that speaks another protocol still serves these fields where it has an equivalent:
+
+| Field | Responses upstream | Anthropic upstream |
+|---|---|---|
+| `logprobs`, `top_logprobs` | `include: ["message.output_text.logprobs"]` and `top_logprobs`; returned in Chat shape | Lost |
+| `verbosity` | `text.verbosity` | Lost |
+| `web_search_options` | The hosted `web_search` tool, with context size and location | Anthropic's `web_search` server tool, with location |
+| `stream_options.include_obfuscation` | `stream_options.include_obfuscation` | Lost |
+| `service_tier`, `metadata`, `safety_identifier` | Same fields | `safety_identifier` becomes the end user (`metadata.user_id`) |
+
+`audio`, audio `modalities`, `prediction`, `logit_bias` and `store: true` exist only on Chat
+Completions. Like everything marked lost, they are unsupported parameters there: dropped and listed in
+`droppedParameters` under the default `drop` strategy, or a reason to exclude the deployment under
+`error`. A pool that also has a Chat Completions deployment tries it first.
+
 ## Tools and tool choice
 
 `tools` (JSON Schema `parameters`) and `tool_choice` (`"auto"`, `"none"`, `"required"`, or

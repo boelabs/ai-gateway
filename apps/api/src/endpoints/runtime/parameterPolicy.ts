@@ -1,5 +1,11 @@
 import { assertStrictTextRequestSupported } from "#gateway/textRequestValidation.ts";
 import { lowerMessagesRequest } from "#contracts/anthropic/foreignTransport.ts";
+import type { ForeignTransportLowering } from "#contracts/foreignTransport.ts";
+
+import {
+	lowerChatCompletionsRequest,
+	lowerResponsesRequest,
+} from "#contracts/openai/foreignTransport.ts";
 import type { DeploymentCandidate } from "#gateway/deploymentCandidates.ts";
 import { estimateTokenReservation } from "#router/tokenReservation.ts";
 import type { RouteOptions, RouteResult } from "#router/index.ts";
@@ -68,31 +74,27 @@ export function preferredChatTransport(
 
 /**
  * The request as one transport receives it, and the public parameters that transport cannot carry.
- * On the client's own wire nothing changes. Messages requests are translated for every other wire
- * (`lowerMessagesRequest`); what is left is dropped or refused by the parameter policy like any other
- * unsupported parameter. Chat Completions and Responses features with no canonical form still need
- * their own wire.
+ * On the client's own wire nothing changes. On any other, the client's contract translates what has
+ * an equivalent there (`lowerMessagesRequest`, `lowerChatCompletionsRequest`,
+ * `lowerResponsesRequest`); what is left is dropped or refused by the parameter policy like any
+ * other unsupported parameter.
  */
 export function requestForTransport(
 	req: CanonicalChatRequest,
 	transport: UpstreamTransport,
-): { request: CanonicalChatRequest; lost: string[] } {
+): ForeignTransportLowering {
 	const publicWire = req.publicWire ?? "chat_completions";
 	if (transport === publicWire) {
 		return { request: req, lost: [] };
 	}
-	if (publicWire === "messages") {
-		return lowerMessagesRequest(req);
+	switch (publicWire) {
+		case "messages":
+			return lowerMessagesRequest(req);
+		case "responses":
+			return lowerResponsesRequest(req, transport);
+		default:
+			return lowerChatCompletionsRequest(req, transport);
 	}
-	if (req.requiresNativeWire) {
-		throw new GatewayError({
-			class: "bad_request",
-			code: "native_transport_required",
-			param: null,
-			message: `The request uses ${publicWire} features that the configured transport cannot preserve; configure a ${publicWire} deployment override`,
-		});
-	}
-	return { request: req, lost: [] };
 }
 
 function lostParametersError(lost: readonly string[]): GatewayError {

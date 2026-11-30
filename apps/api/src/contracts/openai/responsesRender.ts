@@ -1,5 +1,6 @@
-import { responsesAnnotationFromChat, logprobTokens } from "./outputText.ts";
 import { liftThinkingBlockBinding } from "#contracts/thinkingBlockBinding.ts";
+import { portableItemMessage } from "./foreignTransport.ts";
+import { responsesAnnotationFromChat, logprobTokens } from "./outputText.ts";
 import { fileParserOptionsFromPlugins } from "#contracts/fileParser.ts";
 import { assertNoManagedExtraBodyKeys } from "#core/extraBody.ts";
 import type { ResponsesRequest } from "./responses.ts";
@@ -789,9 +790,18 @@ export function responsesRequestToCanonical(
 						message: "item_reference is not supported yet",
 						param: "input",
 					});
-				default:
+				default: {
+					// Sent as written to a Responses upstream; elsewhere the item reads as text.
 					requiresNativeInput = true;
+					const portable = portableItemMessage(item);
+					if (portable !== null) {
+						if (portable.role !== "assistant") {
+							endTurn(turns);
+						}
+						messages.push(portable);
+					}
 					break;
+				}
 			}
 		}
 		// A trailing buffer has no assistant item to anchor to; attach to the last assistant

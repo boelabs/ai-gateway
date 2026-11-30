@@ -2,6 +2,11 @@ import { withoutInlineMedia } from "#core/mediaTokens.ts";
 import { GatewayError } from "#core/errors.ts";
 
 import {
+	type ForeignTransportLowering,
+	visibleText,
+} from "#contracts/foreignTransport.ts";
+
+import {
 	anthropicSystemMessageFromProviderFields,
 	anthropicContentBlocksFromProviderFields,
 	withoutMessageState,
@@ -13,16 +18,6 @@ import type {
 	CanonicalFilePart,
 	CanonicalMessage,
 } from "#core/canonical.ts";
-
-/**
- * A Messages request rewritten for a transport other than Messages, and the public parameters that
- * transport cannot carry. Those are already gone from `request`; the parameter policy decides
- * whether that is acceptable (`drop`, `allow`) or rules the deployment out (`error`).
- */
-export interface ForeignTransportLowering {
-	request: CanonicalChatRequest;
-	lost: string[];
-}
 
 type Tool = NonNullable<CanonicalChatRequest["tools"]>[number];
 type RawTool = Record<string, unknown>;
@@ -456,37 +451,6 @@ function lowerAssistantContent(message: CanonicalMessage): CanonicalMessage {
 		}
 	}
 	return { ...message, content: parts.length > 0 ? parts : null };
-}
-
-/** Readable strings in a server tool result; encrypted payloads stay out. */
-const VISIBLE_KEYS = new Set([
-	"title",
-	"url",
-	"text",
-	"stdout",
-	"stderr",
-	"content",
-	"source",
-	"name",
-	"error_code",
-]);
-
-function visibleText(value: unknown, depth = 0): string[] {
-	if (depth > 6) {
-		return [];
-	}
-	if (typeof value === "string") {
-		return value.length > 0 ? [value] : [];
-	}
-	if (Array.isArray(value)) {
-		return value.flatMap((item) => visibleText(item, depth + 1));
-	}
-	if (value === null || typeof value !== "object") {
-		return [];
-	}
-	return Object.entries(value).flatMap(([key, item]) =>
-		VISIBLE_KEYS.has(key) ? visibleText(item, depth + 1) : [],
-	);
 }
 
 function contentText(content: unknown): CanonicalContentPart[] {

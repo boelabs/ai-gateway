@@ -223,9 +223,8 @@ export interface CanonicalChatRequest {
 	publicWire?: PublicChatWire;
 	/**
 	 * True when the request carries features of its public wire that the canonical form does not
-	 * hold. Routing prefers that wire; on another transport a Messages request is translated and
-	 * loses only what the parameter policy accepts, while Chat Completions and Responses requests
-	 * still need their own wire.
+	 * hold. Routing prefers that wire; on another transport the client's contract translates the
+	 * request (`requestForTransport`) and it loses only what the parameter policy accepts.
 	 */
 	requiresNativeWire?: boolean;
 	/** Public model requested by the client. */
