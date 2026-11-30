@@ -88,8 +88,10 @@ wrote, so only the owner (`extensions:manage`) can add or change one.
 Every round is a model call of its own, so its tokens add up in the operation's usage. Calls appear in
 `usage.serverToolCalls` per kind (Messages clients see `server_tool_use.web_search_requests`). The
 gateway's own calls are priced at the provider's `centsPerCall`; native calls at the model's
-`serverToolCallCents` pricing, when the catalog or the deployment declares it. Both count against
-virtual key budgets.
+`serverToolCallCents` pricing. The catalog declares it for web search on every Claude model ($10 per
+1,000), on current OpenAI models ($10 per 1,000) and on Gemini 3 and newer ($14 per 1,000 queries,
+without Google's monthly free allowance); a deployment's pricing override can set it for any other
+model. Both count against virtual key budgets.
 
 ## Replaying a conversation
 

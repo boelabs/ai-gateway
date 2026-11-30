@@ -72,7 +72,7 @@ La clave se cifra igual que las credenciales de los deployments y nunca se devue
 
 ## Costo y uso [#cost-and-usage]
 
-Cada ronda es una llamada al modelo por sí misma, así que sus tokens se suman en el uso de la operación. Las llamadas aparecen en `usage.serverToolCalls` por tipo (los clientes de Messages ven `server_tool_use.web_search_requests`). Las llamadas propias del gateway se cobran al `centsPerCall` del proveedor; las nativas, al precio `serverToolCallCents` del modelo, cuando el catálogo o el deployment lo declaran. Ambas cuentan para los presupuestos de las virtual keys.
+Cada ronda es una llamada al modelo por sí misma, así que sus tokens se suman en el uso de la operación. Las llamadas aparecen en `usage.serverToolCalls` por tipo (los clientes de Messages ven `server_tool_use.web_search_requests`). Las llamadas propias del gateway se cobran al `centsPerCall` del proveedor; las nativas, al precio `serverToolCallCents` del modelo. El catálogo lo declara para la búsqueda web en todos los modelos Claude ($10 por 1.000), en los modelos actuales de OpenAI ($10 por 1.000) y en Gemini 3 y posteriores ($14 por 1.000 consultas, sin la franja gratuita mensual de Google); el pricing propio de un deployment puede fijarlo para cualquier otro modelo. Ambas cuentan para los presupuestos de las virtual keys.
 
 ## Reenviar una conversación [#replaying-a-conversation]
 

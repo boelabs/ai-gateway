@@ -871,6 +871,7 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": { "web_search": 1 },
 				"inputCentsPerMTokens": 400,
 				"outputCentsPerMTokens": 2000,
 				"cacheReadCentsPerMTokens": 40,
@@ -919,6 +920,7 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": { "web_search": 1 },
 				"inputCentsPerMTokens": 400,
 				"outputCentsPerMTokens": 2000,
 				"cacheReadCentsPerMTokens": 40,
@@ -1014,6 +1016,7 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": { "web_search": 1 },
 				"inputCentsPerMTokens": 200,
 				"outputCentsPerMTokens": 1200,
 				"cacheReadCentsPerMTokens": 20,
@@ -1109,6 +1112,7 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": { "web_search": 1 },
 				"inputCentsPerMTokens": 20,
 				"outputCentsPerMTokens": 120,
 				"cacheReadCentsPerMTokens": 2,
@@ -1204,6 +1208,7 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": { "web_search": 1 },
 				"inputCentsPerMTokens": 500,
 				"outputCentsPerMTokens": 3000,
 				"cacheReadCentsPerMTokens": 50,
@@ -1275,6 +1280,7 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": { "web_search": 1 },
 				"inputCentsPerMTokens": 3000,
 				"outputCentsPerMTokens": 18000,
 				"tiers": [
@@ -1325,6 +1331,7 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": { "web_search": 1 },
 				"inputCentsPerMTokens": 250,
 				"outputCentsPerMTokens": 1500,
 				"cacheReadCentsPerMTokens": 25,
@@ -1397,6 +1404,7 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": { "web_search": 1 },
 				"inputCentsPerMTokens": 3000,
 				"outputCentsPerMTokens": 18000,
 				"tiers": [
@@ -1454,6 +1462,7 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": { "web_search": 1 },
 				"inputCentsPerMTokens": 75,
 				"outputCentsPerMTokens": 450,
 				"cacheReadCentsPerMTokens": 7.5,
@@ -1610,6 +1619,7 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": { "web_search": 1 },
 				"inputCentsPerMTokens": 175,
 				"outputCentsPerMTokens": 1400,
 				"cacheReadCentsPerMTokens": 17.5,
@@ -1666,6 +1676,7 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": { "web_search": 1 },
 				"inputCentsPerMTokens": 2100,
 				"outputCentsPerMTokens": 16800
 			}
@@ -3469,6 +3480,7 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": { "web_search": 1 },
 				"inputCentsPerMTokens": 1000,
 				"outputCentsPerMTokens": 5000,
 				"cacheReadCentsPerMTokens": 100,
@@ -3578,6 +3590,7 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": { "web_search": 1 },
 				"inputCentsPerMTokens": 200,
 				"outputCentsPerMTokens": 1000,
 				"cacheReadCentsPerMTokens": 10,
@@ -3687,6 +3700,7 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": { "web_search": 1 },
 				"inputCentsPerMTokens": 200,
 				"outputCentsPerMTokens": 1000,
 				"cacheReadCentsPerMTokens": 10,
@@ -3849,6 +3863,7 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": { "web_search": 1 },
 				"inputCentsPerMTokens": 800,
 				"outputCentsPerMTokens": 4000,
 				"cacheReadCentsPerMTokens": 40,
@@ -4011,6 +4026,7 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": { "web_search": 1 },
 				"inputCentsPerMTokens": 100,
 				"outputCentsPerMTokens": 500,
 				"cacheReadCentsPerMTokens": 5,
@@ -4109,6 +4125,7 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": { "web_search": 1 },
 				"inputCentsPerMTokens": 200,
 				"outputCentsPerMTokens": 1000,
 				"cacheReadCentsPerMTokens": 20,
@@ -4215,6 +4232,7 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": { "web_search": 1 },
 				"inputCentsPerMTokens": 10,
 				"outputCentsPerMTokens": 50,
 				"cacheReadCentsPerMTokens": 1,

@@ -563,3 +563,26 @@ test("a scheduled price change is billed from its date, in cost and in the budge
 		750,
 	);
 });
+
+test("computeCost: provider-run server tool calls are priced per call from the catalog", async () => {
+	const { resolveModelMetadata } = await import("#catalog/index.ts");
+	const usage = {
+		promptTokens: 0,
+		completionTokens: 0,
+		totalTokens: 0,
+		serverToolCalls: { web_search: 3, web_fetch: 2 },
+	};
+	// Anthropic: $10 per 1,000 searches; web fetch has no per-call charge.
+	const claude = computeCost(
+		resolveModelMetadata("anthropic", "claude-opus-5-5"),
+		usage,
+	);
+	assert.equal(claude.serverToolCents, 3);
+	assert.equal(claude.totalCents, 3);
+	// Gemini 3 and newer: $14 per 1,000 search queries.
+	const gemini = computeCost(
+		resolveModelMetadata("googleaistudio", "gemini-3.8-flash"),
+		usage,
+	);
+	assert.ok(Math.abs(gemini.serverToolCents - 4.2) < 1e-9);
+});
