@@ -23,7 +23,7 @@ El formato nativo de Anthropic usa `stop_sequences` en lugar de `stop`, `system`
 
 Los bloques `document` de Messages admiten URL, base64 y archivos del proveedor. Se envían de forma nativa en el transport de Anthropic; los demás transports aplican la política compartida de entradas. Consulta [Entradas de contenido](/docs/file-inputs).
 
-El router prefiere el transport nativo de Messages cuando está disponible. `top_k` se convierte al formato canonical y se traduce para los proveedores que admiten ese control. `metadata.user_id` llega a los demás proveedores como identificador del usuario final (`user`).
+El router prefiere el transport nativo de Messages cuando está disponible. `top_k` se convierte al formato canonical y se traduce para los proveedores que admiten ese control. `metadata.user_id` llega a los demás proveedores como identificador del usuario final (`user`), resumido con SHA-256 cuando supera el límite de 64 caracteres que imponen los upstreams compatibles con OpenAI.
 
 ## Campos y betas exclusivos de Anthropic [#anthropic-only-fields-and-betas]
 

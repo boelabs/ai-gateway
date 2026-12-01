@@ -5,10 +5,12 @@ import { messagesRequestToCanonical } from "./messagesRender.ts";
 import { anthropicAdapter } from "#adapters/anthropic/index.ts";
 import { lowerMessagesRequest } from "./foreignTransport.ts";
 import { jsonBody, must } from "#test-support/adapters.ts";
+import { openaiAdapter } from "#adapters/openai/index.ts";
 import { resolveModelMetadata } from "#catalog/index.ts";
 import type { AdapterContext } from "#adapters/types.ts";
 import { messagesRequestSchema } from "./messages.ts";
 import { GatewayError } from "#core/errors.ts";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -487,4 +489,59 @@ test("clear_thinking leaves out the reasoning other models replay from earlier t
 		"first",
 		"content stays; only reasoning state goes",
 	);
+});
+
+test("long Claude Code metadata.user_id is hashed for OpenAI Responses and Chat Completions while staying verbatim on Anthropic", () => {
+	const longUserId =
+		'{"device_id":"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef","account_uuid":"","session_id":"11111111-2222-3333-4444-555555555555"}';
+	assert.equal(longUserId.length, 150);
+	const expectedHash = createHash("sha256").update(longUserId).digest("hex");
+
+	const req = canonical({
+		...claudeCodeBody,
+		metadata: { user_id: longUserId },
+	});
+
+	const responsesLowered = requestForTransport(req, "responses");
+	const openAICtx: AdapterContext = {
+		upstreamModel: "gpt-6.2-astra",
+		credentials: { apiKey: "sk-test" },
+		meta: resolveModelMetadata("openai", "gpt-6.2-astra"),
+		transport: "responses",
+		requestId: "t",
+	};
+	const responsesBody = jsonBody(
+		must(openaiAdapter, "chat").buildRequest(
+			responsesLowered.request,
+			openAICtx,
+		),
+	);
+	assert.equal(responsesBody.user, expectedHash);
+	assert.equal(responsesBody.user.length, 64);
+
+	const chatLowered = requestForTransport(req, "chat_completions");
+	const chatBody = jsonBody(
+		must(openaiAdapter, "chat").buildRequest(chatLowered.request, {
+			...openAICtx,
+			transport: "chat_completions",
+		}),
+	);
+	assert.equal(chatBody.user, expectedHash);
+
+	const nativeLowered = requestForTransport(req, "messages");
+	const anthropicBody = jsonBody(
+		must(anthropicAdapter, "chat").buildRequest(nativeLowered.request, {
+			upstreamModel: "claude-fable-5-2",
+			credentials: { apiKey: "sk-ant-test" },
+			meta: claude.meta,
+			transport: "messages",
+			requestId: "t",
+		}),
+	);
+	assert.equal(anthropicBody.metadata.user_id, longUserId);
+
+	const emptyUser = lowerMessagesRequest(
+		canonical({ metadata: { user_id: "" } }),
+	);
+	assert.equal(emptyUser.request.user, undefined);
 });

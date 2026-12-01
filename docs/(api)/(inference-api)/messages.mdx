@@ -34,7 +34,8 @@ Anthropic transport and use the same portable routing policy elsewhere. See
 
 The router prefers the native Messages transport when it is available. `top_k` is canonicalized and
 translated to providers that expose the same control. `metadata.user_id` reaches other providers as
-the end-user identifier (`user`).
+the end-user identifier (`user`), hashed with SHA-256 when it exceeds the 64-character limit
+OpenAI-compatible upstreams enforce.
 
 ## Anthropic-only fields and betas
 

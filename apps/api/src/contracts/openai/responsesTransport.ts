@@ -13,7 +13,6 @@
 
 import { writePromptCachePolicy, writeCacheBreakpoint } from "./promptCache.ts";
 import { chatAnnotationFromResponses, chatLogprobs } from "./outputText.ts";
-import { completionTokensWithReasoning } from "./chatTransport.ts";
 import { mergeExtraBody } from "#core/extraBody.ts";
 import { GatewayError } from "#core/errors.ts";
 import type { SSEEvent } from "#core/sse.ts";
@@ -60,6 +59,11 @@ import {
 	responsesServerToolDefinitions,
 	openAIServerToolCall,
 } from "./serverToolItems.ts";
+
+import {
+	completionTokensWithReasoning,
+	openAIUserIdentifier,
+} from "./chatTransport.ts";
 
 const ENCRYPTED_REASONING_INCLUDE = "reasoning.encrypted_content";
 
@@ -410,7 +414,7 @@ export function buildResponsesRequestBody(
 	}
 	const user = req.responsesTransport?.user ?? req.user;
 	if (user !== undefined) {
-		body.user = user;
+		body.user = openAIUserIdentifier(user);
 	}
 	if (req.responsesTransport?.truncation !== undefined) {
 		body.truncation = req.responsesTransport.truncation;

@@ -1,5 +1,6 @@
 import { chatRequestSchema, toCanonicalChatRequest } from "./chat.ts";
 import { GatewayError } from "#core/errors.ts";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -99,4 +100,43 @@ test("Responses usage carries the service tier the response reports", () => {
 		service_tier: "default",
 	});
 	assert.equal(canonical.usage.serviceTier, "default");
+});
+
+test("Responses hashes user identifiers above 64 characters with SHA-256", () => {
+	const atLimit = "u".repeat(64);
+	const overLimit = "u".repeat(150);
+	const expectedHash = createHash("sha256").update(overLimit).digest("hex");
+
+	const makeRequest = (user: string) =>
+		toCanonicalChatRequest(
+			chatRequestSchema.parse({
+				model: "public-model",
+				messages: [{ role: "user", content: "hello" }],
+				user,
+			}),
+		);
+
+	assert.equal(
+		buildResponsesRequestBody(makeRequest(atLimit), "gpt-6.2-astra").user,
+		atLimit,
+	);
+	const hashed = buildResponsesRequestBody(
+		makeRequest(overLimit),
+		"gpt-6.2-astra",
+	).user;
+	assert.equal(hashed, expectedHash);
+	assert.equal((hashed as string).length, 64);
+
+	const fromTransport = buildResponsesRequestBody(
+		{
+			callType: "chat",
+			publicWire: "responses",
+			model: "public-model",
+			messages: [{ role: "user", content: "hello" }],
+			stream: false,
+			responsesTransport: { user: overLimit },
+		},
+		"gpt-6.2-astra",
+	).user;
+	assert.equal(fromTransport, expectedHash);
 });
