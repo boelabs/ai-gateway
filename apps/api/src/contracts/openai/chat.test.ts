@@ -1,5 +1,6 @@
 import { responsesEventsToCanonicalChunks } from "./responsesTransport.ts";
 import { isUsageConsistent } from "#core/usage.ts";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -1254,4 +1255,25 @@ test("chat file_data accepts the compatible HTTPS URL form", () => {
 		fileUrl: "https://assets.example/brief.pdf",
 		filename: "brief.pdf",
 	});
+});
+
+test("chat transport hashes user identifiers above 64 characters with SHA-256", () => {
+	const atLimit = "u".repeat(64);
+	const overLimit = "u".repeat(150);
+	const expectedHash = createHash("sha256").update(overLimit).digest("hex");
+
+	const makeBody = (user: string) =>
+		buildOpenAIChatBody(
+			toCanonicalChatRequest(
+				chatRequestSchema.parse({
+					model: publicModel,
+					messages: [{ role: "user", content: "hi" }],
+					user,
+				}),
+			),
+			"upstream-model",
+		);
+
+	assert.equal(makeBody(atLimit).user, atLimit);
+	assert.equal(makeBody(overLimit).user, expectedHash);
 });

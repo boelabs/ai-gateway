@@ -11,6 +11,7 @@ import { chatWebSearchOptions } from "./serverToolItems.ts";
 import { mergeExtraBody } from "#core/extraBody.ts";
 import { GatewayError } from "#core/errors.ts";
 import type { Usage } from "#core/usage.ts";
+import { createHash } from "node:crypto";
 
 import type {
 	CanonicalChatStreamChunk,
@@ -66,6 +67,21 @@ const OPENAI_CHAT_TRANSPORT_MANAGED_KEYS = [
 	"prompt_cache_options",
 	"prompt_cache_retention",
 ] as const;
+
+const MAX_OPENAI_USER_LENGTH = 64;
+
+/**
+ * OpenAI caps `user` at 64 characters (`string_above_max_length`), whereas contracts such as
+ * Anthropic Messages allow much longer `metadata.user_id` strings (e.g. Claude Code's ~150-char
+ * session identifiers). Values that fit pass through verbatim; longer ones become their
+ * deterministic 64-character SHA-256 hex digest so the opaque end-user identity stays stable and
+ * collision-free without breaking upstream validation.
+ */
+export function openAIUserIdentifier(value: string): string {
+	return value.length <= MAX_OPENAI_USER_LENGTH
+		? value
+		: createHash("sha256").update(value).digest("hex");
+}
 
 /* ----------------------------------------------------- canonical -> OpenAI transport */
 
@@ -411,7 +427,7 @@ export function buildOpenAIChatBody(
 		body.seed = req.seed;
 	}
 	if (req.user !== undefined) {
-		body.user = req.user;
+		body.user = openAIUserIdentifier(req.user);
 	}
 	const chatOptions = req.chatTransport;
 	if (chatOptions?.audio !== undefined) {

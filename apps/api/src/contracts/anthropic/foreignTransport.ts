@@ -54,7 +54,11 @@ export function lowerMessagesRequest(
 	delete next.messagesTransport;
 
 	const userId = req.messagesTransport?.metadata?.user_id;
-	if (next.user === undefined && typeof userId === "string") {
+	if (
+		next.user === undefined &&
+		typeof userId === "string" &&
+		userId.length > 0
+	) {
 		next.user = userId;
 	}
 	if (req.messagesTransport?.cacheControl !== undefined) {
