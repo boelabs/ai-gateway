@@ -1280,7 +1280,6 @@
 			"pricing": {
 				"inputCentsPerMTokens": 50,
 				"outputCentsPerMTokens": 300,
-				"cacheReadCentsPerMTokens": 5,
 				"imageOutputCentsPerMTokens": 6000
 			},
 			"deprecated": true,
@@ -1792,7 +1791,6 @@
 			"pricing": {
 				"inputCentsPerMTokens": 30,
 				"outputCentsPerMTokens": 250,
-				"cacheReadCentsPerMTokens": 3,
 				"imageOutputCentsPerMTokens": 3000
 			},
 			"deprecated": true,
@@ -1829,45 +1827,23 @@
 			},
 			"pricing": {
 				"serverToolCallCents": { "web_search": 1.4 },
-				"inputCentsPerMTokens": 200,
-				"outputCentsPerMTokens": 1000,
-				"cacheReadCentsPerMTokens": 10,
-				"scheduled": [
-					{
-						"effectiveFrom": "2026-12-01",
-						"pricing": {
-							"inputCentsPerMTokens": 400,
-							"outputCentsPerMTokens": 2000,
-							"cacheReadCentsPerMTokens": 20,
-							"serviceTiers": {
-								"flex": {
-									"inputCentsPerMTokens": 200,
-									"outputCentsPerMTokens": 1000,
-									"cacheReadCentsPerMTokens": 10
-								},
-								"priority": {
-									"inputCentsPerMTokens": 720,
-									"outputCentsPerMTokens": 3600,
-									"cacheReadCentsPerMTokens": 36
-								}
-							}
-						}
-					}
-				],
+				"inputCentsPerMTokens": 400,
+				"outputCentsPerMTokens": 2000,
+				"cacheReadCentsPerMTokens": 20,
 				"serviceTiers": {
 					"flex": {
-						"inputCentsPerMTokens": 100,
-						"outputCentsPerMTokens": 500,
-						"cacheReadCentsPerMTokens": 5
+						"inputCentsPerMTokens": 200,
+						"outputCentsPerMTokens": 1000,
+						"cacheReadCentsPerMTokens": 10
 					},
 					"priority": {
-						"inputCentsPerMTokens": 360,
-						"outputCentsPerMTokens": 1800,
-						"cacheReadCentsPerMTokens": 18
+						"inputCentsPerMTokens": 720,
+						"outputCentsPerMTokens": 3600,
+						"cacheReadCentsPerMTokens": 36
 					}
 				}
 			},
-			"notes": "Introductory pricing through 2026-11-30. From 2026-12-01 Google publishes $4.00 input / $20.00 output / $0.20 cached input per 1M tokens: update before then. Implicit caching only (no explicit cache or storage price). Non-streaming generateContent caps output at 32,768 tokens (a higher max_output_tokens without a continuation token returns 400); streaming caps at 65,536. Long decode up to 1,048,576 needs continuation hops the adapter does not run. temperature/top_p/top_k are ignored by Gemini 4."
+			"notes": "Implicit caching only (no explicit cache or storage price). Non-streaming generateContent caps output at 32,768 tokens (a higher max_output_tokens without a continuation token returns 400); streaming caps at 65,536. Long decode up to 1,048,576 needs continuation hops the adapter does not run. temperature/top_p/top_k are ignored by Gemini 4."
 		},
 		"gemini-4-carbon": {
 			"operations": {
@@ -1899,45 +1875,23 @@
 			},
 			"pricing": {
 				"serverToolCallCents": { "web_search": 1.4 },
-				"inputCentsPerMTokens": 200,
-				"outputCentsPerMTokens": 1000,
-				"cacheReadCentsPerMTokens": 10,
-				"scheduled": [
-					{
-						"effectiveFrom": "2026-12-01",
-						"pricing": {
-							"inputCentsPerMTokens": 400,
-							"outputCentsPerMTokens": 2000,
-							"cacheReadCentsPerMTokens": 20,
-							"serviceTiers": {
-								"flex": {
-									"inputCentsPerMTokens": 200,
-									"outputCentsPerMTokens": 1000,
-									"cacheReadCentsPerMTokens": 10
-								},
-								"priority": {
-									"inputCentsPerMTokens": 720,
-									"outputCentsPerMTokens": 3600,
-									"cacheReadCentsPerMTokens": 36
-								}
-							}
-						}
-					}
-				],
+				"inputCentsPerMTokens": 400,
+				"outputCentsPerMTokens": 2000,
+				"cacheReadCentsPerMTokens": 20,
 				"serviceTiers": {
 					"flex": {
-						"inputCentsPerMTokens": 100,
-						"outputCentsPerMTokens": 500,
-						"cacheReadCentsPerMTokens": 5
+						"inputCentsPerMTokens": 200,
+						"outputCentsPerMTokens": 1000,
+						"cacheReadCentsPerMTokens": 10
 					},
 					"priority": {
-						"inputCentsPerMTokens": 360,
-						"outputCentsPerMTokens": 1800,
-						"cacheReadCentsPerMTokens": 18
+						"inputCentsPerMTokens": 720,
+						"outputCentsPerMTokens": 3600,
+						"cacheReadCentsPerMTokens": 36
 					}
 				}
 			},
-			"notes": "Introductory pricing through 2026-11-30. From 2026-12-01 Google publishes $4.00 input / $20.00 output / $0.20 cached input per 1M tokens: update before then. Implicit caching only (no explicit cache or storage price). temperature/top_p/top_k are ignored by Gemini 4."
+			"notes": "Implicit caching only (no explicit cache or storage price). temperature/top_p/top_k are ignored by Gemini 4."
 		},
 		"gemini-4-hydrogen": {
 			"operations": {
@@ -2384,7 +2338,19 @@
 				"serverToolCallCents": { "web_search": 1.4 },
 				"inputCentsPerMTokens": 50,
 				"outputCentsPerMTokens": 300,
-				"cacheReadCentsPerMTokens": 5
+				"cacheReadCentsPerMTokens": 5,
+				"serviceTiers": {
+					"flex": {
+						"inputCentsPerMTokens": 25,
+						"outputCentsPerMTokens": 150,
+						"cacheReadCentsPerMTokens": 5
+					},
+					"priority": {
+						"inputCentsPerMTokens": 90,
+						"outputCentsPerMTokens": 540,
+						"cacheReadCentsPerMTokens": 9
+					}
+				}
 			},
 			"deprecated": true,
 			"notes": "Google deprecated gemini-3-flash-preview; no shutdown date is published yet (replacement: gemini-3.6-flash)."

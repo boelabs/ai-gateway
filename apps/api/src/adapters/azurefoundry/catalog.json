@@ -634,8 +634,8 @@
 				"outputCentsPerMTokens": 1500
 			},
 			"deprecated": true,
-			"retiresOn": "2027-01-31",
-			"notes": "Microsoft lists grok-4 for retirement on 2027-01-31 in its model retirement schedule, with no replacement listed."
+			"retiresOn": "2027-02-03",
+			"notes": "Microsoft lists grok-4 for retirement on 2027-02-03 in its model retirement schedule, with no replacement listed."
 		},
 		"grok-code-fast-1": {
 			"operations": {
@@ -655,8 +655,8 @@
 				"outputCentsPerMTokens": 150
 			},
 			"deprecated": true,
-			"retiresOn": "2027-01-31",
-			"notes": "Microsoft lists grok-code-fast-1 for retirement on 2027-01-31 in its model retirement schedule, with no replacement listed."
+			"retiresOn": "2027-02-03",
+			"notes": "Microsoft lists grok-code-fast-1 for retirement on 2027-02-03 in its model retirement schedule, with no replacement listed."
 		},
 		"Microsoft-Decision-1.1": {
 			"operations": {

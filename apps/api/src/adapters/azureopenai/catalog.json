@@ -687,7 +687,8 @@
 				"inputCentsPerMTokens": 125,
 				"outputCentsPerMTokens": 500,
 				"audioInputCentsPerMTokens": 300
-			}
+			},
+			"notes": "Azure retires this model per version: 2025-03-20 on 2027-01-20 and 2025-12-15 on 2027-06-15, so the model is not marked deprecated; deploy 2025-12-15."
 		},
 		"whisper": {
 			"operations": {
@@ -758,21 +759,21 @@
 				}
 			},
 			"pricing": {
-				"inputCentsPerMTokens": 400,
-				"outputCentsPerMTokens": 2000,
-				"cacheReadCentsPerMTokens": 40,
-				"cacheWriteCentsPerMTokens": 500,
+				"inputCentsPerMTokens": 500,
+				"outputCentsPerMTokens": 3000,
+				"cacheReadCentsPerMTokens": 50,
+				"cacheWriteCentsPerMTokens": 625,
 				"tiers": [
 					{
 						"aboveInputTokens": 272000,
-						"inputCentsPerMTokens": 800,
-						"outputCentsPerMTokens": 3000,
-						"cacheReadCentsPerMTokens": 80,
-						"cacheWriteCentsPerMTokens": 1000
+						"inputCentsPerMTokens": 1000,
+						"outputCentsPerMTokens": 4500,
+						"cacheReadCentsPerMTokens": 100,
+						"cacheWriteCentsPerMTokens": 1250
 					}
 				]
 			},
-			"notes": "Azure promotional Global Standard pricing ($4 input / $20 output per 1M), announced to run from 2026-09-01 through at least 2026-11-30. The standard rate is $5 / $30 with $0.50 cached input and $6.25 cache writes; restore it when the promotion ends."
+			"notes": "Azure publishes no Global meter for gpt-5.6-sol, so it takes OpenAI's Standard price ($5 input / $30 output per 1M, $0.50 cached input, $6.25 cache writes) until Azure publishes one. The earlier Azure promotion ($4 / $20) was announced only through at least 2026-11-30."
 		},
 		"gpt-5.6-terra": {
 			"operations": {
