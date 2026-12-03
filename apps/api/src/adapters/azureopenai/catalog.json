@@ -687,7 +687,8 @@
 				"inputCentsPerMTokens": 125,
 				"outputCentsPerMTokens": 500,
 				"audioInputCentsPerMTokens": 300
-			}
+			},
+			"notes": "Azure retires this model per version: 2025-03-20 on 2027-01-20 and 2025-12-15 on 2027-06-15, so the model is not marked deprecated; deploy 2025-12-15."
 		},
 		"whisper": {
 			"operations": {
