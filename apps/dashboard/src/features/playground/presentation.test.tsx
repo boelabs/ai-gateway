@@ -7,11 +7,11 @@ import { resolveSelection } from "./Playground";
 import { VideoRunView } from "./VideoRunView";
 import { ModelSelect } from "./ModelSelect";
 import { Metrics } from "./ResponseDetails";
+import { answerOf, stepsOf } from "./steps";
 import type { VideoRun } from "./videos";
 import { ProcessTrace } from "./Process";
 import assert from "node:assert/strict";
 import { Markdown } from "./Markdown";
-import { stepsOf } from "./steps";
 import { test } from "node:test";
 
 const messages: PlaygroundMessage[] = [
@@ -416,6 +416,37 @@ test("empty reasoning steps still count and show without detail", () => {
 	assert.equal((trace.match(/>Thought</gu) ?? []).length, 2);
 	// No detail to open: a step without text is a plain line, not a collapsible.
 	assert.doesNotMatch(trace, /data-slot="trace-collapsible"/u);
+});
+
+test("silent gateway state carriers stay hidden from steps while visible sealed reasoning still shows", () => {
+	const parts: PlaygroundMessage["parts"] = [
+		{
+			type: "reasoning",
+			text: "Checking the calendar",
+			state: "done",
+			providerMetadata: {
+				openai: {
+					itemId: "rs_1",
+					reasoningEncryptedContent: "bfrs_1.chat",
+				},
+			},
+		},
+		{ type: "text", text: "You are free at 3pm." },
+		{
+			type: "reasoning",
+			text: "",
+			state: "done",
+			providerMetadata: {
+				openai: {
+					itemId: "rs_carrier",
+					reasoningEncryptedContent: "bfrs_1.state",
+				},
+			},
+		},
+	];
+	const answer = answerOf(parts);
+	assert.equal(answer.steps.length, 1);
+	assert.equal(answer.endsInText, true);
 });
 
 test("once the answer starts, the row says it is writing and sits above the text", () => {

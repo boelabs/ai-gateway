@@ -5,6 +5,7 @@ import { streamText } from "ai";
 import {
 	type PlaygroundSettings,
 	createSessionFetch,
+	providerOptionsFor,
 	type FetchLike,
 	emptySettings,
 	modelFor,
@@ -179,6 +180,7 @@ test("session fetch restores explicit settings after SDK filtering", async () =>
 			assert.equal(body.max_output_tokens, 37);
 			assert.deepEqual(body.reasoning, { effort: "high", summary: "auto" });
 			assert.deepEqual(body.stop, ["<end>"]);
+			assert.deepEqual(body.include, ["reasoning.encrypted_content"]);
 		}
 		if (endpoint === "messages") {
 			assert.equal(body.max_tokens, 37);
@@ -236,6 +238,7 @@ test("modelFor uses each real AI SDK provider while preserving the gateway reque
 		if (endpoint === "responses") {
 			assert.equal(body.max_output_tokens, 37);
 			assert.deepEqual(body.reasoning, { effort: "high", summary: "auto" });
+			assert.deepEqual(body.include, ["reasoning.encrypted_content"]);
 		}
 		if (endpoint === "messages") {
 			assert.equal(body.max_tokens, 37);
@@ -246,6 +249,10 @@ test("modelFor uses each real AI SDK provider while preserving the gateway reque
 			});
 		}
 	}
+	assert.deepEqual(providerOptionsFor("responses"), {
+		openai: { store: false, include: ["reasoning.encrypted_content"] },
+	});
+	assert.equal(providerOptionsFor("chat.completions"), undefined);
 });
 
 test("empty settings do not invent a browser-only CSRF token", async () => {

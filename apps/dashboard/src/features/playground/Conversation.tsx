@@ -1,10 +1,10 @@
 import { ArrowCounterClockwiseIcon as IconRotate2 } from "@phosphor-icons/react/dist/ssr";
+import { answerOf, isGatewayStateCarrierPart, settleSteps } from "./steps";
 import { MessageAttachments } from "./MessageAttachments";
 import { MessageLoading, ProcessRow } from "./Process";
 import type { PlaygroundMessage } from "./transport";
 import { ResponseDetails } from "./ResponseDetails";
 import { ErrorNote } from "#/components/ui/page";
-import { answerOf, settleSteps } from "./steps";
 import { Button } from "#/components/ui/button";
 import { Status } from "#/components/ui/status";
 import { Markdown } from "./Markdown";
@@ -18,6 +18,9 @@ import {
 
 /** Whether a streamed part has anything to show yet; until one does, the loader stands in. */
 function hasVisibleOutput(part: PlaygroundMessage["parts"][number]): boolean {
+	if (isGatewayStateCarrierPart(part)) {
+		return false;
+	}
 	// A step takes the loader's line over: the process row shows it, on the same glyph.
 	if (
 		part.type === "reasoning" ||

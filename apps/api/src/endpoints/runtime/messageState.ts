@@ -69,7 +69,11 @@ function decode(
 		decoded as Partial<MessageStatePayload>;
 	if (
 		version !== VERSION ||
-		(provider !== "google" && provider !== "anthropic" && provider !== "openai")
+		(provider !== "google" &&
+			provider !== "anthropic" &&
+			provider !== "openai" &&
+			provider !== "vercel" &&
+			provider !== "chat")
 	) {
 		discard("unsupported");
 		return undefined;
@@ -79,7 +83,10 @@ function decode(
 		(messageId !== undefined && typeof messageId !== "string") ||
 		(callId !== undefined && typeof callId !== "string") ||
 		!Array.isArray(state) ||
-		!state.every(isRecord)
+		!state.every(isRecord) ||
+		(provider === "chat" &&
+			(typeof state[0]?.reasoning_content !== "string" ||
+				state[0].reasoning_content.length === 0))
 	) {
 		discard("malformed");
 		return undefined;

@@ -9,6 +9,7 @@ import { test } from "node:test";
 import {
 	createPlaygroundTransport,
 	textStreamingMetrics,
+	formatWarning,
 	usageMetrics,
 } from "./transport";
 
@@ -793,4 +794,166 @@ test("a service mode is sent as a model:mode suffix and the served tier is repor
 	// A ramp-limited Fast request comes back as `default`: the details must say so.
 	assert.equal(metadata?.requestedServiceTier, "fast");
 	assert.equal(metadata?.servedServiceTier, "default");
+});
+
+test("multi-turn Responses requests include encrypted reasoning, replay sealed state, and avoid unencrypted warnings", async () => {
+	const bodies: Record<string, unknown>[] = [];
+	const transport = createPlaygroundTransport(
+		"responses",
+		"custom-reasoning-alias",
+		settings,
+		{
+			baseURL: "https://gateway.test/v1",
+			fetch: async (_input, init) => {
+				bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+				const turn = bodies.length;
+				return sse([
+					{
+						type: "response.created",
+						response: {
+							id: `resp_${turn}`,
+							created_at: turn,
+							model: "custom-reasoning-alias",
+						},
+					},
+					// Summary-only reasoning item (e.g. Gemini/Anthropic visible thought or unencrypted upstream).
+					{
+						type: "response.output_item.added",
+						output_index: 0,
+						item: { type: "reasoning", id: `rs_summary_${turn}` },
+					},
+					{
+						type: "response.reasoning_summary_text.delta",
+						item_id: `rs_summary_${turn}`,
+						output_index: 0,
+						summary_index: 0,
+						delta: `thought ${turn}`,
+					},
+					{
+						type: "response.reasoning_summary_part.done",
+						item_id: `rs_summary_${turn}`,
+						output_index: 0,
+						summary_index: 0,
+					},
+					{
+						type: "response.output_item.done",
+						output_index: 0,
+						item: {
+							type: "reasoning",
+							id: `rs_summary_${turn}`,
+							summary: [{ type: "summary_text", text: `thought ${turn}` }],
+						},
+					},
+					{
+						type: "response.output_item.added",
+						output_index: 1,
+						item: { type: "message", id: `msg_${turn}` },
+					},
+					{
+						type: "response.output_text.delta",
+						item_id: `msg_${turn}`,
+						output_index: 1,
+						delta: `answer ${turn}`,
+					},
+					{
+						type: "response.output_item.done",
+						output_index: 1,
+						item: { type: "message", id: `msg_${turn}` },
+					},
+					// Gateway-sealed state carrier with encrypted_content.
+					{
+						type: "response.output_item.added",
+						output_index: 2,
+						item: {
+							type: "reasoning",
+							id: `rs_state_${turn}`,
+							summary: [],
+							encrypted_content: `bfrs_1.sealed_${turn}`,
+						},
+					},
+					{
+						type: "response.output_item.done",
+						output_index: 2,
+						item: {
+							type: "reasoning",
+							id: `rs_state_${turn}`,
+							summary: [],
+							encrypted_content: `bfrs_1.sealed_${turn}`,
+						},
+					},
+					{
+						type: "response.completed",
+						response: {
+							usage: {
+								input_tokens: 4,
+								output_tokens: 3,
+								output_tokens_details: { reasoning_tokens: 1 },
+								total_tokens: 7,
+							},
+						},
+					},
+				]);
+			},
+		},
+	);
+
+	const turn1 = await streamParts(
+		await transport.sendMessages({
+			trigger: "submit-message",
+			chatId: "chat-resp",
+			messageId: undefined,
+			messages: [userMessage("first")],
+			abortSignal: undefined,
+		}),
+	);
+	const assistant1 = turn1.at(-1);
+	assert.ok(assistant1);
+	assert.deepEqual(bodies[0]?.include, ["reasoning.encrypted_content"]);
+	assert.equal(assistant1.metadata?.warnings, undefined);
+
+	const turn2 = await streamParts(
+		await transport.sendMessages({
+			trigger: "submit-message",
+			chatId: "chat-resp",
+			messageId: undefined,
+			messages: [
+				userMessage("first"),
+				assistant1,
+				{ ...userMessage("second"), id: "user-2" },
+			],
+			abortSignal: undefined,
+		}),
+	);
+	const assistant2 = turn2.at(-1);
+	assert.ok(assistant2);
+	assert.deepEqual(bodies[1]?.include, ["reasoning.encrypted_content"]);
+	assert.equal(assistant2.metadata?.warnings, undefined);
+
+	// The sealed carrier is replayed, while the unencrypted summary-only item is omitted cleanly.
+	const input2 = (bodies[1]?.input ?? []) as Record<string, unknown>[];
+	const reasoningItems = input2.filter((item) => item.type === "reasoning");
+	assert.deepEqual(reasoningItems, [
+		{
+			type: "reasoning",
+			id: "rs_state_1",
+			encrypted_content: "bfrs_1.sealed_1",
+			summary: [],
+		},
+	]);
+});
+
+test("formatWarning produces readable strings instead of raw SDK JSON envelopes", () => {
+	assert.equal(
+		formatWarning({ type: "other", message: "Something happened." }),
+		"Something happened.",
+	);
+	assert.equal(
+		formatWarning({
+			type: "unsupported",
+			feature: "temperature",
+			details: "Ignored by this model.",
+		}),
+		"temperature: Ignored by this model.",
+	);
+	assert.equal(formatWarning("Plain warning"), "Plain warning");
 });

@@ -138,6 +138,90 @@ export function textStreamingMetrics(
 	};
 }
 
+function hasEncryptedReasoning(
+	part: PlaygroundMessage["parts"][number],
+): boolean {
+	if (part.type !== "reasoning") {
+		return true;
+	}
+	const openai = part.providerMetadata?.openai;
+	const encrypted =
+		openai && typeof openai === "object" && !Array.isArray(openai)
+			? (openai as { reasoningEncryptedContent?: unknown })
+					.reasoningEncryptedContent
+			: undefined;
+	return typeof encrypted === "string" && encrypted.length > 0;
+}
+
+export function formatWarning(warning: unknown): string {
+	if (typeof warning === "string") {
+		return warning;
+	}
+	if (warning && typeof warning === "object") {
+		const record = warning as {
+			message?: unknown;
+			feature?: unknown;
+			details?: unknown;
+		};
+		if (typeof record.message === "string" && record.message.trim()) {
+			return record.message;
+		}
+		if (typeof record.feature === "string" && record.feature.trim()) {
+			return typeof record.details === "string" && record.details.trim()
+				? `${record.feature}: ${record.details}`
+				: record.feature;
+		}
+	}
+	return JSON.stringify(warning);
+}
+
+/**
+ * Prepares prior assistant messages for the selected wire without mutating the transcript shown
+ * to the operator:
+ * - On `/v1/chat/completions`, restores gateway reasoning metadata onto the first text/reasoning part.
+ * - On `/v1/responses` (`store: false`), drops summary-only reasoning parts that carry no
+ *   `encrypted_content` (keeping OpenAI encrypted items and gateway-sealed `bfrs_*` carriers) so
+ *   `@ai-sdk/openai` does not emit spurious "Skipping reasoning parts" warnings every turn.
+ */
+function prepareMessagesForEndpoint(
+	endpoint: PublicEndpoint,
+	messages: PlaygroundMessage[],
+): PlaygroundMessage[] {
+	return messages.map((message) => {
+		if (message.role !== "assistant") {
+			return message;
+		}
+		if (endpoint === "responses") {
+			const parts = message.parts.filter(hasEncryptedReasoning);
+			return parts.length === message.parts.length
+				? message
+				: { ...message, parts };
+		}
+		const metadata = message.metadata?.providerMetadata;
+		if (endpoint !== "chat.completions" || !metadata?.aiGateway?.reasoning) {
+			return message;
+		}
+		const index = message.parts.findIndex(
+			(part) => part.type === "text" || part.type === "reasoning",
+		);
+		return {
+			...message,
+			parts: message.parts.map((part, partIndex) =>
+				partIndex === index &&
+				(part.type === "text" || part.type === "reasoning")
+					? {
+							...part,
+							providerMetadata: {
+								...part.providerMetadata,
+								aiGateway: metadata.aiGateway,
+							},
+						}
+					: part,
+			),
+		};
+	});
+}
+
 export function createPlaygroundTransport(
 	endpoint: PublicEndpoint,
 	modelId: string,
@@ -150,34 +234,7 @@ export function createPlaygroundTransport(
 		async sendMessages({ messages, abortSignal }) {
 			const now = options.now ?? (() => performance.now());
 			const modelMessages = await convertToModelMessages(
-				messages.map((message) => {
-					const metadata = message.metadata?.providerMetadata;
-					if (
-						endpoint !== "chat.completions" ||
-						message.role !== "assistant" ||
-						!metadata?.aiGateway?.reasoning
-					) {
-						return message;
-					}
-					const index = message.parts.findIndex(
-						(part) => part.type === "text" || part.type === "reasoning",
-					);
-					return {
-						...message,
-						parts: message.parts.map((part, partIndex) =>
-							partIndex === index &&
-							(part.type === "text" || part.type === "reasoning")
-								? {
-										...part,
-										providerMetadata: {
-											...part.providerMetadata,
-											aiGateway: metadata.aiGateway,
-										},
-									}
-								: part,
-						),
-					};
-				}),
+				prepareMessagesForEndpoint(endpoint, messages),
 			);
 			const start = now();
 			let metrics: ResponseMetrics = { state: "streaming" };
@@ -250,7 +307,7 @@ export function createPlaygroundTransport(
 					if (part.type === "start-step" && part.warnings.length) {
 						metrics = {
 							...metrics,
-							warnings: part.warnings.map((warning) => JSON.stringify(warning)),
+							warnings: part.warnings.map(formatWarning),
 						};
 						return metrics;
 					}
