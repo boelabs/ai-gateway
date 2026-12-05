@@ -109,6 +109,11 @@ export interface OpenAIStyleConfig {
 	defaultTransport: "chat_completions" | "responses";
 	/** Text transports actually exposed by this provider. Defaults to only the default transport. */
 	supportedChatTransports?: readonly ("chat_completions" | "responses")[];
+	/**
+	 * Text transports a request may switch to automatically via preference. Defaults to all
+	 * `supportedChatTransports`.
+	 */
+	autoSelectableChatTransports?: readonly ("chat_completions" | "responses")[];
 	/** Native multimodal-input forms exposed by each configured text transport. */
 	contentInputs?: Adapter["contentInputs"];
 	/** Server tools the upstream runs itself, per text transport (see Adapter.serverTools). */
@@ -1316,7 +1321,13 @@ export function makeOpenAIStyleAdapter(config: OpenAIStyleConfig): Adapter {
 			: {}),
 		...(config.embeddings ? { embeddings } : {}),
 		transports: {
-			chat: { supported: chatTransports, default: config.defaultTransport },
+			chat: {
+				supported: chatTransports,
+				default: config.defaultTransport,
+				...(config.autoSelectableChatTransports
+					? { autoSelectable: config.autoSelectableChatTransports }
+					: {}),
+			},
 			...(imageTransportConfig
 				? {
 						"images.generations": imageTransportConfig,

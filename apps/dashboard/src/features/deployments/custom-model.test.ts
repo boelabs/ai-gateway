@@ -2,10 +2,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+	syncTransportsAfterTechnicalEdit,
+	updateTransportOverride,
+	clearProfileTransport,
+	transportDescription,
+	transportOptionsFor,
+	effectiveTransport,
 	initialCustomEntry,
 	selectedTransports,
 	operationTemplate,
 	parseCustomEntry,
+	transportLabel,
 	updateProfile,
 	parseObject,
 } from "./custom-model";
@@ -101,5 +108,116 @@ test("only enabled custom operations send transport overrides", () => {
 			"image.generate": "images",
 		}),
 		{ "text.generate": "chat_completions" },
+	);
+});
+
+test("transport options place the default first without duplicating it", () => {
+	const textOp = {
+		id: "text.generate" as const,
+		transports: ["chat_completions", "responses"],
+		defaultTransport: "chat_completions",
+	};
+	const options = transportOptionsFor(textOp, "chat_completions");
+	assert.deepEqual(
+		options.map((option) => ({
+			value: option.value,
+			label: option.label,
+			isDefault: option.isDefault,
+			unavailable: option.unavailable,
+		})),
+		[
+			{
+				value: "chat_completions",
+				label: "Chat Completions",
+				isDefault: true,
+				unavailable: false,
+			},
+			{
+				value: "responses",
+				label: "Responses",
+				isDefault: false,
+				unavailable: false,
+			},
+		],
+	);
+
+	// Even when the default is listed second upstream, it stays first in the UI.
+	const reordered = transportOptionsFor(
+		{
+			id: "video.generate",
+			transports: ["videos_async", "videos"],
+			defaultTransport: "videos",
+		},
+		"videos",
+	);
+	assert.deepEqual(
+		reordered.map((option) => option.value),
+		["videos", "videos_async"],
+	);
+
+	// An unavailable stored transport remains visible so the operator can replace it.
+	const withUnavailable = transportOptionsFor(textOp, "legacy_wire");
+	assert.equal(withUnavailable.at(-1)?.value, "legacy_wire");
+	assert.equal(withUnavailable.at(-1)?.unavailable, true);
+
+	assert.equal(transportLabel("videos_async"), "Async Videos");
+	assert.equal(
+		transportDescription("images", "image.edit"),
+		"POST /images/edits.",
+	);
+});
+
+test("effective transport resolves override > profile declaration > adapter default", () => {
+	const textOp = {
+		id: "text.generate" as const,
+		transports: ["chat_completions", "responses"],
+		defaultTransport: "chat_completions",
+	};
+	assert.equal(effectiveTransport(textOp, {}, {}), "chat_completions");
+	assert.equal(
+		effectiveTransport(textOp, { transport: "responses" }, {}),
+		"responses",
+	);
+	assert.equal(
+		effectiveTransport(
+			textOp,
+			{ transport: "responses" },
+			{ "text.generate": "chat_completions" },
+		),
+		"chat_completions",
+	);
+});
+
+test("choosing the default transport clears the override, and technical JSON edits reconcile", () => {
+	const textOp = {
+		id: "text.generate" as const,
+		defaultTransport: "chat_completions",
+	};
+	const withResponses = updateTransportOverride({}, textOp, "responses");
+	assert.deepEqual(withResponses, { "text.generate": "responses" });
+	assert.deepEqual(
+		updateTransportOverride(withResponses, textOp, "chat_completions"),
+		{},
+	);
+
+	const entry = {
+		operations: {
+			"text.generate": {
+				...operationTemplate("text.generate"),
+				transport: "responses",
+			},
+		},
+	};
+	assert.equal(
+		clearProfileTransport(entry, "text.generate").operations["text.generate"]
+			?.transport,
+		undefined,
+	);
+	assert.deepEqual(
+		syncTransportsAfterTechnicalEdit(
+			{ "text.generate": "chat_completions", "image.generate": "images" },
+			entry,
+		),
+		{},
 	);
 });
