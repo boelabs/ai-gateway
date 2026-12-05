@@ -65,4 +65,10 @@ export function isUpstreamTransport(
 export interface AdapterTransports {
 	supported: readonly UpstreamTransport[];
 	default: UpstreamTransport;
+	/**
+	 * Transports a request may switch to automatically when the default cannot carry it. Defaults to
+	 * `supported`. Adapters for arbitrary upstreams (`openaicompatible`) restrict this so a server
+	 * that only implements Chat Completions is never sent `/responses` without an explicit choice.
+	 */
+	autoSelectable?: readonly UpstreamTransport[];
 }

@@ -129,6 +129,15 @@ test("admin operations exposes embeddings by operation, endpoint, and transport 
 		assert.ok(operation?.transports.includes(expectedDefault));
 	}
 
+	const compatibleText = body.data.adapters
+		.find((adapter) => adapter.id === "openaicompatible")
+		?.operations.find((operation) => operation.id === "text.generate");
+	assert.equal(compatibleText?.defaultTransport, "chat_completions");
+	assert.deepEqual(compatibleText?.transports, [
+		"chat_completions",
+		"responses",
+	]);
+
 	const google = body.data.adapters.find(
 		(adapter) => adapter.id === "googleaistudio",
 	);
@@ -347,6 +356,45 @@ test("admin platform: validates adapter credential requirements before DB writes
 		});
 		assert.equal(invalid.status, 400, `${adapterKey} ${baseUrl}`);
 	}
+});
+
+test("admin platform: resolves openaicompatible deployments with responses transport override", async () => {
+	const response = await platformAdminApp.request("/deployments/resolve", {
+		method: "POST",
+		headers: { "content-type": "application/json" },
+		body: JSON.stringify({
+			publicModel: "custom-responses",
+			adapterKey: "openaicompatible",
+			upstreamModel: "vendor/model",
+			transportOverrides: { "text.generate": "responses" },
+			catalogEntry: {
+				operations: {
+					"text.generate": {
+						capabilities: {
+							tools: true,
+							vision: false,
+							reasoning: false,
+							structuredOutputs: true,
+						},
+					},
+				},
+			},
+		}),
+	});
+	assert.equal(response.status, 200);
+	const json = (await response.json()) as {
+		data?: {
+			source?: string;
+			transportOverrides?: Record<string, string>;
+			operations?: Array<{ id?: string; transport?: string }>;
+		};
+	};
+	assert.equal(json.data?.source, "custom");
+	assert.equal(json.data?.transportOverrides?.["text.generate"], "responses");
+	assert.equal(
+		json.data?.operations?.find((op) => op.id === "text.generate")?.transport,
+		"responses",
+	);
 });
 
 test("admin platform: rejects deployment metadata over the size limit", async () => {

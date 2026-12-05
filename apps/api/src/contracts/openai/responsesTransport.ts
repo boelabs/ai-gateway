@@ -117,6 +117,10 @@ function resolveOpenAIReasoning(
 			param: "reasoning",
 		});
 	}
+	// A fixed reasoner has no knob to send; capability validation enforces its normalized state.
+	if (spec.kind === "fixed") {
+		return undefined;
+	}
 	// `openai_body` models keep their native top-level controls on Chat Completions, but their
 	// Responses contract exposes reasoning through OpenAI's nested `reasoning.effort` instead.
 	if (spec.kind !== "openai_effort" && spec.kind !== "openai_body") {

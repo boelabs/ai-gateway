@@ -71,8 +71,9 @@ export function resolveTransport(
 		transports?.default,
 	);
 	const supported = transports?.supported;
+	const autoSelectable = transports?.autoSelectable ?? supported;
 	const preference =
-		preferred !== undefined && supported?.includes(preferred)
+		preferred !== undefined && autoSelectable?.includes(preferred)
 			? preferred
 			: undefined;
 	const transport =

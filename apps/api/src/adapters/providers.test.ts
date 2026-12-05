@@ -98,12 +98,12 @@ test("chat-compatible providers advertise only transports they implement", () =>
 		supported: ["chat_completions", "responses"],
 		default: "chat_completions",
 	});
-	for (const adapter of [
-		moonshotAdapter,
-		zaiAdapter,
-		minimaxAdapter,
-		openaicompatibleAdapter,
-	]) {
+	assert.deepEqual(openaicompatibleAdapter.transports?.chat, {
+		supported: ["chat_completions", "responses"],
+		default: "chat_completions",
+		autoSelectable: ["chat_completions"],
+	});
+	for (const adapter of [moonshotAdapter, zaiAdapter, minimaxAdapter]) {
 		assert.deepEqual(adapter.transports?.chat, {
 			supported: ["chat_completions"],
 			default: "chat_completions",
@@ -123,6 +123,9 @@ test("OpenAI-style transports declare portable image source capabilities", () =>
 			sources: ["url", "data_url"],
 		});
 	}
+	assert.deepEqual(openaicompatibleAdapter.contentInputs?.responses?.image, {
+		sources: ["url", "data_url"],
+	});
 });
 
 test("catalog: current models for each provider exist with their limits", () => {

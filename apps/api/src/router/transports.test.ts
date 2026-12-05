@@ -152,3 +152,20 @@ test("a request's preferred transport applies below overrides and declarations",
 		"images",
 	);
 });
+
+test("opt-in transports stay off automatic request preference until explicitly chosen", () => {
+	const c = candidate();
+	c.adapter.transports = {
+		chat: {
+			supported: ["chat_completions", "responses"],
+			default: "chat_completions",
+			autoSelectable: ["chat_completions"],
+		},
+	};
+	assert.equal(resolveTransport(c, "chat", "responses"), "chat_completions");
+	c.meta.operations = { "text.generate": { transport: "responses" } };
+	assert.equal(resolveTransport(c, "chat"), "responses");
+	delete c.meta.operations;
+	c.row.transportOverrides = { "text.generate": "responses" };
+	assert.equal(resolveTransport(c, "chat"), "responses");
+});

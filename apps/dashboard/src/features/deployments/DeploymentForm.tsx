@@ -1,6 +1,5 @@
 "use client";
 
-import { ArrowCounterClockwiseIcon as IconReset } from "@phosphor-icons/react/dist/ssr";
 import { CredentialFields } from "#/features/credentials/CredentialFields.tsx";
 import { useIdempotencyKey } from "#/shared/lib/useIdempotencyKey.ts";
 import { ModelInput } from "#/shared/components/ModelPicker.tsx";
@@ -36,17 +35,25 @@ import {
 } from "./common.ts";
 
 import {
+	syncTransportsAfterTechnicalEdit,
+	initialCustomEntry,
+	selectedTransports,
+	parseCustomEntry,
+	transportLabel,
+	parseObject,
+} from "./custom-model";
+
+import {
+	ArrowCounterClockwiseIcon as IconReset,
+	SlidersHorizontalIcon as IconSliders,
+	CodeIcon as IconCode,
+} from "@phosphor-icons/react/dist/ssr";
+
+import {
 	readCredentialFields,
 	type SavedCredential,
 	credentialHint,
 } from "#/features/credentials/common.ts";
-
-import {
-	initialCustomEntry,
-	selectedTransports,
-	parseCustomEntry,
-	parseObject,
-} from "./custom-model";
 
 const LIST = "/models";
 
@@ -100,6 +107,7 @@ export function DeploymentForm({
 			),
 	);
 	const [technical, setTechnical] = useState<string | null>(null);
+	const [technicalError, setTechnicalError] = useState<string | null>(null);
 	const [transports, setTransports] = useState(
 		existing?.transportOverrides ?? {},
 	);
@@ -151,6 +159,28 @@ export function DeploymentForm({
 		setUpstreamModel(next);
 	}
 
+	function toggleTechnical() {
+		setTechnicalError(null);
+		if (technical === null) {
+			setTechnical(JSON.stringify(customEntry, null, 2));
+			return;
+		}
+		try {
+			const parsed = parseCustomEntry(technical);
+			setCustomEntry(parsed);
+			setTransports((current) =>
+				syncTransportsAfterTechnicalEdit(current, parsed),
+			);
+			setTechnical(null);
+		} catch (cause) {
+			setTechnicalError(
+				cause instanceof Error
+					? cause.message
+					: "Invalid custom configuration.",
+			);
+		}
+	}
+
 	/** One snapshot for validation and saving. */
 	function readForm(form: FormData): CreateDeploymentInput {
 		if (!adapter) {
@@ -163,6 +193,14 @@ export function DeploymentForm({
 		const entry = custom
 			? parseCustomEntry(technical ?? JSON.stringify(customEntry))
 			: undefined;
+		const effectiveTransports = entry
+			? selectedTransports(
+					entry,
+					technical === null
+						? transports
+						: syncTransportsAfterTechnicalEdit(transports, entry),
+				)
+			: catalogTransports;
 		const rates = parsePricing(pricing);
 		const body: CreateDeploymentInput = {
 			publicModel: publicModel.trim(),
@@ -175,9 +213,7 @@ export function DeploymentForm({
 			failureDomain: optionalText(form.get("failureDomain")) ?? null,
 			metadata:
 				parseObject(String(form.get("metadata") ?? ""), "Metadata") ?? {},
-			transportOverrides: entry
-				? selectedTransports(entry, transports)
-				: catalogTransports,
+			transportOverrides: effectiveTransports,
 			enabled,
 			tpmLimit: limitOrNull(tpmLimit),
 			rpmLimit: limitOrNull(rpmLimit),
@@ -262,6 +298,7 @@ export function DeploymentForm({
 								),
 							);
 							setTechnical(null);
+							setTechnicalError(null);
 							setTransports({});
 						}}
 						placeholder="Choose an adapter"
@@ -357,16 +394,40 @@ export function DeploymentForm({
 
 			{custom && upstreamModel.trim() ? (
 				<Panel
+					action={
+						<Button
+							onClick={toggleTechnical}
+							size="sm"
+							type="button"
+							variant="secondary"
+						>
+							{technical === null ? (
+								<>
+									<IconCode aria-hidden />
+									Edit JSON
+								</>
+							) : (
+								<>
+									<IconSliders aria-hidden />
+									Guided fields
+								</>
+							)}
+						</Button>
+					}
 					description="Not in the adapter's catalog: enable only what the upstream supports."
 					title="Custom model"
 				>
 					<CustomModelEditor
 						key={adapterKey}
 						onChange={setCustomEntry}
-						onTechnicalChange={setTechnical}
+						onTechnicalChange={(next) => {
+							setTechnicalError(null);
+							setTechnical(next);
+						}}
 						onTransportsChange={setTransports}
 						operations={adapter?.operations ?? []}
 						technical={technical}
+						technicalError={technicalError}
 						transports={transports}
 						value={customEntry}
 					/>
@@ -460,7 +521,7 @@ export function DeploymentForm({
 								{Object.entries(catalogTransports).map(
 									([operation, transport]) => (
 										<li key={operation}>
-											{operation}: {transport}
+											{operation}: {transportLabel(transport)}
 										</li>
 									),
 								)}

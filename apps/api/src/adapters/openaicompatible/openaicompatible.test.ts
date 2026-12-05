@@ -1,5 +1,5 @@
+import { jsonBody, must, streamOf } from "#test-support/adapters.ts";
 import type { CanonicalChatRequest } from "#core/canonical.ts";
-import { jsonBody, must } from "#test-support/adapters.ts";
 import type { AdapterContext } from "#adapters/types.ts";
 import { openaicompatibleAdapter } from "./index.ts";
 import { GatewayError } from "#core/errors.ts";
@@ -253,4 +253,99 @@ test("compatible: extraBody does not overwrite managed fields", () => {
 			),
 		/extra_body.temperature/u,
 	);
+});
+
+test("compatible: supports responses transport for requests, responses, and streams", async () => {
+	const responsesCtx: AdapterContext = {
+		...reasoningCtx({ apiKey: "k", baseUrl: "https://api.vendor.test/v1/" }),
+		transport: "responses",
+	};
+	const built = must(openaicompatibleAdapter, "chat").buildRequest(
+		{
+			...req,
+			reasoning: { effort: "medium" },
+			responseFormat: {
+				type: "json_schema",
+				name: "answer",
+				schema: { type: "object", properties: { ok: { type: "boolean" } } },
+				strict: true,
+			},
+		},
+		responsesCtx,
+	);
+	assert.equal(built.url, "https://api.vendor.test/v1/responses");
+	assert.equal(built.headers.authorization, "Bearer k");
+	const body = jsonBody(built);
+	assert.equal(body.model, "grok-2");
+	assert.equal(body.max_output_tokens, 128);
+	assert.equal(body.max_tokens, undefined);
+	assert.deepEqual(body.reasoning, { effort: "medium", summary: "auto" });
+	assert.deepEqual(body.text, {
+		format: {
+			type: "json_schema",
+			name: "answer",
+			schema: { type: "object", properties: { ok: { type: "boolean" } } },
+			strict: true,
+		},
+	});
+
+	const parsed = must(openaicompatibleAdapter, "chat").parseResponse(
+		{
+			id: "resp_1",
+			created_at: 1_700_000_000,
+			model: "grok-2",
+			status: "completed",
+			output: [
+				{
+					type: "message",
+					role: "assistant",
+					content: [{ type: "output_text", text: "hello from responses" }],
+				},
+			],
+			usage: { input_tokens: 4, output_tokens: 6, total_tokens: 10 },
+		},
+		responsesCtx,
+	);
+	assert.equal(parsed.choices[0]?.message.content, "hello from responses");
+	assert.equal(parsed.usage?.totalTokens, 10);
+
+	const stream = streamOf(
+		[
+			'event: response.output_text.delta\ndata: {"type":"response.output_text.delta","delta":"hi"}\n\n',
+			'event: response.completed\ndata: {"type":"response.completed","response":{"id":"resp_1","model":"grok-2","status":"completed","output":[],"usage":{"input_tokens":1,"output_tokens":1,"total_tokens":2}}}\n\n',
+		].join(""),
+	);
+	const chunks: string[] = [];
+	for await (const chunk of must(openaicompatibleAdapter, "chat").parseStream(
+		stream,
+		responsesCtx,
+	)) {
+		if (chunk.choices[0]?.delta.content) {
+			chunks.push(chunk.choices[0].delta.content);
+		}
+	}
+	assert.deepEqual(chunks, ["hi"]);
+});
+
+test("compatible: fixed reasoning omits reasoning payload on responses transport", () => {
+	const fixedCtx: AdapterContext = {
+		...ctx({ apiKey: "k", baseUrl: "https://api.vendor.test/v1" }),
+		transport: "responses",
+		meta: {
+			capabilities: {
+				tools: true,
+				vision: false,
+				reasoning: true,
+				structuredOutputs: false,
+			},
+			reasoning: { kind: "fixed", levels: ["high"] },
+		},
+	};
+	const built = must(openaicompatibleAdapter, "chat").buildRequest(
+		req,
+		fixedCtx,
+	);
+	const body = jsonBody(built);
+	assert.equal(built.url, "https://api.vendor.test/v1/responses");
+	assert.equal(body.reasoning, undefined);
 });
