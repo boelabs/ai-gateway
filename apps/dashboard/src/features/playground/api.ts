@@ -143,6 +143,16 @@ export function createSessionFetch(
 		if (endpoint !== "messages") {
 			body.store = false;
 		}
+		if (endpoint === "responses") {
+			const existing = Array.isArray(body.include)
+				? body.include.filter(
+						(item): item is string => typeof item === "string",
+					)
+				: [];
+			if (!existing.includes("reasoning.encrypted_content")) {
+				body.include = [...existing, "reasoning.encrypted_content"];
+			}
+		}
 		return (options.fetch ?? fetch)(input, {
 			...init,
 			body: JSON.stringify(body),
@@ -219,5 +229,12 @@ export function modelFor(
 }
 
 export function providerOptionsFor(endpoint: PublicEndpoint) {
-	return endpoint === "responses" ? { openai: { store: false } } : undefined;
+	return endpoint === "responses"
+		? {
+				openai: {
+					store: false,
+					include: ["reasoning.encrypted_content"],
+				},
+			}
+		: undefined;
 }

@@ -452,9 +452,12 @@ export function isGatewayState(value: unknown): value is string {
  * - `anthropic`: the turn's whole native content (thinking, text and tool_use blocks in order),
  *   because Anthropic binds each signature to the exact content before it.
  * - `openai`: the turn's encrypted reasoning items, on surfaces with no native item for them.
+ * - `vercel`: Vercel AI Gateway's `reasoning_details` array from Chat Completions turns.
+ * - `chat`: plain `reasoning_content` needed on replay by thinking models (DeepSeek, Moonshot,
+ *   Z.AI, MiniMax) when served over `/v1/responses`.
  */
 export interface MessageState {
-	provider: "google" | "anthropic" | "openai";
+	provider: "google" | "anthropic" | "openai" | "vercel" | "chat";
 	state: Record<string, unknown>[];
 }
 
@@ -512,6 +515,23 @@ export function messageStateFromProviderFields(
 			if (blocks?.some(isAnthropicThinkingBlock) === true) {
 				return { provider, state: blocks };
 			}
+		} else if (provider === "vercel") {
+			const details = recordValue(fields?.vercel)?.reasoning_details;
+			if (Array.isArray(details)) {
+				const records = details
+					.map(recordValue)
+					.filter(
+						(item): item is Record<string, unknown> => item !== undefined,
+					);
+				if (records.length > 0) {
+					return { provider, state: structuredClone(records) };
+				}
+			}
+		} else if (provider === "chat") {
+			const reasoning = recordValue(fields?.chat)?.reasoning_content;
+			if (typeof reasoning === "string" && reasoning.length > 0) {
+				return { provider, state: [{ reasoning_content: reasoning }] };
+			}
 		} else {
 			const items = openaiReasoningFromProviderFields(fields);
 			if (items !== undefined) {
@@ -550,6 +570,15 @@ function stateProviderFields(state: MessageState): Record<string, unknown> {
 			}) ?? [],
 		);
 	}
+	if (state.provider === "vercel") {
+		return { vercel: { reasoning_details: structuredClone(state.state) } };
+	}
+	if (state.provider === "chat") {
+		const reasoning = state.state[0]?.reasoning_content;
+		return typeof reasoning === "string" && reasoning.length > 0
+			? { chat: { reasoning_content: reasoning } }
+			: {};
+	}
 	return {
 		anthropic: {
 			content_blocks: structuredClone(state.state),
@@ -584,6 +613,10 @@ export function withoutMessageState(
 			delete namespace.content_parts;
 		} else if (provider === "openai") {
 			delete namespace.reasoning;
+		} else if (provider === "vercel") {
+			delete namespace.reasoning_details;
+		} else if (provider === "chat") {
+			delete namespace.reasoning_content;
 		} else {
 			delete namespace.content_blocks;
 			delete namespace.thinking_blocks;

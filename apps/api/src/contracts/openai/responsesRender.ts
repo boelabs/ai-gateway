@@ -134,9 +134,10 @@ export function responseForClient(
 	}
 	const copy = structuredClone(response);
 	if (Array.isArray(copy.output)) {
-		// Gateway state carriers exist only for the stored copy when the client did not ask for them.
+		// Carrier-only gateway items exist only for the stored copy; visible reasoning items stay
+		// visible with their encrypted_content stripped when the client did not ask for it.
 		copy.output = copy.output
-			.filter((item) => !isGatewayStateItem(item))
+			.filter((item) => !isGatewayStateCarrierItem(item))
 			.map((item) =>
 				item !== null && typeof item === "object" && !Array.isArray(item)
 					? stripEncryptedReasoningItem(item as Record<string, unknown>)
@@ -146,11 +147,11 @@ export function responseForClient(
 	return copy;
 }
 
-/** Whether a stream event is about a gateway state carrier, which the client did not ask for. */
+/** Whether a stream event is about a carrier-only gateway state item the client did not ask for. */
 export function isGatewayStateEvent(event: SSEEvent): boolean {
 	try {
 		const data = JSON.parse(event.data) as { item?: unknown };
-		return isGatewayStateItem(data.item);
+		return isGatewayStateCarrierItem(data.item);
 	} catch {
 		return false;
 	}
@@ -456,6 +457,23 @@ function isGatewayStateItem(item: unknown): boolean {
 	);
 }
 
+function hasVisibleReasoning(record: Record<string, unknown>): boolean {
+	return (
+		(Array.isArray(record.summary) && record.summary.length > 0) ||
+		(Array.isArray(record.content) && record.content.length > 0)
+	);
+}
+
+/** A carrier-only gateway state item (no visible reasoning text); hidden unless `include` asks. */
+function isGatewayStateCarrierItem(item: unknown): boolean {
+	const record = extraContent(item);
+	return (
+		record !== undefined &&
+		isGatewayStateItem(record) &&
+		!hasVisibleReasoning(record)
+	);
+}
+
 /**
  * A reasoning item with no encrypted content can only be resolved from an upstream store, and the
  * gateway always calls the upstream with `store: false`, so OpenAI would answer that the item was not
@@ -545,9 +563,11 @@ function endTurn(turns: AssistantTurns): void {
 }
 
 function stateTarget(
-	{ state, fallbackMessage, fallbackTurn }: PendingMessageState,
+	entry: PendingMessageState,
 	turns: AssistantTurns,
+	messages: CanonicalMessage[],
 ): CanonicalMessage | undefined {
+	const { state, fallbackMessage, fallbackTurn } = entry;
 	const named =
 		state.messageId === undefined
 			? undefined
@@ -555,12 +575,31 @@ function stateTarget(
 	if (state.provider === "google") {
 		return named ?? fallbackMessage;
 	}
-	// Anthropic state covers the whole turn; the adapter replays it as one message.
-	const found =
-		named ??
-		(state.callId === undefined ? undefined : turns.byCallId.get(state.callId));
+	const byCall =
+		state.callId === undefined ? undefined : turns.byCallId.get(state.callId);
+	const followingAssistant =
+		messages[entry.position]?.role === "assistant"
+			? messages[entry.position]
+			: undefined;
+	if (state.provider === "chat") {
+		const anchor = byCall ?? named ?? fallbackTurn ?? followingAssistant;
+		if (anchor === undefined) {
+			return undefined;
+		}
+		// Providers that replay `reasoning_content` expect it on the tool-calling message when a
+		// Responses turn splits text and function calls into consecutive assistant messages.
+		const turnStart = turns.turnOf.get(anchor) ?? anchor;
+		const withTools = messages.find(
+			(message) =>
+				turns.turnOf.get(message) === turnStart &&
+				(message.toolCalls?.length ?? 0) > 0,
+		);
+		return withTools ?? anchor;
+	}
+	// Anthropic and Vercel state covers the whole turn; the adapter replays it as one message.
+	const found = named ?? byCall;
 	return found === undefined
-		? fallbackTurn
+		? (fallbackTurn ?? followingAssistant)
 		: (turns.turnOf.get(found) ?? found);
 }
 
@@ -596,7 +635,7 @@ function restoreMessageStates(
 	let gap = gapBefore;
 	for (const entry of pending) {
 		const { state } = entry;
-		const target = stateTarget(entry, turns);
+		const target = stateTarget(entry, turns, messages);
 		if (target === undefined) {
 			codec.discard("unanchored");
 			gap = Math.max(gap, entry.position);
@@ -1192,6 +1231,24 @@ function messageItem(
 	};
 }
 
+function shouldEmitGatewayState(opts: RenderOptions): boolean {
+	return (
+		opts.messageState !== undefined &&
+		(opts.retainState === true ||
+			opts.req.include?.includes(ENCRYPTED_REASONING_INCLUDE) === true)
+	);
+}
+
+function hasDedicatedReasoningState(
+	fields: Record<string, unknown> | undefined,
+): boolean {
+	return (
+		fields?.google !== undefined ||
+		fields?.anthropic !== undefined ||
+		fields?.vercel !== undefined
+	);
+}
+
 /**
  * Carrier for message-bound provider state, placed after the last item of its turn: providers
  * complete the state only with the turn (Gemini signs the text at the end). It names the turn's
@@ -1203,15 +1260,16 @@ function messageStateItem(
 	anchor: MessageStateAnchor,
 	opts: RenderOptions,
 ): Record<string, unknown> | undefined {
-	if (
-		opts.messageState === undefined ||
-		(opts.retainState !== true &&
-			opts.req.include?.includes(ENCRYPTED_REASONING_INCLUDE) !== true)
-	) {
+	if (!shouldEmitGatewayState(opts) || opts.messageState === undefined) {
 		return undefined;
 	}
-	// OpenAI reasoning has native items of its own on this surface.
-	const state = messageStateFromProviderFields(fields, ["google", "anthropic"]);
+	// OpenAI reasoning has native items of its own on this surface; plain chat reasoning rides on
+	// the visible reasoning item itself.
+	const state = messageStateFromProviderFields(fields, [
+		"google",
+		"anthropic",
+		"vercel",
+	]);
 	// Gemini state belongs to the message's own text: without a message there is nothing to sign.
 	if (
 		state === undefined ||
@@ -1234,6 +1292,37 @@ function reasoningItem(summary: string, id: string): Record<string, unknown> {
 		id,
 		summary: [{ type: "summary_text", text: summary }],
 	});
+}
+
+/**
+ * Visible reasoning item for Chat Completions providers without native encrypted items (DeepSeek,
+ * Moonshot, Z.AI, MiniMax, compatible upstreams). When encrypted reasoning is requested or stored,
+ * the plain reasoning text is sealed directly on this item so stateless clients replay it intact
+ * without warnings and the gateway restores `reasoning_content` on the next turn.
+ */
+function sealChatReasoningItem(
+	summary: string,
+	id: string,
+	anchor: MessageStateAnchor,
+	fields: Record<string, unknown> | undefined,
+	opts: RenderOptions,
+): Record<string, unknown> {
+	const item = reasoningItem(summary, id);
+	if (
+		!shouldEmitGatewayState(opts) ||
+		opts.messageState === undefined ||
+		hasDedicatedReasoningState(fields) ||
+		(anchor.messageId === undefined && anchor.callId === undefined)
+	) {
+		return item;
+	}
+	return {
+		...item,
+		encrypted_content: opts.messageState.encode(anchor, {
+			provider: "chat",
+			state: [{ reasoning_content: summary }],
+		}),
+	};
 }
 
 /**
@@ -1410,21 +1499,32 @@ export function canonicalToResponsesResponse(
 		choice?.message.providerFields,
 	);
 	if (nativeOutput === undefined) {
+		const refusal = choice?.message.refusal ?? undefined;
+		const messageId =
+			content || refusal !== undefined ? `msg_${randomUUID()}` : undefined;
+		const [firstCall] = choice?.message.toolCalls ?? [];
+		const anchor: MessageStateAnchor = {
+			...(messageId === undefined ? {} : { messageId }),
+			...(firstCall === undefined ? {} : { callId: firstCall.id }),
+		};
 		if (reasoningState !== undefined) {
 			output.push(
 				...reasoningStateItems(reasoningState, choice?.message.reasoning),
 			);
 		} else if (choice?.message.reasoning) {
 			output.push(
-				reasoningItem(choice.message.reasoning, `rs_${randomUUID()}`),
+				sealChatReasoningItem(
+					choice.message.reasoning,
+					`rs_${randomUUID()}`,
+					anchor,
+					choice.message.providerFields,
+					opts,
+				),
 			);
 		}
 		for (const call of choice?.message.serverToolCalls ?? []) {
 			output.push(responsesServerToolItem(call));
 		}
-		const refusal = choice?.message.refusal ?? undefined;
-		const messageId =
-			content || refusal !== undefined ? `msg_${randomUUID()}` : undefined;
 		if (messageId !== undefined) {
 			output.push(
 				messageItem(
@@ -1443,13 +1543,9 @@ export function canonicalToResponsesResponse(
 		for (const tc of choice?.message.toolCalls ?? []) {
 			output.push(functionCallItem(tc, `fc_${randomUUID()}`));
 		}
-		const [firstCall] = choice?.message.toolCalls ?? [];
 		const stateItem = messageStateItem(
 			choice?.message.providerFields,
-			{
-				...(messageId === undefined ? {} : { messageId }),
-				...(firstCall === undefined ? {} : { callId: firstCall.id }),
-			},
+			anchor,
 			opts,
 		);
 		if (stateItem !== undefined) {
@@ -1663,12 +1759,18 @@ export async function* canonicalChunksToResponsesEvents(
 		];
 	};
 
-	const reasoningSummaryDone = (): SSEEvent[] => {
+	const reasoningSummaryDone = (anchor: MessageStateAnchor): SSEEvent[] => {
 		reasoningOpen = false;
 		const matchingState = reasoningState.find((state) => state.id === rsId);
 		const item =
 			matchingState === undefined
-				? reasoningItem(reasoning, rsId)
+				? sealChatReasoningItem(
+						reasoning,
+						rsId,
+						anchor,
+						messageProviderFields,
+						opts,
+					)
 				: (reasoningStateItems([matchingState], reasoning)[0] ??
 					reasoningItem(reasoning, rsId));
 		if (matchingState !== undefined) {
@@ -1908,7 +2010,7 @@ export async function* canonicalChunksToResponsesEvents(
 		}
 		if ((delta.content || delta.refusal) && !messageStarted) {
 			if (reasoningOpen) {
-				yield* reasoningSummaryDone();
+				yield* reasoningSummaryDone({ messageId: msgId });
 			}
 			messageStarted = true;
 			msgIndex = nextOutputIndex++;
@@ -2036,8 +2138,14 @@ export async function* canonicalChunksToResponsesEvents(
 		return;
 	}
 
+	const [firstCall] = toolCalls.values();
+	const turnAnchor: MessageStateAnchor = {
+		...(messageStarted ? { messageId: msgId } : {}),
+		...(firstCall === undefined ? {} : { callId: firstCall.id }),
+	};
+
 	if (reasoningOpen) {
-		yield* reasoningSummaryDone();
+		yield* reasoningSummaryDone(turnAnchor);
 	}
 
 	if (messageStarted) {
@@ -2118,7 +2226,7 @@ export async function* canonicalChunksToResponsesEvents(
 			delta: reasoning,
 		});
 		reasoningOpen = true;
-		yield* reasoningSummaryDone();
+		yield* reasoningSummaryDone(turnAnchor);
 	}
 
 	// Defensive terminal fallback for providers that expose encrypted state only in the completed
@@ -2177,15 +2285,7 @@ export async function* canonicalChunksToResponsesEvents(
 		output.push(item);
 	}
 
-	const [firstCall] = toolCalls.values();
-	const stateItem = messageStateItem(
-		messageProviderFields,
-		{
-			...(messageStarted ? { messageId: msgId } : {}),
-			...(firstCall === undefined ? {} : { callId: firstCall.id }),
-		},
-		opts,
-	);
+	const stateItem = messageStateItem(messageProviderFields, turnAnchor, opts);
 	if (stateItem !== undefined) {
 		const stateIndex = nextOutputIndex++;
 		yield sse("response.output_item.added", next(), {

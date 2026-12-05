@@ -50,8 +50,33 @@ function toolStatus(part: { state?: string }): StepStatus {
 	}
 }
 
+const GATEWAY_STATE_PREFIX = "bfrs_";
+
+/**
+ * A gateway-sealed provider state carrier (e.g. Gemini thought signatures or Anthropic thinking
+ * blocks appended at the end of a `/v1/responses` turn) travels as a silent reasoning item with
+ * empty text. Keep it on the message for multi-turn replay, never as a visible step in the UI.
+ */
+export function isGatewayStateCarrierPart(part: MessagePart): boolean {
+	if (part.type !== "reasoning" || part.text.trim().length > 0) {
+		return false;
+	}
+	const openai = part.providerMetadata?.openai;
+	const encrypted =
+		openai && typeof openai === "object" && !Array.isArray(openai)
+			? (openai as { reasoningEncryptedContent?: unknown })
+					.reasoningEncryptedContent
+			: undefined;
+	return (
+		typeof encrypted === "string" && encrypted.startsWith(GATEWAY_STATE_PREFIX)
+	);
+}
+
 /** The step a part shows, or null for a part that is not one. */
 export function stepOf(part: MessagePart, index: number): Step | null {
+	if (isGatewayStateCarrierPart(part)) {
+		return null;
+	}
 	if (part.type === "reasoning") {
 		return {
 			key: `reasoning-${index}`,

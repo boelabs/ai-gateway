@@ -468,7 +468,8 @@ export function buildResponsesRequestBody(
 	body.store = false;
 	const include = [...(req.responsesTransport?.include ?? [])];
 	if (
-		reasoningSpec?.kind === "openai_effort" &&
+		(reasoningSpec?.kind === "openai_effort" ||
+			reasoningSpec?.kind === "fixed") &&
 		!include.includes(ENCRYPTED_REASONING_INCLUDE)
 	) {
 		include.push(ENCRYPTED_REASONING_INCLUDE);

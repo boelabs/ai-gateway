@@ -348,4 +348,5 @@ test("compatible: fixed reasoning omits reasoning payload on responses transport
 	const body = jsonBody(built);
 	assert.equal(built.url, "https://api.vendor.test/v1/responses");
 	assert.equal(body.reasoning, undefined);
+	assert.deepEqual(body.include, ["reasoning.encrypted_content"]);
 });
