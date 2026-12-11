@@ -91,6 +91,25 @@ Rules learned the hard way:
   storage but no per-token write, so Google entries carry no `cacheWriteCentsPerMTokens`; an
   aggregator's `input_cache_write` for Gemini is derived from storage and is never copied.
 
+### When a provider's docs refuse automated requests
+
+A 403 or 429 on one site is not a verdict on the model. Work down this list before you leave a model
+out, and write down which source gave each number:
+
+1. The provider's launch post or blog (`openai.com/index/introducing-<model>/` is served without a
+   challenge) and its model release notes (`help.openai.com/en/articles/9624314-model-release-notes`).
+   A launch post often states the price, or "unchanged from <sibling>"; that sentence is the provider's
+   own figure for the numbers it names, and for nothing else.
+2. The provider's official SDK releases and changelog on GitHub (`openai/openai-python`,
+   `openai/openai-node`): they confirm the exact id and which endpoints serve it.
+3. The provider's own page as archived by the Wayback Machine (cited with that URL), and its OpenAPI
+   spec (`openai/openai-openapi`), which lists accepted ids.
+4. For Azure, the Retail Prices API, as in Sources.
+
+Aggregators remain discovery only. A value no first-party source states stays out of the entry, and
+the pull request lists it under "Needs human review" with the sources you tried. A model you added with
+gaps is better than a model missing for days; a guessed number is worse than either.
+
 ## 3. Procedure
 
 ### 3.1 Prepare
@@ -139,7 +158,7 @@ provider in parallel when you can:
 | Provider | Start from |
 |---|---|
 | anthropic | Append `.md` to every page: `https://platform.claude.com/docs/en/release-notes/api.md` (the full notes, newest first, one `### <date>` heading per entry; read the entries since the last sync), `.../about-claude/models/overview.md`, `.../about-claude/model-deprecations.md`, `.../build-with-claude/context-windows.md`. `https://platform.claude.com/llms.txt` indexes the rest |
-| openai | Append `.md` to every page: `https://developers.openai.com/api/docs/changelog.md`, `.../docs/models.md`, `.../docs/deprecations.md` (both tables: models, and "Feature and endpoint deprecations" for tier and region changes), `.../docs/pricing.md` for every price and service tier (promotions and discounts sit in its footnotes), and `.../docs/models/<id>.md` for each model you change (cached price, limits, status). `https://developers.openai.com/llms.txt` indexes the rest. If the site refuses automated requests, say so in the report and leave prices untouched: never fill them from an aggregator |
+| openai | Append `.md` to every page: `https://developers.openai.com/api/docs/changelog.md`, `.../docs/models.md`, `.../docs/deprecations.md` (both tables: models, and "Feature and endpoint deprecations" for tier and region changes), `.../docs/pricing.md` for every price and service tier (promotions and discounts sit in its footnotes), and `.../docs/models/<id>.md` for each model you change (cached price, limits, status). `https://developers.openai.com/llms.txt` indexes the rest. If the site refuses automated requests (403, 429), do not stop there: use the other first-party sources in "When a provider's docs refuse automated requests" below, and never fill a value from an aggregator |
 | azureopenai, azurefoundry | The report's Azure sections (below), `https://learn.microsoft.com/en-us/azure/foundry/openai/concepts/model-retirement-schedule?accept=text/markdown`, and for each model the page's own section or how-to, always with `?accept=text/markdown` |
 | googleaistudio | `https://aistudio.google.com/llms.txt` (index of every page as Markdown), `https://aistudio.google.com/docs/pricing.md` for every price and its Standard, Flex and Priority tabs (a shut-down preview drops off this page), and `https://aistudio.google.com/docs/models/<id>.md` for each model you change (token limits, a badge per feature such as context caching, Flex and Priority, shutdown banners). Then `https://ai.google.dev/gemini-api/docs/changelog.md.txt`, `.../docs/models.md.txt` (its "Live API" section), `.../docs/deprecations.md.txt`, `.../docs/transcribe.md.txt`, `.../docs/live-api/live-transcribe.md.txt`, `.../docs/live-api/capabilities.md.txt`, `.../docs/live-api/tools.md.txt`, `.../docs/live-api/live-translate.md.txt`. Gemma: `https://ai.google.dev/gemma/docs/core/model_card_4?hl=en` (HTML only) |
 | deepseek | Append `.md` (content negotiation answers with HTML): `https://api-docs.deepseek.com/updates.md` (changelog), `.../quick_start/pricing.md`, `.../api/create-chat-completion.md` (the `model` enum lists the accepted ids; the max output) and `.../api/list-models.md`. There is no news index: announcements are `.../news/newsYYMMDD/`, listed in `https://api-docs.deepseek.com/sitemap.xml`. Where `/updates` and a news post disagree, `/updates` and the pricing page win |
