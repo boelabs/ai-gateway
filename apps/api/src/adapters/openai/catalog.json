@@ -4024,11 +4024,56 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 800,
 				"outputCentsPerMTokens": 4000,
-				"cacheReadCentsPerMTokens": 40
+				"cacheReadCentsPerMTokens": 40,
+				"cacheWriteCentsPerMTokens": 1000,
+				"tiers": [
+					{
+						"aboveInputTokens": 272000,
+						"inputCentsPerMTokens": 1600,
+						"outputCentsPerMTokens": 6000,
+						"cacheReadCentsPerMTokens": 80,
+						"cacheWriteCentsPerMTokens": 2000
+					}
+				],
+				"serviceTiers": {
+					"fast": {
+						"inputCentsPerMTokens": 1600,
+						"outputCentsPerMTokens": 8000,
+						"cacheReadCentsPerMTokens": 80,
+						"cacheWriteCentsPerMTokens": 2000,
+						"tiers": [
+							{
+								"aboveInputTokens": 272000,
+								"inputCentsPerMTokens": 3200,
+								"outputCentsPerMTokens": 12000,
+								"cacheReadCentsPerMTokens": 160,
+								"cacheWriteCentsPerMTokens": 4000
+							}
+						]
+					},
+					"priority": {
+						"inputCentsPerMTokens": 1600,
+						"outputCentsPerMTokens": 8000,
+						"cacheReadCentsPerMTokens": 80,
+						"cacheWriteCentsPerMTokens": 2000,
+						"tiers": [
+							{
+								"aboveInputTokens": 272000,
+								"inputCentsPerMTokens": 3200,
+								"outputCentsPerMTokens": 12000,
+								"cacheReadCentsPerMTokens": 160,
+								"cacheWriteCentsPerMTokens": 4000
+							}
+						]
+					}
+				}
 			},
-			"notes": "Price from OpenAI's launch post (unchanged from GPT-6.2 Astra). Context limits, cache write, long-context tiers and service tiers are not published yet and are left out."
+			"notes": "Prices from OpenAI's pricing page (Standard, Fast and long-context rates; Fast is also billed as priority). Ultrafast and Flex are not offered. Context limits are not published yet and are left out."
 		},
 		"gpt-6.1-terra": {
 			"operations": {
