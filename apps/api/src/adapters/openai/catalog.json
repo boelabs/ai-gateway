@@ -3994,6 +3994,42 @@
 			},
 			"notes": "Ultrafast is billed at 3x Standard through 2027-02-28 and 6x from 2027-03-01 Pacific time; the scheduled entry starts 2027-03-02 UTC so it never bills the higher rate early. Flex is not listed for this model. Reasoning effort 'none' is rejected."
 		},
+		"gpt-6.3-astra": {
+			"operations": {
+				"text.generate": {
+					"parameters": {
+						"max_tokens": true,
+						"stop": true,
+						"tools": true,
+						"tool_choice": true,
+						"reasoning": true,
+						"include_reasoning": true,
+						"seed": true,
+						"response_format": true,
+						"structured_outputs": true,
+						"reasoning_effort": true,
+						"verbosity": true
+					},
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"structuredOutputs": true,
+						"reasoning": true,
+						"strictTools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["low", "medium", "high", "xhigh", "max"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 800,
+				"outputCentsPerMTokens": 4000,
+				"cacheReadCentsPerMTokens": 40
+			},
+			"notes": "Price from OpenAI's launch post (unchanged from GPT-6.2 Astra). Context limits, cache write, long-context tiers and service tiers are not published yet and are left out."
+		},
 		"gpt-6.1-terra": {
 			"operations": {
 				"text.generate": {
