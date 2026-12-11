@@ -23,6 +23,15 @@
 				}
 			}
 		},
+		"amazon/rerank-v1": {
+			"operations": {
+				"rerank": {
+					"documentModalities": ["text"],
+					"maxDocuments": 1000,
+					"maxTokensPerDocument": 512
+				}
+			}
+		},
 		"cohere/rerank-4-fast": {
 			"operations": {
 				"rerank": {
@@ -124,6 +133,15 @@
 					"documentModalities": ["text"],
 					"maxDocuments": 1000,
 					"maxTokensPerDocument": 32000
+				}
+			}
+		},
+		"nvidia/nemotron-3.5-rerank-8b": {
+			"operations": {
+				"rerank": {
+					"documentModalities": ["text"],
+					"maxDocuments": 1000,
+					"maxTokensPerDocument": 32768
 				}
 			}
 		},

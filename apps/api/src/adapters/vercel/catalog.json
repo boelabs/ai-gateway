@@ -702,7 +702,7 @@
 						"tools": true,
 						"vision": true,
 						"reasoning": true,
-						"structuredOutputs": true
+						"structuredOutputs": false
 					},
 					"maxInputTokens": 262144,
 					"maxOutputTokens": 131072,
@@ -716,9 +716,7 @@
 						"max_tokens": true,
 						"reasoning": true,
 						"reasoning_effort": true,
-						"response_format": true,
 						"stop": true,
-						"structured_outputs": true,
 						"temperature": true,
 						"tool_choice": true,
 						"tools": true
@@ -770,9 +768,9 @@
 				}
 			},
 			"pricing": {
-				"inputCentsPerMTokens": 6,
-				"outputCentsPerMTokens": 196,
-				"cacheReadCentsPerMTokens": 5.9
+				"inputCentsPerMTokens": 50,
+				"outputCentsPerMTokens": 300,
+				"cacheReadCentsPerMTokens": 10
 			}
 		},
 		"alibaba/qwen3.8-flash": {
@@ -977,6 +975,47 @@
 				"inputCentsPerMTokens": 15,
 				"outputCentsPerMTokens": 47,
 				"cacheReadCentsPerMTokens": 1.6
+			}
+		},
+		"alibaba/qwen4-35b-a3b": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true
+					},
+					"maxInputTokens": 1000000,
+					"maxOutputTokens": 262144,
+					"modalities": {
+						"input": ["image", "text", "video"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"temperature": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["none", "low", "high", "xhigh"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 6,
+				"outputCentsPerMTokens": 36,
+				"cacheReadCentsPerMTokens": 0.3,
+				"cacheWriteCentsPerMTokens": 7.5
 			}
 		},
 		"alibaba/qwen4-max": {
@@ -2671,6 +2710,34 @@
 				}
 			}
 		},
+		"bfl/flux-3.1-image": {
+			"operations": {
+				"image.generate": {
+					"outputFormats": ["png", "jpeg", "webp"],
+					"responseFormats": ["b64_json"],
+					"autoSize": {},
+					"nativeOutputFormat": false,
+					"nativeOutputCompression": false
+				}
+			},
+			"pricing": {
+				"imageOutputCentsPerImage": 1.5,
+				"imageOutputCentsPerImageByVariant": {
+					"1024x1024": 1.5,
+					"1536x1536": 2.1,
+					"2048x2048": 3,
+					"2560x2560": 6.5,
+					"3584x3584": 10.15,
+					"4096x4096": 14,
+					"fast:1024x1024": 0.75,
+					"fast:1536x1536": 1.2,
+					"fast:2048x2048": 2,
+					"fast:2560x2560": 3.3,
+					"fast:3584x3584": 4.45,
+					"fast:4096x4096": 5.5
+				}
+			}
+		},
 		"bfl/flux-kontext-max": {
 			"operations": {
 				"image.generate": {
@@ -3380,7 +3447,7 @@
 						"structuredOutputs": true
 					},
 					"maxInputTokens": 1048576,
-					"maxOutputTokens": 1048576,
+					"maxOutputTokens": 32768,
 					"modalities": {
 						"input": ["image", "pdf", "text"],
 						"output": ["text"]
@@ -3407,7 +3474,7 @@
 			"pricing": {
 				"inputCentsPerMTokens": 30,
 				"outputCentsPerMTokens": 120,
-				"cacheReadCentsPerMTokens": 0.6
+				"cacheReadCentsPerMTokens": 0.7
 			}
 		},
 		"deepseek/deepseek-v4.1-flash-1017": {
@@ -6079,6 +6146,56 @@
 				"imageOutputCentsPerMTokens": 3000
 			}
 		},
+		"google/gemini-nano-banana-3": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": false,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": false
+					},
+					"maxInputTokens": 131072,
+					"maxOutputTokens": 65536,
+					"modalities": {
+						"input": ["image", "text"],
+						"output": ["image", "text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"stop": true,
+						"temperature": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["minimal", "medium", "high"]
+					}
+				},
+				"image.generate": {
+					"outputFormats": ["png", "jpeg", "webp"],
+					"responseFormats": ["b64_json"],
+					"autoSize": {},
+					"nativeOutputFormat": false,
+					"nativeOutputCompression": false
+				},
+				"image.edit": {
+					"outputFormats": ["png", "jpeg", "webp"],
+					"responseFormats": ["b64_json"],
+					"autoSize": {},
+					"nativeOutputFormat": false,
+					"nativeOutputCompression": false
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 150,
+				"outputCentsPerMTokens": 750,
+				"cacheReadCentsPerMTokens": 15
+			}
+		},
 		"google/gemini-omni-1.2-flash": {
 			"operations": {
 				"text.generate": {
@@ -6889,6 +7006,34 @@
 				"outputCentsPerMTokens": 66
 			}
 		},
+		"meta/llama-guard-4-12b": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": false,
+						"vision": true,
+						"reasoning": false,
+						"structuredOutputs": false
+					},
+					"maxInputTokens": 163840,
+					"maxOutputTokens": 163840,
+					"modalities": {
+						"input": ["image", "text"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"max_tokens": true,
+						"stop": true,
+						"temperature": true
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 18,
+				"outputCentsPerMTokens": 18
+			}
+		},
 		"meta/muse-ember": {
 			"operations": {
 				"text.generate": {
@@ -6927,6 +7072,45 @@
 				"inputCentsPerMTokens": 10,
 				"outputCentsPerMTokens": 50,
 				"cacheReadCentsPerMTokens": 0.4
+			}
+		},
+		"meta/muse-ember-1.1": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true
+					},
+					"maxInputTokens": 1048576,
+					"maxOutputTokens": 1048576,
+					"modalities": {
+						"input": ["image", "pdf", "text"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"temperature": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["minimal", "low", "medium", "high", "xhigh", "max"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 0,
+				"outputCentsPerMTokens": 0
 			}
 		},
 		"meta/muse-glimmer-30b": {
@@ -7554,6 +7738,46 @@
 				"inputCentsPerMTokens": 15,
 				"outputCentsPerMTokens": 60,
 				"cacheReadCentsPerMTokens": 1.5
+			}
+		},
+		"minimax/minimax-m4": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true
+					},
+					"maxInputTokens": 1000000,
+					"maxOutputTokens": 262144,
+					"modalities": {
+						"input": ["image", "text"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"temperature": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["low", "medium", "high", "xhigh", "max"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 80,
+				"outputCentsPerMTokens": 310,
+				"cacheReadCentsPerMTokens": 5
 			}
 		},
 		"mistral/codestral": {
@@ -9060,46 +9284,7 @@
 			"pricing": {
 				"inputCentsPerMTokens": 125,
 				"outputCentsPerMTokens": 1000,
-				"cacheReadCentsPerMTokens": 12.5
-			}
-		},
-		"openai/gpt-5-batch": {
-			"operations": {
-				"text.generate": {
-					"capabilities": {
-						"tools": true,
-						"vision": true,
-						"reasoning": true,
-						"structuredOutputs": true
-					},
-					"maxInputTokens": 400000,
-					"maxOutputTokens": 128000,
-					"modalities": {
-						"input": ["image", "pdf", "text"],
-						"output": ["text"]
-					},
-					"contracts": ["chat.completions", "responses"],
-					"parameters": {
-						"include_reasoning": true,
-						"max_tokens": true,
-						"reasoning": true,
-						"reasoning_effort": true,
-						"response_format": true,
-						"stop": true,
-						"structured_outputs": true,
-						"tool_choice": true,
-						"tools": true
-					},
-					"reasoning": {
-						"kind": "openai_effort",
-						"levels": ["minimal", "low", "medium", "high"]
-					}
-				}
-			},
-			"pricing": {
-				"inputCentsPerMTokens": 62.5,
-				"outputCentsPerMTokens": 500,
-				"cacheReadCentsPerMTokens": 6.25
+				"cacheReadCentsPerMTokens": 13
 			}
 		},
 		"openai/gpt-5-codex": {
@@ -9141,45 +9326,6 @@
 				"cacheReadCentsPerMTokens": 13
 			}
 		},
-		"openai/gpt-5-fast": {
-			"operations": {
-				"text.generate": {
-					"capabilities": {
-						"tools": true,
-						"vision": true,
-						"reasoning": true,
-						"structuredOutputs": true
-					},
-					"maxInputTokens": 400000,
-					"maxOutputTokens": 128000,
-					"modalities": {
-						"input": ["image", "pdf", "text"],
-						"output": ["text"]
-					},
-					"contracts": ["chat.completions", "responses"],
-					"parameters": {
-						"include_reasoning": true,
-						"max_tokens": true,
-						"reasoning": true,
-						"reasoning_effort": true,
-						"response_format": true,
-						"stop": true,
-						"structured_outputs": true,
-						"tool_choice": true,
-						"tools": true
-					},
-					"reasoning": {
-						"kind": "openai_effort",
-						"levels": ["minimal", "low", "medium", "high"]
-					}
-				}
-			},
-			"pricing": {
-				"inputCentsPerMTokens": 250,
-				"outputCentsPerMTokens": 2000,
-				"cacheReadCentsPerMTokens": 25
-			}
-		},
 		"openai/gpt-5-mini": {
 			"operations": {
 				"text.generate": {
@@ -9216,85 +9362,7 @@
 			"pricing": {
 				"inputCentsPerMTokens": 25,
 				"outputCentsPerMTokens": 200,
-				"cacheReadCentsPerMTokens": 2.5
-			}
-		},
-		"openai/gpt-5-mini-batch": {
-			"operations": {
-				"text.generate": {
-					"capabilities": {
-						"tools": true,
-						"vision": true,
-						"reasoning": true,
-						"structuredOutputs": true
-					},
-					"maxInputTokens": 400000,
-					"maxOutputTokens": 128000,
-					"modalities": {
-						"input": ["image", "pdf", "text"],
-						"output": ["text"]
-					},
-					"contracts": ["chat.completions", "responses"],
-					"parameters": {
-						"include_reasoning": true,
-						"max_tokens": true,
-						"reasoning": true,
-						"reasoning_effort": true,
-						"response_format": true,
-						"stop": true,
-						"structured_outputs": true,
-						"tool_choice": true,
-						"tools": true
-					},
-					"reasoning": {
-						"kind": "openai_effort",
-						"levels": ["minimal", "low", "medium", "high"]
-					}
-				}
-			},
-			"pricing": {
-				"inputCentsPerMTokens": 12.5,
-				"outputCentsPerMTokens": 100,
-				"cacheReadCentsPerMTokens": 1.25
-			}
-		},
-		"openai/gpt-5-mini-fast": {
-			"operations": {
-				"text.generate": {
-					"capabilities": {
-						"tools": true,
-						"vision": true,
-						"reasoning": true,
-						"structuredOutputs": true
-					},
-					"maxInputTokens": 400000,
-					"maxOutputTokens": 128000,
-					"modalities": {
-						"input": ["image", "pdf", "text"],
-						"output": ["text"]
-					},
-					"contracts": ["chat.completions", "responses"],
-					"parameters": {
-						"include_reasoning": true,
-						"max_tokens": true,
-						"reasoning": true,
-						"reasoning_effort": true,
-						"response_format": true,
-						"stop": true,
-						"structured_outputs": true,
-						"tool_choice": true,
-						"tools": true
-					},
-					"reasoning": {
-						"kind": "openai_effort",
-						"levels": ["minimal", "low", "medium", "high"]
-					}
-				}
-			},
-			"pricing": {
-				"inputCentsPerMTokens": 45,
-				"outputCentsPerMTokens": 360,
-				"cacheReadCentsPerMTokens": 4.5
+				"cacheReadCentsPerMTokens": 3
 			}
 		},
 		"openai/gpt-5-nano": {
@@ -9333,120 +9401,7 @@
 			"pricing": {
 				"inputCentsPerMTokens": 5,
 				"outputCentsPerMTokens": 40,
-				"cacheReadCentsPerMTokens": 0.5
-			}
-		},
-		"openai/gpt-5-nano-batch": {
-			"operations": {
-				"text.generate": {
-					"capabilities": {
-						"tools": true,
-						"vision": true,
-						"reasoning": true,
-						"structuredOutputs": true
-					},
-					"maxInputTokens": 400000,
-					"maxOutputTokens": 128000,
-					"modalities": {
-						"input": ["image", "pdf", "text"],
-						"output": ["text"]
-					},
-					"contracts": ["chat.completions", "responses"],
-					"parameters": {
-						"include_reasoning": true,
-						"max_tokens": true,
-						"reasoning": true,
-						"reasoning_effort": true,
-						"response_format": true,
-						"stop": true,
-						"structured_outputs": true,
-						"tool_choice": true,
-						"tools": true
-					},
-					"reasoning": {
-						"kind": "openai_effort",
-						"levels": ["minimal", "low", "medium", "high"]
-					}
-				}
-			},
-			"pricing": {
-				"inputCentsPerMTokens": 2.5,
-				"outputCentsPerMTokens": 20,
-				"cacheReadCentsPerMTokens": 0.25
-			}
-		},
-		"openai/gpt-5-pro": {
-			"operations": {
-				"text.generate": {
-					"capabilities": {
-						"tools": true,
-						"vision": true,
-						"reasoning": true,
-						"structuredOutputs": false
-					},
-					"maxInputTokens": 400000,
-					"maxOutputTokens": 272000,
-					"modalities": {
-						"input": ["image", "pdf", "text"],
-						"output": ["text"]
-					},
-					"contracts": ["chat.completions", "responses"],
-					"parameters": {
-						"include_reasoning": true,
-						"max_tokens": true,
-						"reasoning": true,
-						"reasoning_effort": true,
-						"stop": true,
-						"temperature": true,
-						"tool_choice": true,
-						"tools": true
-					},
-					"reasoning": {
-						"kind": "openai_effort",
-						"levels": ["high"]
-					}
-				}
-			},
-			"pricing": {
-				"inputCentsPerMTokens": 1500,
-				"outputCentsPerMTokens": 12000
-			}
-		},
-		"openai/gpt-5-pro-batch": {
-			"operations": {
-				"text.generate": {
-					"capabilities": {
-						"tools": true,
-						"vision": true,
-						"reasoning": true,
-						"structuredOutputs": false
-					},
-					"maxInputTokens": 400000,
-					"maxOutputTokens": 272000,
-					"modalities": {
-						"input": ["image", "pdf", "text"],
-						"output": ["text"]
-					},
-					"contracts": ["chat.completions", "responses"],
-					"parameters": {
-						"include_reasoning": true,
-						"max_tokens": true,
-						"reasoning": true,
-						"reasoning_effort": true,
-						"stop": true,
-						"temperature": true,
-						"tool_choice": true,
-						"tools": true
-					},
-					"reasoning": {
-						"kind": "openai_effort",
-						"levels": ["high"]
-					}
-				}
-			},
-			"pricing": {
-				"inputCentsPerMTokens": 750,
-				"outputCentsPerMTokens": 6000
+				"cacheReadCentsPerMTokens": 1
 			}
 		},
 		"openai/gpt-5.1-codex": {
@@ -11877,6 +11832,106 @@
 				]
 			}
 		},
+		"openai/gpt-6.3-astra": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true
+					},
+					"maxInputTokens": 1050000,
+					"maxOutputTokens": 128000,
+					"modalities": {
+						"input": ["image", "pdf", "text"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"temperature": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["low", "medium", "high", "xhigh", "max"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 800,
+				"outputCentsPerMTokens": 4000,
+				"cacheReadCentsPerMTokens": 40,
+				"cacheWriteCentsPerMTokens": 1000,
+				"tiers": [
+					{
+						"aboveInputTokens": 272001,
+						"inputCentsPerMTokens": 1600,
+						"outputCentsPerMTokens": 6000,
+						"cacheReadCentsPerMTokens": 80,
+						"cacheWriteCentsPerMTokens": 2000
+					}
+				]
+			}
+		},
+		"openai/gpt-6.3-astra-fast": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true
+					},
+					"maxInputTokens": 1050000,
+					"maxOutputTokens": 128000,
+					"modalities": {
+						"input": ["image", "pdf", "text"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"temperature": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["low", "medium", "high", "xhigh", "max"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 1600,
+				"outputCentsPerMTokens": 8000,
+				"cacheReadCentsPerMTokens": 80,
+				"cacheWriteCentsPerMTokens": 2000,
+				"tiers": [
+					{
+						"aboveInputTokens": 272001,
+						"inputCentsPerMTokens": 3200,
+						"outputCentsPerMTokens": 12000,
+						"cacheReadCentsPerMTokens": 160,
+						"cacheWriteCentsPerMTokens": 4000
+					}
+				]
+			}
+		},
 		"openai/gpt-image-2": {
 			"operations": {
 				"image.generate": {
@@ -12272,84 +12327,6 @@
 				"cacheReadCentsPerMTokens": 750
 			}
 		},
-		"openai/o3": {
-			"operations": {
-				"text.generate": {
-					"capabilities": {
-						"tools": true,
-						"vision": true,
-						"reasoning": true,
-						"structuredOutputs": true
-					},
-					"maxInputTokens": 200000,
-					"maxOutputTokens": 100000,
-					"modalities": {
-						"input": ["image", "pdf", "text"],
-						"output": ["text"]
-					},
-					"contracts": ["chat.completions", "responses"],
-					"parameters": {
-						"include_reasoning": true,
-						"max_tokens": true,
-						"reasoning": true,
-						"reasoning_effort": true,
-						"response_format": true,
-						"stop": true,
-						"structured_outputs": true,
-						"tool_choice": true,
-						"tools": true
-					},
-					"reasoning": {
-						"kind": "openai_effort",
-						"levels": ["low", "medium", "high"]
-					}
-				}
-			},
-			"pricing": {
-				"inputCentsPerMTokens": 200,
-				"outputCentsPerMTokens": 800,
-				"cacheReadCentsPerMTokens": 50
-			}
-		},
-		"openai/o3-fast": {
-			"operations": {
-				"text.generate": {
-					"capabilities": {
-						"tools": true,
-						"vision": true,
-						"reasoning": true,
-						"structuredOutputs": true
-					},
-					"maxInputTokens": 200000,
-					"maxOutputTokens": 100000,
-					"modalities": {
-						"input": ["image", "pdf", "text"],
-						"output": ["text"]
-					},
-					"contracts": ["chat.completions", "responses"],
-					"parameters": {
-						"include_reasoning": true,
-						"max_tokens": true,
-						"reasoning": true,
-						"reasoning_effort": true,
-						"response_format": true,
-						"stop": true,
-						"structured_outputs": true,
-						"tool_choice": true,
-						"tools": true
-					},
-					"reasoning": {
-						"kind": "openai_effort",
-						"levels": ["low", "medium", "high"]
-					}
-				}
-			},
-			"pricing": {
-				"inputCentsPerMTokens": 350,
-				"outputCentsPerMTokens": 1400,
-				"cacheReadCentsPerMTokens": 87.5
-			}
-		},
 		"openai/o3-mini": {
 			"operations": {
 				"text.generate": {
@@ -12387,45 +12364,6 @@
 				"inputCentsPerMTokens": 110,
 				"outputCentsPerMTokens": 440,
 				"cacheReadCentsPerMTokens": 55
-			}
-		},
-		"openai/o3-pro": {
-			"operations": {
-				"text.generate": {
-					"capabilities": {
-						"tools": true,
-						"vision": true,
-						"reasoning": true,
-						"structuredOutputs": true
-					},
-					"maxInputTokens": 200000,
-					"maxOutputTokens": 100000,
-					"modalities": {
-						"input": ["image", "pdf", "text"],
-						"output": ["text"]
-					},
-					"contracts": ["chat.completions", "responses"],
-					"parameters": {
-						"include_reasoning": true,
-						"max_tokens": true,
-						"reasoning": true,
-						"reasoning_effort": true,
-						"response_format": true,
-						"stop": true,
-						"structured_outputs": true,
-						"temperature": true,
-						"tool_choice": true,
-						"tools": true
-					},
-					"reasoning": {
-						"kind": "openai_effort",
-						"levels": ["low", "medium", "high"]
-					}
-				}
-			},
-			"pricing": {
-				"inputCentsPerMTokens": 2000,
-				"outputCentsPerMTokens": 8000
 			}
 		},
 		"openai/o4-mini": {
@@ -12573,9 +12511,9 @@
 				}
 			},
 			"pricing": {
-				"inputCentsPerMTokens": 12.5,
+				"inputCentsPerMTokens": 7,
 				"outputCentsPerMTokens": 50,
-				"cacheReadCentsPerMTokens": 1.5
+				"cacheReadCentsPerMTokens": 3
 			}
 		},
 		"perplexity/pplx-embed-v1-0.6b": {
@@ -12886,7 +12824,7 @@
 				"imageOutputCentsPerImage": 21
 			}
 		},
-		"recursive/flint-v1.0": {
+		"recursive/flint-v1.1": {
 			"operations": {
 				"text.generate": {
 					"capabilities": {
@@ -14111,6 +14049,45 @@
 				"inputCentsPerMTokens": 100,
 				"outputCentsPerMTokens": 270,
 				"cacheReadCentsPerMTokens": 10
+			}
+		},
+		"subquadratic/subq-savant-1.4": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true
+					},
+					"maxInputTokens": 4194304,
+					"maxOutputTokens": 4194304,
+					"modalities": {
+						"input": ["image", "pdf", "text"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"temperature": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["low", "high", "max"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 0,
+				"outputCentsPerMTokens": 0
 			}
 		},
 		"tencent/hy-mt2-lite": {
@@ -15553,7 +15530,7 @@
 			"pricing": {
 				"inputCentsPerMTokens": 140,
 				"outputCentsPerMTokens": 440,
-				"cacheReadCentsPerMTokens": 14
+				"cacheReadCentsPerMTokens": 18
 			}
 		},
 		"zai/glm-5v-turbo": {
