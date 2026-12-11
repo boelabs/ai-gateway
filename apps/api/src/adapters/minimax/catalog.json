@@ -7,6 +7,66 @@
 		"docs": ["https://platform.minimax.io/docs/guides/pricing-paygo"]
 	},
 	"models": {
+		"MiniMax-M4": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": false
+					},
+					"maxInputTokens": 1000000,
+					"maxOutputTokens": 262144,
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["low", "medium", "high", "xhigh", "max"]
+					},
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": false,
+						"temperature": {
+							"mode": "ignored",
+							"notes": "MiniMax does not support temperature yet; any value has no effect."
+						},
+						"tool_choice": {
+							"mode": "supported",
+							"values": ["auto"],
+							"notes": "MiniMax documents only auto."
+						},
+						"tools": true,
+						"top_p": {
+							"mode": "ignored",
+							"notes": "Fixed at 0.95 upstream; values outside (0, 1] are still rejected."
+						},
+						"stop": false,
+						"top_k": false,
+						"repetition_penalty": false,
+						"frequency_penalty": {
+							"mode": "ignored",
+							"notes": "MiniMax's OpenAI-compatible API ignores this parameter."
+						},
+						"presence_penalty": {
+							"mode": "ignored",
+							"notes": "MiniMax's OpenAI-compatible API ignores this parameter."
+						},
+						"seed": false,
+						"structured_outputs": false,
+						"logprobs": false,
+						"top_logprobs": false
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 80,
+				"outputCentsPerMTokens": 310,
+				"cacheReadCentsPerMTokens": 5
+			},
+			"notes": "Thinking cannot be turned off (thinking disabled or effort none returns 400); effort defaults to max upstream. No priority tier."
+		},
 		"MiniMax-M3.1-Flash": {
 			"operations": {
 				"text.generate": {

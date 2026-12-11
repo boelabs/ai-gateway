@@ -307,6 +307,55 @@
 			"retiresOn": "2026-10-22",
 			"notes": "Google's deprecations page schedules veo-3.1-lite-generate-preview for shutdown on 2026-10-22; replacement gemini-omni-1.2-flash."
 		},
+		"gemini-transcribe-1": {
+			"operations": {
+				"audio.transcribe": {
+					"responseFormats": [
+						"json",
+						"text",
+						"verbose_json",
+						"diarized_json",
+						"srt",
+						"vtt"
+					],
+					"supportsTimestampGranularities": true,
+					"timestampGranularities": ["word"],
+					"supportsKeywords": true,
+					"maxKeywords": 1000,
+					"supportsLanguageHints": true,
+					"modes": ["verbatim", "smart"],
+					"incompatibleFeatures": [
+						["smart_mode", "timestamps"],
+						["smart_mode", "diarization"]
+					],
+					"maxFileBytes": 26214400
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 125,
+				"outputCentsPerMTokens": 750,
+				"audioInputCentsPerMTokens": 125
+			},
+			"notes": "Interactions API. Audio up to 8 hours per request; up to 15 minutes with speaker diarization (up to 8 speakers), which Google enforces. Word timestamps and up to 1,000 vocabulary terms; vocabulary works with diarization and timestamps, smart mode does not."
+		},
+		"gemini-transcribe-live-1": {
+			"operations": {
+				"audio.transcribe.realtime": {
+					"supportsKeywords": true,
+					"maxKeywords": 1000,
+					"supportsLanguageHints": true,
+					"modes": ["verbatim", "smart"],
+					"turnDetection": ["server_vad", "manual"],
+					"maxUpstreamSessionSeconds": 600
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 250,
+				"outputCentsPerMTokens": 1500,
+				"audioInputCentsPerMTokens": 250
+			},
+			"notes": "Live API (BidiGenerateContent). Gemini ends a session after 10 minutes; the gateway reconnects behind one public session. No diarization or word timestamps live. Gemini reports no usage for transcription sessions; the gateway estimates it from audio duration and transcript length."
+		},
 		"gemini-3.5-transcribe": {
 			"operations": {
 				"audio.transcribe": {
@@ -395,6 +444,510 @@
 			"deprecated": true,
 			"retiresOn": "2028-05-14",
 			"notes": "Google deprecated gemini-embedding-001; it shuts down on 2028-05-14 (replacement: gemini-embedding-2)."
+		},
+		"gemini-nano-banana-3": {
+			"operations": {
+				"image.generate": {
+					"maxPromptChars": 32000,
+					"maxInputImages": 14,
+					"maxImageBytes": 20000000,
+					"maxTotalInputBytes": 20000000,
+					"maxN": 1,
+					"nativeOutputFormat": false,
+					"nativeOutputCompression": false,
+					"outputFormats": ["png", "jpeg", "webp"],
+					"qualities": ["low", "high"],
+					"responseFormats": ["b64_json"],
+					"autoSize": {},
+					"qualityMappings": {
+						"low": {
+							"thinkingLevel": "minimal"
+						},
+						"high": {
+							"thinkingLevel": "high"
+						}
+					},
+					"sizes": {
+						"1024x1024": {
+							"aspectRatio": "1:1",
+							"imageSize": "1K"
+						},
+						"2048x2048": {
+							"aspectRatio": "1:1",
+							"imageSize": "2K"
+						},
+						"4096x4096": {
+							"aspectRatio": "1:1",
+							"imageSize": "4K"
+						},
+						"8192x8192": {
+							"aspectRatio": "1:1",
+							"imageSize": "8K"
+						},
+						"512x2048": {
+							"aspectRatio": "1:4",
+							"imageSize": "1K"
+						},
+						"1024x4096": {
+							"aspectRatio": "1:4",
+							"imageSize": "2K"
+						},
+						"2048x8192": {
+							"aspectRatio": "1:4",
+							"imageSize": "4K"
+						},
+						"4096x16384": {
+							"aspectRatio": "1:4",
+							"imageSize": "8K"
+						},
+						"352x2816": {
+							"aspectRatio": "1:8",
+							"imageSize": "1K"
+						},
+						"704x5632": {
+							"aspectRatio": "1:8",
+							"imageSize": "2K"
+						},
+						"1408x11264": {
+							"aspectRatio": "1:8",
+							"imageSize": "4K"
+						},
+						"2816x22528": {
+							"aspectRatio": "1:8",
+							"imageSize": "8K"
+						},
+						"832x1248": {
+							"aspectRatio": "2:3",
+							"imageSize": "1K"
+						},
+						"1664x2496": {
+							"aspectRatio": "2:3",
+							"imageSize": "2K"
+						},
+						"3328x4992": {
+							"aspectRatio": "2:3",
+							"imageSize": "4K"
+						},
+						"6656x9984": {
+							"aspectRatio": "2:3",
+							"imageSize": "8K"
+						},
+						"1248x832": {
+							"aspectRatio": "3:2",
+							"imageSize": "1K"
+						},
+						"2496x1664": {
+							"aspectRatio": "3:2",
+							"imageSize": "2K"
+						},
+						"4992x3328": {
+							"aspectRatio": "3:2",
+							"imageSize": "4K"
+						},
+						"9984x6656": {
+							"aspectRatio": "3:2",
+							"imageSize": "8K"
+						},
+						"864x1152": {
+							"aspectRatio": "3:4",
+							"imageSize": "1K"
+						},
+						"1752x2336": {
+							"aspectRatio": "3:4",
+							"imageSize": "2K"
+						},
+						"3504x4672": {
+							"aspectRatio": "3:4",
+							"imageSize": "4K"
+						},
+						"7008x9344": {
+							"aspectRatio": "3:4",
+							"imageSize": "8K"
+						},
+						"2048x512": {
+							"aspectRatio": "4:1",
+							"imageSize": "1K"
+						},
+						"4096x1024": {
+							"aspectRatio": "4:1",
+							"imageSize": "2K"
+						},
+						"8192x2048": {
+							"aspectRatio": "4:1",
+							"imageSize": "4K"
+						},
+						"16384x4096": {
+							"aspectRatio": "4:1",
+							"imageSize": "8K"
+						},
+						"1152x864": {
+							"aspectRatio": "4:3",
+							"imageSize": "1K"
+						},
+						"2336x1752": {
+							"aspectRatio": "4:3",
+							"imageSize": "2K"
+						},
+						"4672x3504": {
+							"aspectRatio": "4:3",
+							"imageSize": "4K"
+						},
+						"9344x7008": {
+							"aspectRatio": "4:3",
+							"imageSize": "8K"
+						},
+						"895x1120": {
+							"aspectRatio": "4:5",
+							"imageSize": "1K"
+						},
+						"1817x2272": {
+							"aspectRatio": "4:5",
+							"imageSize": "2K"
+						},
+						"3634x4544": {
+							"aspectRatio": "4:5",
+							"imageSize": "4K"
+						},
+						"7268x9088": {
+							"aspectRatio": "4:5",
+							"imageSize": "8K"
+						},
+						"1120x895": {
+							"aspectRatio": "5:4",
+							"imageSize": "1K"
+						},
+						"2272x1817": {
+							"aspectRatio": "5:4",
+							"imageSize": "2K"
+						},
+						"4544x3634": {
+							"aspectRatio": "5:4",
+							"imageSize": "4K"
+						},
+						"9088x7268": {
+							"aspectRatio": "5:4",
+							"imageSize": "8K"
+						},
+						"2816x352": {
+							"aspectRatio": "8:1",
+							"imageSize": "1K"
+						},
+						"5632x704": {
+							"aspectRatio": "8:1",
+							"imageSize": "2K"
+						},
+						"11264x1408": {
+							"aspectRatio": "8:1",
+							"imageSize": "4K"
+						},
+						"22528x2816": {
+							"aspectRatio": "8:1",
+							"imageSize": "8K"
+						},
+						"756x1344": {
+							"aspectRatio": "9:16",
+							"imageSize": "1K"
+						},
+						"1530x2720": {
+							"aspectRatio": "9:16",
+							"imageSize": "2K"
+						},
+						"3060x5440": {
+							"aspectRatio": "9:16",
+							"imageSize": "4K"
+						},
+						"6120x10880": {
+							"aspectRatio": "9:16",
+							"imageSize": "8K"
+						},
+						"1344x756": {
+							"aspectRatio": "16:9",
+							"imageSize": "1K"
+						},
+						"2720x1530": {
+							"aspectRatio": "16:9",
+							"imageSize": "2K"
+						},
+						"5440x3060": {
+							"aspectRatio": "16:9",
+							"imageSize": "4K"
+						},
+						"10880x6120": {
+							"aspectRatio": "16:9",
+							"imageSize": "8K"
+						},
+						"1493x640": {
+							"aspectRatio": "21:9",
+							"imageSize": "1K"
+						},
+						"3061x1312": {
+							"aspectRatio": "21:9",
+							"imageSize": "2K"
+						},
+						"6122x2624": {
+							"aspectRatio": "21:9",
+							"imageSize": "4K"
+						},
+						"12244x5248": {
+							"aspectRatio": "21:9",
+							"imageSize": "8K"
+						}
+					}
+				},
+				"image.edit": {
+					"maxPromptChars": 32000,
+					"maxInputImages": 14,
+					"maxImageBytes": 20000000,
+					"maxTotalInputBytes": 20000000,
+					"maxN": 1,
+					"nativeOutputFormat": false,
+					"nativeOutputCompression": false,
+					"outputFormats": ["png", "jpeg", "webp"],
+					"qualities": ["low", "high"],
+					"responseFormats": ["b64_json"],
+					"autoSize": {},
+					"qualityMappings": {
+						"low": {
+							"thinkingLevel": "minimal"
+						},
+						"high": {
+							"thinkingLevel": "high"
+						}
+					},
+					"sizes": {
+						"1024x1024": {
+							"aspectRatio": "1:1",
+							"imageSize": "1K"
+						},
+						"2048x2048": {
+							"aspectRatio": "1:1",
+							"imageSize": "2K"
+						},
+						"4096x4096": {
+							"aspectRatio": "1:1",
+							"imageSize": "4K"
+						},
+						"8192x8192": {
+							"aspectRatio": "1:1",
+							"imageSize": "8K"
+						},
+						"512x2048": {
+							"aspectRatio": "1:4",
+							"imageSize": "1K"
+						},
+						"1024x4096": {
+							"aspectRatio": "1:4",
+							"imageSize": "2K"
+						},
+						"2048x8192": {
+							"aspectRatio": "1:4",
+							"imageSize": "4K"
+						},
+						"4096x16384": {
+							"aspectRatio": "1:4",
+							"imageSize": "8K"
+						},
+						"352x2816": {
+							"aspectRatio": "1:8",
+							"imageSize": "1K"
+						},
+						"704x5632": {
+							"aspectRatio": "1:8",
+							"imageSize": "2K"
+						},
+						"1408x11264": {
+							"aspectRatio": "1:8",
+							"imageSize": "4K"
+						},
+						"2816x22528": {
+							"aspectRatio": "1:8",
+							"imageSize": "8K"
+						},
+						"832x1248": {
+							"aspectRatio": "2:3",
+							"imageSize": "1K"
+						},
+						"1664x2496": {
+							"aspectRatio": "2:3",
+							"imageSize": "2K"
+						},
+						"3328x4992": {
+							"aspectRatio": "2:3",
+							"imageSize": "4K"
+						},
+						"6656x9984": {
+							"aspectRatio": "2:3",
+							"imageSize": "8K"
+						},
+						"1248x832": {
+							"aspectRatio": "3:2",
+							"imageSize": "1K"
+						},
+						"2496x1664": {
+							"aspectRatio": "3:2",
+							"imageSize": "2K"
+						},
+						"4992x3328": {
+							"aspectRatio": "3:2",
+							"imageSize": "4K"
+						},
+						"9984x6656": {
+							"aspectRatio": "3:2",
+							"imageSize": "8K"
+						},
+						"864x1152": {
+							"aspectRatio": "3:4",
+							"imageSize": "1K"
+						},
+						"1752x2336": {
+							"aspectRatio": "3:4",
+							"imageSize": "2K"
+						},
+						"3504x4672": {
+							"aspectRatio": "3:4",
+							"imageSize": "4K"
+						},
+						"7008x9344": {
+							"aspectRatio": "3:4",
+							"imageSize": "8K"
+						},
+						"2048x512": {
+							"aspectRatio": "4:1",
+							"imageSize": "1K"
+						},
+						"4096x1024": {
+							"aspectRatio": "4:1",
+							"imageSize": "2K"
+						},
+						"8192x2048": {
+							"aspectRatio": "4:1",
+							"imageSize": "4K"
+						},
+						"16384x4096": {
+							"aspectRatio": "4:1",
+							"imageSize": "8K"
+						},
+						"1152x864": {
+							"aspectRatio": "4:3",
+							"imageSize": "1K"
+						},
+						"2336x1752": {
+							"aspectRatio": "4:3",
+							"imageSize": "2K"
+						},
+						"4672x3504": {
+							"aspectRatio": "4:3",
+							"imageSize": "4K"
+						},
+						"9344x7008": {
+							"aspectRatio": "4:3",
+							"imageSize": "8K"
+						},
+						"895x1120": {
+							"aspectRatio": "4:5",
+							"imageSize": "1K"
+						},
+						"1817x2272": {
+							"aspectRatio": "4:5",
+							"imageSize": "2K"
+						},
+						"3634x4544": {
+							"aspectRatio": "4:5",
+							"imageSize": "4K"
+						},
+						"7268x9088": {
+							"aspectRatio": "4:5",
+							"imageSize": "8K"
+						},
+						"1120x895": {
+							"aspectRatio": "5:4",
+							"imageSize": "1K"
+						},
+						"2272x1817": {
+							"aspectRatio": "5:4",
+							"imageSize": "2K"
+						},
+						"4544x3634": {
+							"aspectRatio": "5:4",
+							"imageSize": "4K"
+						},
+						"9088x7268": {
+							"aspectRatio": "5:4",
+							"imageSize": "8K"
+						},
+						"2816x352": {
+							"aspectRatio": "8:1",
+							"imageSize": "1K"
+						},
+						"5632x704": {
+							"aspectRatio": "8:1",
+							"imageSize": "2K"
+						},
+						"11264x1408": {
+							"aspectRatio": "8:1",
+							"imageSize": "4K"
+						},
+						"22528x2816": {
+							"aspectRatio": "8:1",
+							"imageSize": "8K"
+						},
+						"756x1344": {
+							"aspectRatio": "9:16",
+							"imageSize": "1K"
+						},
+						"1530x2720": {
+							"aspectRatio": "9:16",
+							"imageSize": "2K"
+						},
+						"3060x5440": {
+							"aspectRatio": "9:16",
+							"imageSize": "4K"
+						},
+						"6120x10880": {
+							"aspectRatio": "9:16",
+							"imageSize": "8K"
+						},
+						"1344x756": {
+							"aspectRatio": "16:9",
+							"imageSize": "1K"
+						},
+						"2720x1530": {
+							"aspectRatio": "16:9",
+							"imageSize": "2K"
+						},
+						"5440x3060": {
+							"aspectRatio": "16:9",
+							"imageSize": "4K"
+						},
+						"10880x6120": {
+							"aspectRatio": "16:9",
+							"imageSize": "8K"
+						},
+						"1493x640": {
+							"aspectRatio": "21:9",
+							"imageSize": "1K"
+						},
+						"3061x1312": {
+							"aspectRatio": "21:9",
+							"imageSize": "2K"
+						},
+						"6122x2624": {
+							"aspectRatio": "21:9",
+							"imageSize": "4K"
+						},
+						"12244x5248": {
+							"aspectRatio": "21:9",
+							"imageSize": "8K"
+						}
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 150,
+				"outputCentsPerMTokens": 750,
+				"imageOutputCentsPerMTokens": 3000
+			},
+			"notes": "Sizes follow Google's Nano Banana 3 aspect-ratio table (1K, 2K, 4K and 8K). Output is priced at the text/thinking rate ($7.50/1M) like its siblings; Google bills image output tokens at $30/1M (1K = 1,120 tokens, ~$0.0336/image; 8K = 11,340 tokens), which token pricing cannot express. Caching is not supported. Google's medium thinking level (the model default) has no quality rung."
 		},
 		"gemini-nano-banana-2.1": {
 			"operations": {
@@ -1826,7 +2379,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1.4 },
+				"serverToolCallCents": {
+					"web_search": 1.4
+				},
 				"inputCentsPerMTokens": 400,
 				"outputCentsPerMTokens": 2000,
 				"cacheReadCentsPerMTokens": 20,
@@ -1843,7 +2398,9 @@
 					}
 				}
 			},
-			"notes": "Implicit caching only (no explicit cache or storage price). Non-streaming generateContent caps output at 32,768 tokens (a higher max_output_tokens without a continuation token returns 400); streaming caps at 65,536. Long decode up to 1,048,576 needs continuation hops the adapter does not run. temperature/top_p/top_k are ignored by Gemini 4."
+			"notes": "Implicit caching only (no explicit cache or storage price). Non-streaming generateContent caps output at 32,768 tokens (a higher max_output_tokens without a continuation token returns 400); streaming caps at 65,536. Long decode up to 1,048,576 needs continuation hops the adapter does not run. temperature/top_p/top_k are ignored by Gemini 4. Google deprecated gemini-4-argon on 2026-12-01; from 2026-12-15 requests route to gemini-4-carbon and bill at its rates, which match (replacement: gemini-4-carbon).",
+			"deprecated": true,
+			"retiresOn": "2026-12-15"
 		},
 		"gemini-4-carbon": {
 			"operations": {
@@ -1874,7 +2431,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1.4 },
+				"serverToolCallCents": {
+					"web_search": 1.4
+				},
 				"inputCentsPerMTokens": 400,
 				"outputCentsPerMTokens": 2000,
 				"cacheReadCentsPerMTokens": 20,
@@ -1922,7 +2481,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1.4 },
+				"serverToolCallCents": {
+					"web_search": 1.4
+				},
 				"inputCentsPerMTokens": 150,
 				"outputCentsPerMTokens": 750,
 				"cacheReadCentsPerMTokens": 7.5,
@@ -1970,7 +2531,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1.4 },
+				"serverToolCallCents": {
+					"web_search": 1.4
+				},
 				"inputCentsPerMTokens": 300,
 				"outputCentsPerMTokens": 1500,
 				"cacheReadCentsPerMTokens": 15,
@@ -2022,7 +2585,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1.4 },
+				"serverToolCallCents": {
+					"web_search": 1.4
+				},
 				"inputCentsPerMTokens": 200,
 				"outputCentsPerMTokens": 1200,
 				"cacheReadCentsPerMTokens": 20,
@@ -2096,7 +2661,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1.4 },
+				"serverToolCallCents": {
+					"web_search": 1.4
+				},
 				"inputCentsPerMTokens": 200,
 				"outputCentsPerMTokens": 1200,
 				"cacheReadCentsPerMTokens": 20,
@@ -2139,7 +2706,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1.4 },
+				"serverToolCallCents": {
+					"web_search": 1.4
+				},
 				"inputCentsPerMTokens": 75,
 				"outputCentsPerMTokens": 375,
 				"cacheReadCentsPerMTokens": 7.5,
@@ -2284,7 +2853,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1.4 },
+				"serverToolCallCents": {
+					"web_search": 1.4
+				},
 				"inputCentsPerMTokens": 30,
 				"outputCentsPerMTokens": 250,
 				"cacheReadCentsPerMTokens": 3,
@@ -2335,7 +2906,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1.4 },
+				"serverToolCallCents": {
+					"web_search": 1.4
+				},
 				"inputCentsPerMTokens": 50,
 				"outputCentsPerMTokens": 300,
 				"cacheReadCentsPerMTokens": 5,
@@ -2388,7 +2961,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1.4 },
+				"serverToolCallCents": {
+					"web_search": 1.4
+				},
 				"inputCentsPerMTokens": 25,
 				"outputCentsPerMTokens": 150,
 				"cacheReadCentsPerMTokens": 2.5,
@@ -3609,7 +4184,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1.4 },
+				"serverToolCallCents": {
+					"web_search": 1.4
+				},
 				"inputCentsPerMTokens": 75,
 				"outputCentsPerMTokens": 375,
 				"cacheReadCentsPerMTokens": 7.5,
@@ -3648,6 +4225,66 @@
 					}
 				}
 			}
+		},
+		"gemini-4-live": {
+			"operations": {
+				"audio.converse.realtime": {
+					"outputModalities": ["audio"],
+					"voices": [
+						"Zephyr",
+						"Puck",
+						"Charon",
+						"Kore",
+						"Fenrir",
+						"Leda",
+						"Orus",
+						"Aoede",
+						"Callirrhoe",
+						"Autonoe",
+						"Enceladus",
+						"Iapetus",
+						"Umbriel",
+						"Algieba",
+						"Despina",
+						"Erinome",
+						"Algenib",
+						"Rasalgethi",
+						"Laomedeia",
+						"Achernar",
+						"Alnilam",
+						"Schedar",
+						"Gacrux",
+						"Pulcherrima",
+						"Achird",
+						"Zubenelgenubi",
+						"Vindemiatrix",
+						"Sadachbia",
+						"Sadaltager",
+						"Sulafat"
+					],
+					"supportsInstructions": true,
+					"supportsTools": true,
+					"supportsGoogleSearch": true,
+					"supportsTextInput": true,
+					"supportsImageInput": true,
+					"supportsInputTranscription": true,
+					"maxKeywords": 1000,
+					"turnDetection": ["server_vad", "semantic_vad", "manual"],
+					"supportsSessionResumption": true,
+					"supportsHistoryConfig": true,
+					"supportsContextCompression": true,
+					"maxUpstreamSessionSeconds": 600,
+					"reasoningEfforts": ["minimal", "low", "medium", "high"]
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 75,
+				"outputCentsPerMTokens": 450,
+				"audioInputCentsPerMTokens": 300,
+				"audioOutputCentsPerMTokens": 1200,
+				"imageInputCentsPerMTokens": 100
+			},
+			"notes": "Live API (BidiGenerateContent), native audio. One endpoint for fast dialogue (thinking level omitted or minimal) and background reasoning (low, medium, high; no xhigh or thinking budget). Function calls are declared BLOCKING in the default mode to keep OpenAI's semantics. The voice list is the classic preset set; Google's library has over 2,000. Gemini ends each connection after about 10 minutes; the gateway resumes the session on a new one. Answers in audio only; text sessions are served from the transcript."
 		},
 		"gemini-3.8-live": {
 			"operations": {
@@ -3889,6 +4526,109 @@
 			"deprecated": true,
 			"retiresOn": "2027-03-31",
 			"notes": "Google deprecated gemini-2.5-flash-native-audio-preview-12-2025; it shuts down on 2027-03-31 (replacement: gemini-3.8-live). Live API (BidiGenerateContent), native audio. Google limits 2.5 access to projects that already used it. Answers in audio only; text sessions are served from the transcript."
+		},
+		"gemini-4-live-translate": {
+			"operations": {
+				"audio.translate.realtime": {
+					"languages": [
+						"af",
+						"ak",
+						"sq",
+						"am",
+						"ar",
+						"hy",
+						"az",
+						"eu",
+						"be",
+						"bn",
+						"bg",
+						"my",
+						"ca",
+						"zh-Hans",
+						"zh-Hant",
+						"hr",
+						"cs",
+						"da",
+						"nl",
+						"en",
+						"et",
+						"fil",
+						"fi",
+						"fr",
+						"gl",
+						"ka",
+						"de",
+						"el",
+						"gu",
+						"ha",
+						"he",
+						"hi",
+						"hu",
+						"is",
+						"id",
+						"it",
+						"ja",
+						"jv",
+						"kn",
+						"kk",
+						"km",
+						"rw",
+						"ko",
+						"lo",
+						"lv",
+						"lt",
+						"mk",
+						"ms",
+						"ml",
+						"mr",
+						"mn",
+						"ne",
+						"no",
+						"nb",
+						"fa",
+						"pl",
+						"pt-BR",
+						"pt-PT",
+						"pa",
+						"ro",
+						"ru",
+						"sr",
+						"sd",
+						"si",
+						"sk",
+						"sl",
+						"es",
+						"su",
+						"sw",
+						"sv",
+						"ta",
+						"te",
+						"th",
+						"tr",
+						"uk",
+						"ur",
+						"uz",
+						"vi",
+						"zu"
+					],
+					"supportsInputTranscription": true,
+					"maxUpstreamSessionSeconds": 3600
+				},
+				"audio.converse.realtime": {
+					"outputModalities": ["audio"],
+					"supportsInputTranscription": true,
+					"turnDetection": ["server_vad"],
+					"maxUpstreamSessionSeconds": 3600,
+					"translation": true
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 350,
+				"outputCentsPerMTokens": 2100,
+				"audioInputCentsPerMTokens": 350,
+				"audioOutputCentsPerMTokens": 2100
+			},
+			"notes": "Live API speech-to-speech translation into 70+ languages; requires session.translation.target_language (AI Gateway extension). Audio in, translated audio out; no instructions, tools or text input. The source language is detected. Google ends a session after 60 minutes and after 120 seconds without client input; the gateway reconnects without carrying context. Translation streams without turns; the gateway ends a response after 1.5 s without translated output."
 		},
 		"gemini-3.5-live-translate-preview": {
 			"operations": {
