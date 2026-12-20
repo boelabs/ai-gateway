@@ -207,6 +207,7 @@ jobs:
       # Every other build stays local, so a fork never needs it.
       packages: write
     env:
+      DOCKER_BUILD_RECORD_UPLOAD: "false"
       DOCKER_BUILDKIT: 1
       # amd64 only: these are per-commit images for our own environments, and emulating arm64 here
       # would triple the build for an architecture nothing deploys to. Releases stay multi-arch.
