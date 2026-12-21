@@ -28,6 +28,7 @@ jobs:
   changes:
     name: Detect changed apps
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     outputs:
       gateway: ${{ steps.filter.outputs.gateway }}
       dashboard: ${{ steps.filter.outputs.dashboard }}
@@ -89,6 +90,7 @@ jobs:
   quality:
     name: Lint, typecheck & unit tests
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: [changes]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -142,6 +144,7 @@ jobs:
   integration:
     name: Integration tests
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: [changes]
     services:
       postgres:
@@ -200,6 +203,7 @@ jobs:
   containers:
     name: Build container images
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     needs: [changes]
     permissions:
       contents: read
@@ -304,3 +308,9 @@ jobs:
           # Only one writer: main. Concurrent pull requests exporting to one scope race on it, and
           # the losing export fails a job whose builds all succeeded. Pull requests only read.
           cache-to: ${{ github.event_name == 'push' && 'type=gha,mode=max,scope=ci-dashboard' || '' }}
+
+  policy:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    uses: boelabs/ci/.github/workflows/policy.yml@f2d5779c88ec16f15448f8fd6b2c5c55a25651a3
