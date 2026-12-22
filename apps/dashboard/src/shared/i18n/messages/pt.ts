@@ -5,6 +5,9 @@ export const pt = {
 	", {servedServiceTier} served": ", {servedServiceTier} atendido",
 	", served tier not reported": ", nível atendido não informado",
 	"(opens in a new tab)": "(abre em uma nova aba)",
+	"Also stored: {fields}. Left out here, it is kept.":
+		"Também armazenado: {fields}. Se não for informado aqui, é mantido.",
+	"Saved credential": "Credencial salva",
 	"{audioDuration}s of audio": "{audioDuration} s de áudio",
 	"{caption} pagination": "Paginação de {caption}",
 	"{compact} input": "{compact} de entrada",

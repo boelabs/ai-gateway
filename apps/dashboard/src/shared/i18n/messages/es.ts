@@ -4,6 +4,9 @@ export const es = {
 	", {servedServiceTier} served": ", {servedServiceTier} servido",
 	", served tier not reported": ", nivel servido no informado",
 	"(opens in a new tab)": "(se abre en una pestaña nueva)",
+	"Also stored: {fields}. Left out here, it is kept.":
+		"También guardado: {fields}. Si no lo pones aquí, se conserva.",
+	"Saved credential": "Credencial guardada",
 	"{audioDuration}s of audio": "{audioDuration} s de audio",
 	"{caption} pagination": "Paginación de {caption}",
 	"{compact} input": "{compact} de entrada",

@@ -5,6 +5,9 @@ export const zh = {
 	", {servedServiceTier} served": "，实际使用 {servedServiceTier}",
 	", served tier not reported": "，未报告实际服务层级",
 	"(opens in a new tab)": "（在新标签页中打开）",
+	"Also stored: {fields}. Left out here, it is kept.":
+		"另已保存：{fields}。此处未填写则保留。",
+	"Saved credential": "已保存的凭据",
 	"{audioDuration}s of audio": "音频时长 {audioDuration} 秒",
 	"{caption} pagination": "{caption}分页",
 	"{compact} input": "输入 {compact}",

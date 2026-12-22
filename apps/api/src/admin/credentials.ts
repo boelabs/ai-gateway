@@ -12,6 +12,8 @@ import {
 	type ProviderCredentialRow,
 	getProviderCredentialById,
 	deleteProviderCredential,
+	openProviderCredential,
+	credentialValues,
 } from "#db/repos/providerCredentials.ts";
 
 import {
@@ -76,6 +78,15 @@ function credentialView(row: ProviderCredentialRow) {
 	};
 }
 
+/** `null` when the envelope does not open: the credential can still be read and replaced. */
+function storedValues(row: ProviderCredentialRow) {
+	try {
+		return credentialValues(openProviderCredential(row));
+	} catch {
+		return null;
+	}
+}
+
 export const credentialsAdminApp = new Hono<AppEnv>();
 
 credentialsAdminApp.get("/", async (c) => {
@@ -121,7 +132,7 @@ credentialsAdminApp.get("/:id", async (c) => {
 			message: "Credential not found",
 		});
 	}
-	return ok(c, credentialView(row));
+	return ok(c, { ...credentialView(row), values: storedValues(row) });
 });
 
 credentialsAdminApp.patch("/:id", async (c) => {

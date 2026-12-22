@@ -1,7 +1,7 @@
 "use client";
 
 import { createCredentialAction, updateCredentialAction } from "./actions.ts";
-import { readCredentialFields, type SavedCredential } from "./common.ts";
+import { readCredentialFields, type CredentialDetail } from "./common.ts";
 import type { AdapterSummary } from "#/features/deployments/common.ts";
 import { useIdempotencyKey } from "#/shared/lib/useIdempotencyKey.ts";
 import { useNotify } from "#/shared/feedback/notifications.tsx";
@@ -28,7 +28,7 @@ export function CredentialForm({
 }: {
 	adapters: AdapterSummary[];
 	/** Present when editing; a credential's adapter cannot change. */
-	existing?: SavedCredential;
+	existing?: CredentialDetail;
 }) {
 	const t = useT();
 	const router = useRouter();
@@ -43,10 +43,17 @@ export function CredentialForm({
 	const required =
 		adapters.find((entry) => entry.id === adapterKey)?.credentials.required ??
 		[];
+	const stored = existing?.values
+		? {
+				fields: existing.fields,
+				values: existing.values,
+				hint: existing.hint,
+			}
+		: undefined;
 
 	async function save(form: FormData) {
 		const name = String(form.get("name") ?? "").trim();
-		const credentials = readCredentialFields(form, required, t);
+		const credentials = readCredentialFields(form, required, t, stored);
 		if (!existing) {
 			if (!adapterKey) {
 				throw new Error(t("Choose an adapter."));
@@ -76,7 +83,8 @@ export function CredentialForm({
 			if (
 				editing &&
 				name === existing.name &&
-				Object.keys(readCredentialFields(form, required, t)).length === 0
+				Object.keys(readCredentialFields(form, required, t, stored)).length ===
+					0
 			) {
 				startNavigating(() => router.push(LIST));
 				return;
@@ -144,7 +152,7 @@ export function CredentialForm({
 			{adapterKey ? (
 				<Panel
 					description={
-						editing
+						editing && !stored
 							? t("Leave a field blank to keep the stored value.")
 							: t("What the adapter needs to reach the provider.")
 					}
@@ -154,6 +162,7 @@ export function CredentialForm({
 						adapterKey={adapterKey}
 						optional={editing}
 						required={required}
+						stored={stored}
 					/>
 				</Panel>
 			) : null}

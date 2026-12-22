@@ -27,12 +27,12 @@ import { useLocaleTag, useT } from "#i18n";
 
 import {
 	type CreateDeploymentInput,
+	type DeploymentDetail,
 	type AdapterSummary,
 	type CatalogModel,
 	retirementNotice,
 	retirementLabel,
 	catalogModelFor,
-	type Deployment,
 	retirementOf,
 } from "./common.ts";
 
@@ -81,7 +81,7 @@ export function DeploymentForm({
 }: {
 	adapters: AdapterSummary[];
 	/** Present when editing; the adapter of an existing deployment cannot change. */
-	existing?: Deployment;
+	existing?: DeploymentDetail;
 	/** Saved credentials that can fill this deployment's; those of other adapters are not offered. */
 	savedCredentials?: SavedCredential[];
 }) {
@@ -91,8 +91,11 @@ export function DeploymentForm({
 	const notify = useNotify();
 	const editing = existing !== undefined;
 	const [adapterKey, setAdapterKey] = useState(existing?.adapterKey ?? "");
-	/** A saved credential to copy from; typed fields still win over its values. */
-	const [credentialId, setCredentialId] = useState<string | null>(null);
+	/**
+	 * The saved credential picked, or `null` to type one. `undefined` until the operator touches it:
+	 * the picker then shows the one the deployment already holds.
+	 */
+	const [choice, setChoice] = useState<string | null>();
 	const [upstreamModel, setUpstreamModel] = useState(
 		existing?.upstreamModel ?? "",
 	);
@@ -134,8 +137,12 @@ export function DeploymentForm({
 	const offered = savedCredentials.filter(
 		(credential) => credential.adapterKey === adapterKey,
 	);
+	const stored = existing?.credentialSummary ?? undefined;
+	const heldId = stored?.saved?.id ?? null;
+	const selectedId = choice === undefined ? heldId : choice;
+	// The one it already holds changes nothing, so its fields stay on screen.
 	const filledFrom = offered.find(
-		(credential) => credential.id === credentialId,
+		(credential) => credential.id === selectedId && credential.id !== heldId,
 	);
 	const catalog = adapter?.models ?? [];
 	const catalogModel = catalogModelFor(catalog, upstreamModel);
@@ -193,7 +200,7 @@ export function DeploymentForm({
 		// A saved credential or typed fields, never both: picking one hides the inputs.
 		const credentials = filledFrom
 			? undefined
-			: readCredentialFields(form, required, t);
+			: readCredentialFields(form, required, t, stored);
 		const entry = custom
 			? parseCustomEntry(technical ?? JSON.stringify(customEntry), t)
 			: undefined;
@@ -297,7 +304,7 @@ export function DeploymentForm({
 								return;
 							}
 							setAdapterKey(key);
-							setCredentialId(null);
+							setChoice(null);
 							chooseUpstreamModel("");
 							setCustomEntry(
 								initialCustomEntry(
@@ -371,7 +378,12 @@ export function DeploymentForm({
 			</Panel>
 
 			<Panel
-				description={credentialsDescription(editing, filledFrom, t)}
+				description={credentialsDescription(
+					editing,
+					filledFrom,
+					editing && !stored,
+					t,
+				)}
 				title={t("Credentials")}
 			>
 				<div className="flex flex-col gap-4">
@@ -387,17 +399,19 @@ export function DeploymentForm({
 										: credential.name,
 								};
 							})}
-							label={t("Reuse credentials")}
-							onValueChange={setCredentialId}
+							label={editing ? t("Saved credential") : t("Reuse credentials")}
+							onValueChange={setChoice}
 							searchPlaceholder={t("Search credentials")}
-							value={credentialId}
+							value={selectedId}
 						/>
 					) : null}
 					{filledFrom ? null : (
 						<CredentialFields
 							adapterKey={adapterKey}
+							onEdit={() => setChoice(null)}
 							optional={editing}
 							required={required}
+							stored={stored}
 						/>
 					)}
 				</div>
@@ -592,6 +606,7 @@ function JsonField({
 function credentialsDescription(
 	editing: boolean,
 	filledFrom: SavedCredential | undefined,
+	unreadable: boolean,
 	t: Translate,
 ): string {
 	if (filledFrom) {
@@ -603,7 +618,8 @@ function credentialsDescription(
 					name: filledFrom.name,
 				});
 	}
-	return editing
+	// An editor whose stored credentials cannot be read starts empty.
+	return unreadable
 		? t("Leave a field blank to keep the stored value.")
 		: t("What the adapter needs to reach the provider.");
 }

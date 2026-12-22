@@ -10,6 +10,8 @@ import { dateFormat } from "#/shared/i18n/format.ts";
  * module with no server import at all.
  */
 export type Deployment = components["schemas"]["Deployment"];
+/** One deployment as its own page reads it: with what recognizes its stored credentials. */
+export type DeploymentDetail = components["schemas"]["DeploymentDetail"];
 export type CreateDeploymentInput = components["schemas"]["CreateDeployment"];
 export type UpdateDeploymentInput = components["schemas"]["UpdateDeployment"];
 

@@ -76,6 +76,8 @@ leaves the credential where it is.
 
 - `POST /admin/credentials` with `{ "name", "fromDeploymentId" }` saves the credentials a deployment
   already holds, so a key nobody can see any more can still be reused.
+- `GET /admin/deployments/{id}` returns `credentialSummary`: the stored field names, the same hint, the values that are not secrets (`values.baseUrl`, `values.apiVersion`),
+  and `saved` — the saved credential holding exactly those values now, or `null`.
 - Names are unique regardless of case, and the same secret cannot be saved twice for one adapter.
 - The secret is never returned. Responses carry the stored field names and a hint to recognize it:
   the API key's last four characters (only for keys of 16 characters or more) and the base URL's host.

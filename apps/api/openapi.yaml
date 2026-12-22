@@ -1264,7 +1264,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    $ref: "#/components/schemas/Deployment"
+                    $ref: "#/components/schemas/DeploymentDetail"
                 required:
                   - data
                 additionalProperties: false
@@ -1404,7 +1404,7 @@ paths:
                 type: object
                 properties:
                   data:
-                    $ref: "#/components/schemas/ProviderCredential"
+                    $ref: "#/components/schemas/ProviderCredentialDetail"
                 required:
                   - data
                 additionalProperties: false
@@ -8494,6 +8494,151 @@ components:
         - total
         - nextOffset
       additionalProperties: false
+    DeploymentDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        publicModel:
+          type: string
+        adapterKey:
+          type: string
+        upstreamModel:
+          type: string
+        label:
+          type:
+            - string
+            - "null"
+        failureDomain:
+          type:
+            - string
+            - "null"
+        metadata:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties: {}
+        custom:
+          type: boolean
+        catalogEntry:
+          anyOf:
+            - $ref: "#/components/schemas/CatalogEntry"
+            - type: "null"
+        retiresOn:
+          description: "For a catalog model the provider has scheduled for retirement: the first day it no longer serves it (UTC). Past that day the admin API refuses new deployments of the model, and the provider answering that it does not know the model becomes `model_retired`; routing still tries the deployment."
+          type: string
+          format: date
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+        pricing:
+          anyOf:
+            - $ref: "#/components/schemas/Pricing"
+            - type: "null"
+        transportOverrides:
+          $ref: "#/components/schemas/TransportOverrides"
+        executionPolicyOverrides:
+          $ref: "#/components/schemas/ExecutionPolicyOverridesOutput"
+        enabled:
+          type: boolean
+        weight:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        tpmLimit:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+        rpmLimit:
+          anyOf:
+            - type: integer
+              minimum: -9007199254740991
+              maximum: 9007199254740991
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+        credentialSummary:
+          anyOf:
+            - type: object
+              properties:
+                fields:
+                  type: array
+                  items:
+                    type: string
+                hint:
+                  type: object
+                  properties:
+                    apiKey:
+                      description: Last four characters of the API key, when it is long enough.
+                      type: string
+                    baseUrl:
+                      description: Host of the base URL.
+                      type: string
+                  additionalProperties: false
+                  description: Enough to recognize the credential, never to use it.
+                values:
+                  type: object
+                  properties:
+                    baseUrl:
+                      type: string
+                    apiVersion:
+                      type: string
+                  additionalProperties: false
+                  description: The stored fields that are not secrets, in full.
+                saved:
+                  anyOf:
+                    - type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                        name:
+                          type: string
+                      required:
+                        - id
+                        - name
+                      additionalProperties: false
+                    - type: "null"
+                  description: The saved credential holding exactly these values now, if any. A deployment keeps its own copy, so replacing that credential's secret ends the match.
+              required:
+                - fields
+                - hint
+                - values
+                - saved
+              additionalProperties: false
+            - type: "null"
+          description: Recognizes the stored credentials without revealing them. Null when they cannot be decrypted.
+      required:
+        - id
+        - publicModel
+        - adapterKey
+        - upstreamModel
+        - label
+        - failureDomain
+        - metadata
+        - custom
+        - catalogEntry
+        - pricing
+        - transportOverrides
+        - executionPolicyOverrides
+        - enabled
+        - weight
+        - tpmLimit
+        - rpmLimit
+        - createdAt
+        - updatedAt
+        - credentialSummary
+      additionalProperties: false
+      description: One deployment, with a summary of its stored credentials. The secrets are never included.
     ProviderCredential:
       type: object
       properties:
@@ -8538,6 +8683,63 @@ components:
         - updatedAt
       additionalProperties: false
       description: A saved provider credential. It fills deployments when they are created or edited; the secret is never returned.
+    ProviderCredentialDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        name:
+          type: string
+        adapterKey:
+          type: string
+        fields:
+          type: array
+          items:
+            type: string
+        hint:
+          type: object
+          properties:
+            apiKey:
+              description: Last four characters of the API key, when it is long enough.
+              type: string
+            baseUrl:
+              description: Host of the base URL.
+              type: string
+          additionalProperties: false
+          description: Enough to recognize the credential, never to use it.
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+        values:
+          anyOf:
+            - type: object
+              properties:
+                baseUrl:
+                  type: string
+                apiVersion:
+                  type: string
+              additionalProperties: false
+              description: The stored fields that are not secrets, in full.
+            - type: "null"
+          description: Null when the credential cannot be decrypted.
+      required:
+        - id
+        - name
+        - adapterKey
+        - fields
+        - hint
+        - createdAt
+        - updatedAt
+        - values
+      additionalProperties: false
+      description: One saved credential, with its non-secret values. The secrets are never returned.
     ToolProvider:
       type: object
       properties:

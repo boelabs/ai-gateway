@@ -1,5 +1,6 @@
 "use client";
 
+import { SecretInput } from "#/shared/components/SecretInput.tsx";
 import { Select, SelectItem } from "#/components/ui/select";
 import { ErrorNote } from "#/components/ui/page";
 import { Button } from "#/components/ui/button";
@@ -143,15 +144,13 @@ export function ToolProviderDialog({
 							name="name"
 							required
 						/>
-						<Input
-							autoComplete="off"
+						<SecretInput
 							description={
 								editing ? t("Leave blank to keep the stored key.") : undefined
 							}
 							label={t("API key")}
 							name="apiKey"
 							required={editing === null}
-							type="password"
 						/>
 						{type?.kind === "web_search" ? (
 							<Input

@@ -33,6 +33,19 @@ export function credentialHint(
 	return hint;
 }
 
+/** The fields that are not secrets, which an editor shows as they are stored. */
+export function credentialValues(credentials: Record<string, unknown>): {
+	baseUrl?: string;
+	apiVersion?: string;
+} {
+	const { baseUrl, apiVersion } = credentials;
+	return {
+		// Validated to carry no userinfo, query or fragment, so it holds no key.
+		...(typeof baseUrl === "string" ? { baseUrl } : {}),
+		...(typeof apiVersion === "string" ? { apiVersion } : {}),
+	};
+}
+
 function sealed(id: string, credentials: Record<string, unknown>) {
 	return {
 		secret: encryptJson(credentials, PURPOSE, id),

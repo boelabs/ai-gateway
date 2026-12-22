@@ -1,9 +1,9 @@
 import { validateRequiredCredentials } from "#credentials/validate.ts";
+import { decryptRecord, type EncEnvelope } from "#db/crypto.ts";
 import { getDeploymentById } from "#db/repos/deployments.ts";
 import { getAdapter } from "#adapters/registry.ts";
 import type { Adapter } from "#adapters/types.ts";
 import { GatewayError } from "#core/errors.ts";
-import { decryptRecord } from "#db/crypto.ts";
 
 import {
 	listProviderCredentialsForAdapter,
@@ -13,6 +13,8 @@ import {
 	insertProviderCredential,
 	updateProviderCredential,
 	openProviderCredential,
+	credentialValues,
+	credentialHint,
 } from "#db/repos/providerCredentials.ts";
 
 /**
@@ -81,15 +83,12 @@ function sameCredentials(
 	return canonical(a) === canonical(b);
 }
 
-/**
- * Saving the same secret twice under two names is how a rotation later misses one of them, so the
- * second save is refused and names the first.
- */
-async function assertNotSaved(
+/** The saved credential of this adapter holding exactly these fields and values, if any. */
+async function findSaved(
 	adapterKey: string,
 	credentials: Record<string, unknown>,
 	exceptId?: string,
-): Promise<void> {
+): Promise<ProviderCredentialRow | undefined> {
 	for (const row of await listProviderCredentialsForAdapter(adapterKey)) {
 		if (row.id === exceptId) {
 			continue;
@@ -101,14 +100,56 @@ async function assertNotSaved(
 			continue;
 		}
 		if (sameCredentials(stored, credentials)) {
-			throw new GatewayError({
-				class: "bad_request",
-				code: "credential_duplicate",
-				message: `These credentials are already saved as "${row.name}"`,
-				param: "credentials",
-			});
+			return row;
 		}
 	}
+}
+
+/**
+ * Saving the same secret twice under two names is how a rotation later misses one of them, so the
+ * second save is refused and names the first.
+ */
+async function assertNotSaved(
+	adapterKey: string,
+	credentials: Record<string, unknown>,
+	exceptId?: string,
+): Promise<void> {
+	const row = await findSaved(adapterKey, credentials, exceptId);
+	if (row) {
+		throw new GatewayError({
+			class: "bad_request",
+			code: "credential_duplicate",
+			message: `These credentials are already saved as "${row.name}"`,
+			param: "credentials",
+		});
+	}
+}
+
+/**
+ * What an operator may see of the credentials a deployment holds: the field names, the values that
+ * are not secrets, the same hint a saved credential shows, and the saved credential that currently holds these exact values. `null`
+ * when the envelope does not open, so the deployment can still be read and given new credentials.
+ */
+export async function summarizeDeploymentCredentials(deployment: {
+	adapterKey: string;
+	credentials: EncEnvelope;
+}) {
+	let credentials: Record<string, unknown>;
+	try {
+		credentials = decryptRecord(
+			deployment.credentials,
+			"deployment-credentials",
+		);
+	} catch {
+		return null;
+	}
+	const saved = await findSaved(deployment.adapterKey, credentials);
+	return {
+		fields: Object.keys(credentials).sort(),
+		hint: credentialHint(credentials),
+		values: credentialValues(credentials),
+		saved: saved ? { id: saved.id, name: saved.name } : null,
+	};
 }
 
 /** A concurrent save of the same name loses to the unique index; it reads like the pre-check. */

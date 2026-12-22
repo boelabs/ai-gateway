@@ -12,6 +12,17 @@ export type CreateCredentialInput =
 	components["schemas"]["CreateProviderCredential"];
 export type UpdateCredentialInput =
 	components["schemas"]["UpdateProviderCredential"];
+/** One saved credential as its own page reads it: with the values that are not secrets. */
+export type CredentialDetail =
+	components["schemas"]["ProviderCredentialDetail"];
+
+/** What an editor is told about the credentials already stored: enough to fill its fields. */
+export interface StoredCredentials {
+	fields: readonly string[];
+	/** The values that are not secrets. */
+	values: { baseUrl?: string; apiVersion?: string };
+	hint: { apiKey?: string };
+}
 
 /** Human labels for the credential fields adapters ask for; anything else shows its own name. */
 export const CREDENTIAL_LABELS: Record<string, Message> = {
@@ -43,16 +54,32 @@ export const CREDENTIAL_HEADERS = [
 ] as const;
 
 /**
- * The credential fields a form typed: one input per field the adapter requires (`cred_<field>`) and
- * the optional JSON of extra fields. Blank inputs are left out, so an editor keeps what is stored.
+ * The fields that get an input of their own: the adapter's required ones, plus a stored key or base
+ * URL it does not require.
+ */
+export function inputFields(
+	required: readonly string[],
+	stored?: StoredCredentials,
+): string[] {
+	const extra = ["apiKey", "baseUrl"].filter(
+		(field) => stored?.fields.includes(field) && !required.includes(field),
+	);
+	return [...required, ...extra];
+}
+
+/**
+ * The credential fields a form typed: one input per field (`cred_<field>`) and the optional JSON of
+ * extra fields. Blank inputs are left out, so an editor keeps what is stored. A stored value the form
+ * was filled with is left out when unchanged, and sent as `null` when it was removed.
  */
 export function readCredentialFields(
 	form: FormData,
 	required: readonly string[],
 	t: Translate = english,
+	stored?: StoredCredentials,
 ): Record<string, unknown> {
 	const credentials: Record<string, unknown> = {};
-	for (const field of required) {
+	for (const field of inputFields(required, stored)) {
 		const value = String(form.get(`cred_${field}`) ?? "").trim();
 		if (value) {
 			credentials[field] = value;
@@ -63,5 +90,13 @@ export function readCredentialFields(
 		t("Extra credentials"),
 		t,
 	);
-	return extra ? { ...credentials, ...extra } : credentials;
+	Object.assign(credentials, extra);
+	for (const [field, value] of Object.entries(stored?.values ?? {})) {
+		if (!(field in credentials)) {
+			credentials[field] = null;
+		} else if (credentials[field] === value) {
+			delete credentials[field];
+		}
+	}
+	return credentials;
 }

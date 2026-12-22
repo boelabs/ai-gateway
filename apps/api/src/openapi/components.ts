@@ -1540,6 +1540,57 @@ export const Deployment = z
 			"A deployment as returned by the admin API. Credentials are never included, encrypted or otherwise.",
 	});
 
+const CredentialHint = z
+	.object({
+		apiKey: z.string().optional().meta({
+			description:
+				"Last four characters of the API key, when it is long enough.",
+		}),
+		baseUrl: z
+			.string()
+			.optional()
+			.meta({ description: "Host of the base URL." }),
+	})
+	.meta({
+		description: "Enough to recognize the credential, never to use it.",
+	});
+
+const CredentialValues = z
+	.object({
+		baseUrl: z.string().optional(),
+		apiVersion: z.string().optional(),
+	})
+	.meta({ description: "The stored fields that are not secrets, in full." });
+
+export const DeploymentDetail = z
+	.object({
+		...Deployment.shape,
+		credentialSummary: z
+			.union([
+				z.object({
+					fields: z.array(z.string()),
+					hint: CredentialHint,
+					values: CredentialValues,
+					saved: z
+						.union([z.object({ id: z.uuid(), name: z.string() }), z.null()])
+						.meta({
+							description:
+								"The saved credential holding exactly these values now, if any. A deployment keeps its own copy, so replacing that credential's secret ends the match.",
+						}),
+				}),
+				z.null(),
+			])
+			.meta({
+				description:
+					"Recognizes the stored credentials without revealing them. Null when they cannot be decrypted.",
+			}),
+	})
+	.meta({
+		id: "DeploymentDetail",
+		description:
+			"One deployment, with a summary of its stored credentials. The secrets are never included.",
+	});
+
 export const ProviderCredential = z
 	.object({
 		id: z.uuid(),
@@ -1547,20 +1598,7 @@ export const ProviderCredential = z
 		adapterKey: z.string(),
 		/** Credential field names stored, so a client knows what it will fill. */
 		fields: z.array(z.string()),
-		hint: z
-			.object({
-				apiKey: z.string().optional().meta({
-					description:
-						"Last four characters of the API key, when it is long enough.",
-				}),
-				baseUrl: z
-					.string()
-					.optional()
-					.meta({ description: "Host of the base URL." }),
-			})
-			.meta({
-				description: "Enough to recognize the credential, never to use it.",
-			}),
+		hint: CredentialHint,
 		createdAt: timestamp,
 		updatedAt: timestamp,
 	})
@@ -1568,6 +1606,19 @@ export const ProviderCredential = z
 		id: "ProviderCredential",
 		description:
 			"A saved provider credential. It fills deployments when they are created or edited; the secret is never returned.",
+	});
+
+export const ProviderCredentialDetail = z
+	.object({
+		...ProviderCredential.shape,
+		values: z.union([CredentialValues, z.null()]).meta({
+			description: "Null when the credential cannot be decrypted.",
+		}),
+	})
+	.meta({
+		id: "ProviderCredentialDetail",
+		description:
+			"One saved credential, with its non-secret values. The secrets are never returned.",
 	});
 
 export const ToolProvider = z

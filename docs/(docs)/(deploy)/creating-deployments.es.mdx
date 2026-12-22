@@ -67,6 +67,7 @@ POST /admin/deployments
 Una credencial guardada es una **fuente, no una dependencia**: el deployment guarda su propia copia cifrada. Reemplazar o eliminar después la credencial guardada no cambia ningún deployment, y eliminar un deployment deja la credencial donde está.
 
 - `POST /admin/credentials` con `{ "name", "fromDeploymentId" }` guarda las credenciales que ya tiene un deployment, así que una clave que ya nadie puede ver se puede reutilizar.
+- `GET /admin/deployments/{id}` devuelve `credentialSummary`: los nombres de los campos guardados, la misma pista, los valores que no son secretos (`values.baseUrl`, `values.apiVersion`) y `saved`, la credencial guardada que tiene ahora exactamente esos valores, o `null`.
 - Los nombres son únicos sin distinguir mayúsculas, y el mismo secreto no se puede guardar dos veces para un adapter.
 - El secreto nunca se devuelve. Las respuestas incluyen los nombres de los campos guardados y una pista para reconocerla: los últimos cuatro caracteres de la API key (solo en claves de 16 caracteres o más) y el host de la base URL.
 

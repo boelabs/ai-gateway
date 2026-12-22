@@ -3,6 +3,7 @@ import { api, unwrap } from "#/shared/api/client.ts";
 import type {
 	CreateCredentialInput,
 	UpdateCredentialInput,
+	CredentialDetail,
 	SavedCredential,
 } from "./common.ts";
 
@@ -32,7 +33,7 @@ export async function savedCredentials(): Promise<SavedCredential[]> {
 /** One credential, never its secret; `null` when no credential has that id. */
 export async function getCredential(
 	id: string,
-): Promise<SavedCredential | null> {
+): Promise<CredentialDetail | null> {
 	const result = await api.GET("/admin/credentials/{id}", {
 		params: { path: { id } },
 	});

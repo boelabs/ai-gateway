@@ -4656,6 +4656,59 @@ export interface components {
             nextCursor?: string | null;
             totalIsLowerBound?: boolean;
         };
+        /** @description One deployment, with a summary of its stored credentials. The secrets are never included. */
+        DeploymentDetail: {
+            /** Format: uuid */
+            id: string;
+            publicModel: string;
+            adapterKey: string;
+            upstreamModel: string;
+            label: string | null;
+            failureDomain: string | null;
+            metadata: {
+                [key: string]: unknown;
+            };
+            custom: boolean;
+            catalogEntry: components["schemas"]["CatalogEntry"] | null;
+            /**
+             * Format: date
+             * @description For a catalog model the provider has scheduled for retirement: the first day it no longer serves it (UTC). Past that day the admin API refuses new deployments of the model, and the provider answering that it does not know the model becomes `model_retired`; routing still tries the deployment.
+             */
+            retiresOn?: string;
+            pricing: components["schemas"]["Pricing"] | null;
+            transportOverrides: components["schemas"]["TransportOverrides"];
+            executionPolicyOverrides: components["schemas"]["ExecutionPolicyOverridesOutput"];
+            enabled: boolean;
+            weight: number;
+            tpmLimit: number | null;
+            rpmLimit: number | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Recognizes the stored credentials without revealing them. Null when they cannot be decrypted. */
+            credentialSummary: {
+                fields: string[];
+                /** @description Enough to recognize the credential, never to use it. */
+                hint: {
+                    /** @description Last four characters of the API key, when it is long enough. */
+                    apiKey?: string;
+                    /** @description Host of the base URL. */
+                    baseUrl?: string;
+                };
+                /** @description The stored fields that are not secrets, in full. */
+                values: {
+                    baseUrl?: string;
+                    apiVersion?: string;
+                };
+                /** @description The saved credential holding exactly these values now, if any. A deployment keeps its own copy, so replacing that credential's secret ends the match. */
+                saved: {
+                    /** Format: uuid */
+                    id: string;
+                    name: string;
+                } | null;
+            } | null;
+        };
         /** @description A saved provider credential. It fills deployments when they are created or edited; the secret is never returned. */
         ProviderCredential: {
             /** Format: uuid */
@@ -4674,6 +4727,30 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        /** @description One saved credential, with its non-secret values. The secrets are never returned. */
+        ProviderCredentialDetail: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            adapterKey: string;
+            fields: string[];
+            /** @description Enough to recognize the credential, never to use it. */
+            hint: {
+                /** @description Last four characters of the API key, when it is long enough. */
+                apiKey?: string;
+                /** @description Host of the base URL. */
+                baseUrl?: string;
+            };
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Null when the credential cannot be decrypted. */
+            values: {
+                baseUrl?: string;
+                apiVersion?: string;
+            } | null;
         };
         /** @description An external service the gateway runs server tools with when the model's provider cannot. The key is never returned. */
         ToolProvider: {
@@ -6174,7 +6251,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["Deployment"];
+                        data: components["schemas"]["DeploymentDetail"];
                     };
                 };
             };
@@ -6310,7 +6387,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["ProviderCredential"];
+                        data: components["schemas"]["ProviderCredentialDetail"];
                     };
                 };
             };
