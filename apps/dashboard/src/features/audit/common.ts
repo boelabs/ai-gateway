@@ -1,3 +1,4 @@
+import { msg } from "#/shared/i18n/translate.ts";
 /**
  * `POST /admin/keys` → `POST` + `/admin/keys`, so a table can weight the verb differently.
  *
@@ -22,11 +23,11 @@ export function splitAction(action: string): {
  * and the real table cannot drift apart.
  */
 export const AUDIT_HEADERS = [
-	"When",
-	"Actor",
-	"Action",
-	"Target",
-	"Kind",
-	"Result",
+	msg("When"),
+	msg("Actor"),
+	msg("Action"),
+	msg("Target"),
+	msg("Kind"),
+	msg("Result"),
 	"IP",
 ] as const;

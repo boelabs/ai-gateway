@@ -8,6 +8,7 @@ import { ErrorNote } from "#/components/ui/page";
 import { Button } from "#/components/ui/button";
 import { Status } from "#/components/ui/status";
 import { Markdown } from "./Markdown";
+import { useT } from "#i18n";
 
 import {
 	MESSAGE_ACTION_ICON,
@@ -49,6 +50,7 @@ export function Conversation({
 	onCopy: (text: string) => Promise<void>;
 	onRegenerate: (messageId: string) => void;
 }) {
+	const t = useT();
 	const displayMessages: PlaygroundMessage[] =
 		busy && messages.at(-1)?.role !== "assistant"
 			? [
@@ -73,13 +75,17 @@ export function Conversation({
 		<div className="mx-auto flex w-full flex-col gap-10 pb-8 sm:max-w-2xl xl:max-w-3xl">
 			{groups.map((group) => (
 				<section
-					aria-label="Conversation turn"
+					aria-label={t("Conversation turn")}
 					className="flex w-full flex-col gap-4 px-4 last:min-h-[calc(var(--transcript-height,0px)-3.5rem)]"
 					key={group[0].id}
 				>
 					{group.map((message) => (
 						<article
-							aria-label={`${message.role === "user" ? "You" : "Assistant"} message`}
+							aria-label={
+								message.role === "user"
+									? t("You message")
+									: t("Assistant message")
+							}
 							className={
 								message.role === "user"
 									? "group/message ml-auto flex min-h-17 w-full max-w-[90%] flex-col items-end gap-1"
@@ -89,7 +95,7 @@ export function Conversation({
 						>
 							{message.metadata?.state === "stopped" ? (
 								<div className="mb-1 text-xs text-fg-muted">
-									<Status tone="muted">Stopped</Status>
+									<Status tone="muted">{t("Stopped")}</Status>
 								</div>
 							) : null}
 							{message.role === "user" ? (
@@ -142,13 +148,15 @@ export function Conversation({
 											part.url.startsWith("data:image/") ? (
 												// biome-ignore lint/performance/noImgElement: a data:/blob: attachment URL, which next/image has nothing to optimise
 												<img
-													alt={part.filename ?? "Attached image"}
+													alt={part.filename ?? t("Attached image")}
 													className="max-h-64 max-w-full rounded-lg object-contain"
 													src={part.url}
 												/>
 											) : (
 												<span className="text-xs break-all">
-													Attachment: {part.filename ?? part.mediaType}
+													{t("Attachment: {name}", {
+														name: part.filename ?? part.mediaType,
+													})}
 												</span>
 											)}
 										</div>
@@ -175,7 +183,9 @@ export function Conversation({
 								<div className="flex w-fit gap-1 self-end px-2 opacity-100 transition-opacity lg:opacity-0 lg:group-focus-within/message:opacity-100 lg:group-hover/message:opacity-100">
 									<CopyAction
 										label={
-											message.role === "user" ? "Copy message" : "Copy response"
+											message.role === "user"
+												? t("Copy message")
+												: t("Copy response")
 										}
 										onCopy={onCopy}
 										text={message.parts
@@ -196,7 +206,7 @@ export function Conversation({
 								>
 									<CopyAction
 										disabled={isStreaming(message)}
-										label="Copy response"
+										label={t("Copy response")}
 										onCopy={onCopy}
 										text={message.parts
 											.filter((part) => part.type === "text")
@@ -205,7 +215,7 @@ export function Conversation({
 									/>
 									{
 										<Button
-											aria-label="Regenerate response"
+											aria-label={t("Regenerate response")}
 											className={MESSAGE_ACTION}
 											disabled={busy || isStreaming(message)}
 											mode="icon"
@@ -230,7 +240,7 @@ export function Conversation({
 				</section>
 			))}
 			{error && !failedId ? (
-				<section aria-label="Conversation turn" className="px-4">
+				<section aria-label={t("Conversation turn")} className="px-4">
 					<ErrorNote width="fit-content">{error}</ErrorNote>
 				</section>
 			) : null}

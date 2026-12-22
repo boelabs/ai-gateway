@@ -3,6 +3,7 @@
 import { ArrowUpRightIcon, BookOpenIcon } from "@phosphor-icons/react/dist/ssr";
 import { createContext, use } from "react";
 import { NAV_ROW } from "./navigation.ts";
+import { useT } from "#i18n";
 
 /**
  * Where operators read the documentation (`DOCS_URL`), or `null` without it. A promise, like the
@@ -32,6 +33,7 @@ export function useDocsUrl(): string | null {
  * with a quiet ↗. Nothing at all without `DOCS_URL`.
  */
 export function DocsLink({ onNavigate }: { onNavigate?: () => void }) {
+	const t = useT();
 	const href = useDocsUrl();
 	if (!href) {
 		return null;
@@ -45,9 +47,9 @@ export function DocsLink({ onNavigate }: { onNavigate?: () => void }) {
 			target="_blank"
 		>
 			<BookOpenIcon aria-hidden="true" />
-			<span className="min-w-0 flex-1 truncate">Documentation</span>
+			<span className="min-w-0 flex-1 truncate">{t("Documentation")}</span>
 			<ArrowUpRightIcon aria-hidden="true" className="text-muted-foreground" />
-			<span className="sr-only">(opens in a new tab)</span>
+			<span className="sr-only">{t("(opens in a new tab)")}</span>
 		</a>
 	);
 }

@@ -1,3 +1,9 @@
+import {
+	english,
+	type Message,
+	msg,
+	type Translate,
+} from "#/shared/i18n/translate.ts";
 /**
  * Words for what the gateway recorded about a request. Pure, so the table, the detail view and the
  * page skeleton can all import it.
@@ -35,56 +41,64 @@ export function formatBytes(bytes: number | null | undefined): string {
 
 /** Who a failure belongs to, as recorded on the attempt. */
 export const FAILURE_OWNERS = [
-	{ value: "provider", label: "Provider errors" },
-	{ value: "gateway_deadline", label: "Gateway deadlines" },
-	{ value: "client", label: "Rejected or cancelled" },
-	{ value: "deployment_config", label: "Deployment misconfigured" },
-	{ value: "gateway", label: "Gateway errors" },
+	{ value: "provider", label: msg("Provider errors") },
+	{ value: "gateway_deadline", label: msg("Gateway deadlines") },
+	{ value: "client", label: msg("Rejected or cancelled") },
+	{ value: "deployment_config", label: msg("Deployment misconfigured") },
+	{ value: "gateway", label: msg("Gateway errors") },
 ] as const;
 
 export type FailureOwner = (typeof FAILURE_OWNERS)[number]["value"];
 
-const PHASES: Record<string, string> = {
-	connect: "no response",
-	response: "response",
-	stream: "mid-stream",
-	client: "client",
-	gateway: "before upstream",
+const PHASES: Record<string, Message> = {
+	connect: msg("no response"),
+	response: msg("response"),
+	stream: msg("mid-stream"),
+	client: msg("client"),
+	gateway: msg("before upstream"),
 	// Recorded before phases were explicit.
-	headers: "response",
-	streaming: "response",
-	first_progress: "first output",
-	rendering: "client",
+	headers: msg("response"),
+	streaming: msg("response"),
+	first_progress: msg("first output"),
+	rendering: msg("client"),
 };
 
-export function phaseLabel(phase: string | null | undefined): string | null {
+export function phaseLabel(
+	phase: string | null | undefined,
+	t: Translate = english,
+): string | null {
 	if (!phase) {
 		return null;
 	}
-	return PHASES[phase] ?? phase;
+	const known = PHASES[phase];
+	return known ? t(known) : phase;
 }
 
-const KINDS: Record<string, string> = {
-	upstream_server: "server error",
-	bad_request: "bad request",
-	rate_limit: "rate limited",
-	context_window: "context too long",
-	content_policy: "content policy",
-	truncated: "stream cut",
-	protocol: "protocol error",
-	network: "network",
-	timeout: "timeout",
-	cancelled: "cancelled",
-	auth: "auth",
-	configuration: "configuration",
-	internal: "internal",
+const KINDS: Record<string, Message> = {
+	upstream_server: msg("server error"),
+	bad_request: msg("bad request"),
+	rate_limit: msg("rate limited"),
+	context_window: msg("context too long"),
+	content_policy: msg("content policy"),
+	truncated: msg("stream cut"),
+	protocol: msg("protocol error"),
+	network: msg("network"),
+	timeout: msg("timeout"),
+	cancelled: msg("cancelled"),
+	auth: msg("auth"),
+	configuration: msg("configuration"),
+	internal: msg("internal"),
 };
 
-export function kindLabel(kind: string | null | undefined): string | null {
+export function kindLabel(
+	kind: string | null | undefined,
+	t: Translate = english,
+): string | null {
 	if (!kind) {
 		return null;
 	}
-	return KINDS[kind] ?? kind.replaceAll("_", " ");
+	const known = KINDS[kind];
+	return known ? t(known) : kind.replaceAll("_", " ");
 }
 
 export interface FailureSummary {
@@ -98,25 +112,29 @@ export interface FailureSummary {
  * One short phrase for a failure: whose it was, what it was, and the provider's status when there
  * was one. "Upstream 503 · server error", "Deadline · response", "Rejected 400 · bad request".
  */
-export function causeLabel(failure: FailureSummary | null | undefined): string {
+export function causeLabel(
+	failure: FailureSummary | null | undefined,
+	t: Translate = english,
+): string {
 	if (!failure) {
 		return "—";
 	}
 	const status = failure.providerStatus ? ` ${failure.providerStatus}` : "";
-	const kind = kindLabel(failure.kind);
+	const kind = kindLabel(failure.kind, t);
+	const suffix = `${status}${kind ? ` · ${kind}` : ""}`;
 	switch (failure.owner) {
 		case "gateway_deadline":
-			return `Deadline · ${phaseLabel(failure.phase) ?? "response"}`;
+			return `${t("Deadline")} · ${phaseLabel(failure.phase, t) ?? t("response")}`;
 		case "client":
 			return failure.kind === "cancelled"
-				? "Client left"
-				: `Rejected${status}${kind ? ` · ${kind}` : ""}`;
+				? t("Client left")
+				: `${t("Rejected")}${suffix}`;
 		case "deployment_config":
-			return `Misconfigured${status}${kind ? ` · ${kind}` : ""}`;
+			return `${t("Misconfigured")}${suffix}`;
 		case "gateway":
-			return `Gateway · ${kind ?? "internal"}`;
+			return `Gateway · ${kind ?? t("internal")}`;
 		default:
-			return `Upstream${status}${kind ? ` · ${kind}` : ""}`;
+			return `Upstream${suffix}`;
 	}
 }
 

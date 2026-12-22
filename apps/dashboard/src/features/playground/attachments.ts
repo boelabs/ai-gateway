@@ -1,3 +1,4 @@
+import { english, type Translate } from "#/shared/i18n/translate.ts";
 import type { PublicEndpoint } from "./api";
 import type { FileUIPart } from "ai";
 
@@ -22,15 +23,22 @@ export function attachmentTypes(
 	];
 }
 
-export function validateAttachments(files: File[], accepted: string[]): void {
+export function validateAttachments(
+	files: File[],
+	accepted: string[],
+	t: Translate = english,
+): void {
 	for (const file of files) {
 		if (!accepted.includes(file.type)) {
 			throw new Error(
-				`${file.name}: this file type is not supported by the selected model and endpoint.`,
+				t(
+					"{name}: this file type is not supported by the selected model and endpoint.",
+					{ name: file.name },
+				),
 			);
 		}
 		if (!file.size) {
-			throw new Error(`${file.name}: the file is empty.`);
+			throw new Error(t("{name}: the file is empty.", { name: file.name }));
 		}
 	}
 }
@@ -38,20 +46,30 @@ export function validateAttachments(files: File[], accepted: string[]): void {
 export async function readAttachments(
 	files: File[],
 	accepted: string[],
+	t: Translate = english,
 ): Promise<FileUIPart[]> {
-	validateAttachments(files, accepted);
+	validateAttachments(files, accepted, t);
 	return Promise.all(
 		files.map(
 			(file) =>
 				new Promise<FileUIPart>((resolve, reject) => {
 					const reader = new FileReader();
 					reader.onerror = () =>
-						reject(reader.error ?? new Error(`Could not read ${file.name}.`));
+						reject(
+							reader.error ??
+								new Error(t("Could not read {name}.", { name: file.name })),
+						);
 					reader.onabort = () =>
-						reject(new Error(`Reading ${file.name} was cancelled.`));
+						reject(
+							new Error(
+								t("Reading {name} was cancelled.", { name: file.name }),
+							),
+						);
 					reader.onload = () => {
 						if (typeof reader.result !== "string") {
-							reject(new Error(`Could not read ${file.name}.`));
+							reject(
+								new Error(t("Could not read {name}.", { name: file.name })),
+							);
 							return;
 						}
 						resolve({

@@ -1,12 +1,14 @@
 "use client";
 
 import { type Column, DataTable } from "#/components/ui/datatable";
+import { numberFormat } from "#/shared/i18n/format.ts";
 import { Section } from "#/shared/components/Section";
 import { actorName, isKeyActor } from "./actors.ts";
 import { EmptyState } from "#/components/ui/page";
 import { downloadCsv } from "#/shared/lib/csv.ts";
 import { Button } from "#/components/ui/button";
 import { cacheReuseRate } from "./cache-usage";
+import { useT, useLocaleTag } from "#i18n";
 import type { UsageRow } from "./api";
 
 import {
@@ -14,22 +16,19 @@ import {
 	UsersIcon as IconUsers,
 } from "@phosphor-icons/react/dist/ssr";
 
-const count = new Intl.NumberFormat("en-US");
-const compact = new Intl.NumberFormat("en-US", {
-	notation: "compact",
-	maximumFractionDigits: 1,
-});
-const percent = new Intl.NumberFormat("en-US", {
-	style: "percent",
-	maximumFractionDigits: 1,
-});
-
-function cost(cents: number): string {
-	return `$${(cents / 100).toFixed(cents > 0 && cents < 100 ? 4 : 2)}`;
+function cost(cents: number, tag: string): string {
+	const digits = cents > 0 && cents < 100 ? 4 : 2;
+	return numberFormat(tag, {
+		style: "currency",
+		currency: "USD",
+		minimumFractionDigits: digits,
+		maximumFractionDigits: digits,
+	}).format(cents / 100);
 }
 
 /** Spend per key is the number that ends up in someone else's spreadsheet. */
 function ExportButton({ rows }: { rows: readonly UsageRow[] }) {
+	const t = useT();
 	return (
 		<Button
 			disabled={rows.length === 0}
@@ -53,7 +52,7 @@ function ExportButton({ rows }: { rows: readonly UsageRow[] }) {
 			variant="secondary"
 		>
 			<IconDownload aria-hidden />
-			Export
+			{t("Export")}
 		</Button>
 	);
 }
@@ -69,6 +68,17 @@ export function ActorUsage({
 	rows: readonly UsageRow[];
 	keyNames: Readonly<Record<string, string>>;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
+	const count = numberFormat(tag);
+	const compact = numberFormat(tag, {
+		notation: "compact",
+		maximumFractionDigits: 1,
+	});
+	const percent = numberFormat(tag, {
+		style: "percent",
+		maximumFractionDigits: 1,
+	});
 	const sorted = [...rows].sort(
 		(a, b) => b.consumerCostCents - a.consumerCostCents,
 	);
@@ -76,21 +86,23 @@ export function ActorUsage({
 	const columns: Column<UsageRow>[] = [
 		{
 			key: "actor",
-			header: "Name",
+			header: t("Name"),
 			render: (row) => (
 				<span
 					className="block truncate font-medium"
-					title={`${isKeyActor(row.key) ? "API key" : "Operator"} · ${row.key ?? "—"}`}
+					title={`${isKeyActor(row.key) ? t("API key") : t("Operator")} · ${row.key ?? "—"}`}
 				>
-					{actorName(row.key, keyNames)}
+					{actorName(row.key, keyNames, t)}
 				</span>
 			),
 			compare: (a, b) =>
-				actorName(a.key, keyNames).localeCompare(actorName(b.key, keyNames)),
+				actorName(a.key, keyNames, t).localeCompare(
+					actorName(b.key, keyNames, t),
+				),
 		},
 		{
 			key: "requests",
-			header: "Requests",
+			header: t("Requests"),
 			align: "end",
 			render: (row) => (
 				<span className="tabular-nums">{count.format(row.requests)}</span>
@@ -99,12 +111,16 @@ export function ActorUsage({
 		},
 		{
 			key: "tokens",
-			header: "Tokens",
+			header: t("Tokens"),
 			align: "end",
 			render: (row) => (
 				<span
 					className="tabular-nums"
-					title={`${count.format(row.totalTokens)} · ${count.format(row.promptTokens)} in · ${count.format(row.completionTokens)} out`}
+					title={t("{count} · {count2} in · {count3} out", {
+						count: count.format(row.totalTokens),
+						count2: count.format(row.promptTokens),
+						count3: count.format(row.completionTokens),
+					})}
 				>
 					{compact.format(row.totalTokens)}
 				</span>
@@ -113,7 +129,7 @@ export function ActorUsage({
 		},
 		{
 			key: "reuse",
-			header: "Cache reuse",
+			header: t("Cache reuse"),
 			align: "end",
 			render: (row) => {
 				const reuse = cacheReuseRate(row);
@@ -127,18 +143,20 @@ export function ActorUsage({
 		},
 		{
 			key: "cost",
-			header: "Cost",
+			header: t("Cost"),
 			align: "end",
 			render: (row) => (
 				<span
 					className="font-medium tabular-nums"
 					title={
 						totalCost > 0
-							? `${percent.format(row.consumerCostCents / totalCost)} of the period's cost`
+							? t("{percent} of the period's cost", {
+									percent: percent.format(row.consumerCostCents / totalCost),
+								})
 							: undefined
 					}
 				>
-					{cost(row.consumerCostCents)}
+					{cost(row.consumerCostCents, tag)}
 				</span>
 			),
 			compare: (a, b) => a.consumerCostCents - b.consumerCostCents,
@@ -147,26 +165,29 @@ export function ActorUsage({
 	return (
 		<Section
 			action={<ExportButton rows={sorted} />}
-			description="Spend per API key or operator, playground included."
-			title="By API key"
+			description={t("Spend per API key or operator, playground included.")}
+			title={t("By API key")}
 		>
 			<DataTable
-				caption="Usage by API key or operator"
+				caption={t("Usage by API key or operator")}
 				columns={columns}
 				emptyMessage={
 					<EmptyState
-						description="Requests, tokens and cost per key appear here as traffic arrives."
+						description={t(
+							"Requests, tokens and cost per key appear here as traffic arrives.",
+						)}
 						framed={false}
 						icon={IconUsers}
-						title="No usage in this period"
+						title={t("No usage in this period")}
 					/>
 				}
 				pagination={{ pageSize: 10 }}
 				rowKey={(row) => row.key ?? "none"}
 				rows={sorted}
 				search={{
-					getText: (row) => `${actorName(row.key, keyNames)} ${row.key ?? ""}`,
-					placeholder: "Search keys…",
+					getText: (row) =>
+						`${actorName(row.key, keyNames, t)} ${row.key ?? ""}`,
+					placeholder: t("Search keys…"),
 				}}
 			/>
 		</Section>

@@ -1,5 +1,6 @@
 "use client";
 
+import type { Translate } from "#/shared/i18n/translate.ts";
 import { SearchableSelect } from "#/components/ui/select";
 import { Textarea } from "#/components/ui/textarea";
 import { saveInstanceAction } from "./actions.ts";
@@ -10,6 +11,7 @@ import { Switch } from "#/components/ui/switch";
 import { Input } from "#/components/ui/input";
 import { Form } from "#/components/ui/form";
 import { useState } from "react";
+import { useT } from "#i18n";
 
 import {
 	DialogDescription,
@@ -34,6 +36,7 @@ export interface InstanceDraft {
 function parseJson(
 	raw: string,
 	field: string,
+	t: Translate,
 ): Record<string, unknown> | undefined {
 	const text = raw.trim();
 	if (text === "") {
@@ -43,10 +46,12 @@ function parseJson(
 	try {
 		parsed = JSON.parse(text);
 	} catch (cause) {
-		throw new Error(`${field} is not valid JSON.`, { cause });
+		throw new Error(t("{label} is not valid JSON.", { label: field }), {
+			cause,
+		});
 	}
 	if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) {
-		throw new Error(`${field} must be a JSON object.`);
+		throw new Error(t("{label} must be a JSON object.", { label: field }));
 	}
 	return parsed as Record<string, unknown>;
 }
@@ -69,6 +74,7 @@ export function InstanceDialog({
 	onClose: () => void;
 	onSaved: () => Promise<void> | void;
 }) {
+	const t = useT();
 	const editing = draft?.id !== "" && draft !== null && draft.definition !== "";
 	const [definition, setDefinition] = useState(draft?.definition ?? "");
 	const [enabled, setEnabled] = useState(draft?.enabled ?? true);
@@ -87,8 +93,12 @@ export function InstanceDialog({
 		setPending(true);
 		const form = new FormData(event.currentTarget);
 		try {
-			const match = parseJson(String(form.get("match") ?? ""), "Match");
-			const config = parseJson(String(form.get("config") ?? ""), "Config");
+			const match = parseJson(String(form.get("match") ?? ""), t("Match"), t);
+			const config = parseJson(
+				String(form.get("config") ?? ""),
+				t("Config"),
+				t,
+			);
 			const priority = Number(form.get("priority") ?? 0);
 			const body: Omit<InstanceInput, "id"> = {
 				definition,
@@ -110,7 +120,9 @@ export function InstanceDialog({
 			onClose();
 		} catch (cause) {
 			setError(
-				cause instanceof Error ? cause.message : "Could not save the instance.",
+				cause instanceof Error
+					? cause.message
+					: t("Could not save the instance."),
 			);
 		} finally {
 			setPending(false);
@@ -119,14 +131,15 @@ export function InstanceDialog({
 
 	return (
 		<Modal isOpen={draft !== null} onOpenChange={(open) => !open && onClose()}>
-			<Dialog aria-label="Extension instance" layout="sectioned">
+			<Dialog aria-label={t("Extension instance")} layout="sectioned">
 				<DialogHeader>
 					<DialogTitle>
-						{editing ? "Edit instance" : "New instance"}
+						{editing ? t("Edit instance") : t("New instance")}
 					</DialogTitle>
 					<DialogDescription>
-						An instance is one definition, running with one configuration. The
-						same definition can run several times with different matches.
+						{t(
+							"An instance is one definition, running with one configuration. The same definition can run several times with different matches.",
+						)}
 					</DialogDescription>
 				</DialogHeader>
 
@@ -136,56 +149,66 @@ export function InstanceDialog({
 							<Input
 								autoFocus
 								defaultValue={draft?.id ?? ""}
-								description="Stable name you will see in logs and in the reset action."
-								label="Instance id"
+								description={t(
+									"Stable name you will see in logs and in the reset action.",
+								)}
+								label={t("Instance id")}
 								name="id"
 								placeholder="example-default"
 								required
 							/>
 						)}
 						<SearchableSelect
-							description="An uploaded artifact. Upload the code first if the list is empty."
+							description={t(
+								"An uploaded artifact. Upload the code first if the list is empty.",
+							)}
 							items={definitions.map((key) => ({ value: key, label: key }))}
-							label="Definition"
+							label={t("Definition")}
 							onValueChange={(key) => setDefinition(key ?? "")}
-							searchPlaceholder="Search definitions"
+							searchPlaceholder={t("Search definitions")}
 							value={definition}
 						/>
 						<Input
 							defaultValue={String(draft?.priority ?? 0)}
-							description="Lower runs first when several instances handle the same hook."
-							label="Priority"
+							description={t(
+								"Lower runs first when several instances handle the same hook.",
+							)}
+							label={t("Priority")}
 							name="priority"
 							type="number"
 						/>
 						<Textarea
 							defaultValue={draft?.match ?? ""}
-							description="Narrows which requests reach this instance. Empty means every request."
-							label="Match (JSON)"
+							description={t(
+								"Narrows which requests reach this instance. Empty means every request.",
+							)}
+							label={t("Match (JSON)")}
 							name="match"
 							placeholder='{ "publicModel": "gpt-5.6-luna" }'
 							rows={3}
 						/>
 						<Textarea
 							defaultValue={draft?.config ?? ""}
-							description="Validated against the schema the definition declares."
-							label="Config (JSON)"
+							description={t(
+								"Validated against the schema the definition declares.",
+							)}
+							label={t("Config (JSON)")}
 							name="config"
 							rows={5}
 						/>
 
 						<div className="flex flex-col gap-3 pt-1">
 							<Switch checked={enabled} onCheckedChange={setEnabled}>
-								Enabled
+								{t("Enabled")}
 							</Switch>
 							<div className="flex flex-col gap-1">
 								<Switch checked={critical} onCheckedChange={setCritical}>
-									Critical
+									{t("Critical")}
 								</Switch>
 								<p className="max-w-xl text-xs text-fg-muted">
-									A critical instance failing takes the request down with it. A
-									non-critical one is skipped after repeated failures and the
-									request continues without it.
+									{t(
+										"A critical instance failing takes the request down with it. A non-critical one is skipped after repeated failures and the request continues without it.",
+									)}
 								</p>
 							</div>
 						</div>
@@ -194,10 +217,10 @@ export function InstanceDialog({
 					</DialogBody>
 					<DialogFooter>
 						<Button onClick={onClose} variant="secondary">
-							Cancel
+							{t("Cancel")}
 						</Button>
 						<Button disabled={pending || definition === ""} type="submit">
-							{pending ? "Saving…" : "Save instance"}
+							{pending ? t("Saving…") : t("Save instance")}
 						</Button>
 					</DialogFooter>
 				</Form>

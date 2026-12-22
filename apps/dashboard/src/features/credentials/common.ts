@@ -1,4 +1,6 @@
+import { english, type Translate, msg } from "#/shared/i18n/translate.ts";
 import { parseObject } from "#/features/deployments/custom-model.ts";
+import type { Message } from "#/shared/i18n/translate.ts";
 import type { components } from "#/shared/api/schema";
 
 /**
@@ -12,9 +14,9 @@ export type UpdateCredentialInput =
 	components["schemas"]["UpdateProviderCredential"];
 
 /** Human labels for the credential fields adapters ask for; anything else shows its own name. */
-export const CREDENTIAL_LABELS: Record<string, string> = {
-	apiKey: "API key",
-	baseUrl: "Base URL",
+export const CREDENTIAL_LABELS: Record<string, Message> = {
+	apiKey: msg("API key"),
+	baseUrl: msg("Base URL"),
 };
 
 /** What recognizes a credential without revealing it: `…mnop · example.com`. */
@@ -27,15 +29,16 @@ export function credentialHint(credential: SavedCredential): string | null {
 }
 
 /** Deleting one never touches a model: each deployment keeps its own copy of what it was filled with. */
-export const DELETE_CREDENTIAL_DESCRIPTION =
-	"Models filled from it keep working with their own copy. It is only no longer offered when creating one.";
+export const DELETE_CREDENTIAL_DESCRIPTION = msg(
+	"Models filled from it keep working with their own copy. It is only no longer offered when creating one.",
+);
 
 /** The table's headers, shared with the page's skeleton (a Server Component). */
 export const CREDENTIAL_HEADERS = [
-	"Name",
-	"Adapter",
-	"Key",
-	"Updated",
+	msg("Name"),
+	msg("Adapter"),
+	msg("Key"),
+	msg("Updated"),
 	"",
 ] as const;
 
@@ -46,6 +49,7 @@ export const CREDENTIAL_HEADERS = [
 export function readCredentialFields(
 	form: FormData,
 	required: readonly string[],
+	t: Translate = english,
 ): Record<string, unknown> {
 	const credentials: Record<string, unknown> = {};
 	for (const field of required) {
@@ -56,7 +60,8 @@ export function readCredentialFields(
 	}
 	const extra = parseObject(
 		String(form.get("credentialsExtra") ?? ""),
-		"Extra credentials",
+		t("Extra credentials"),
+		t,
 	);
 	return extra ? { ...credentials, ...extra } : credentials;
 }

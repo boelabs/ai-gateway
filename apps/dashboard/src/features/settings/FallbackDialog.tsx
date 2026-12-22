@@ -6,6 +6,7 @@ import { Button } from "#/components/ui/button";
 import { FALLBACK_KINDS } from "./common.ts";
 import { Form } from "#/components/ui/form";
 import { useState } from "react";
+import { useT } from "#i18n";
 
 import {
 	DialogDescription,
@@ -41,6 +42,7 @@ export function FallbackDialog({
 	onClose: () => void;
 	onSaved: () => Promise<void> | void;
 }) {
+	const t = useT();
 	const [primaryModel, setPrimaryModel] = useState("");
 	const [chain, setChain] = useState<string[]>([]);
 	const [error, setError] = useState<string | null>(null);
@@ -60,11 +62,11 @@ export function FallbackDialog({
 			return;
 		}
 		if (chain.length === 0) {
-			setError("A chain needs at least one fallback model.");
+			setError(t("A chain needs at least one fallback model."));
 			return;
 		}
 		if (chain.includes(primaryModel.trim())) {
-			setError("The primary model cannot also be its own fallback.");
+			setError(t("The primary model cannot also be its own fallback."));
 			return;
 		}
 		setError(null);
@@ -83,7 +85,7 @@ export function FallbackDialog({
 			close();
 		} catch (cause) {
 			setError(
-				cause instanceof Error ? cause.message : "Could not save the chain.",
+				cause instanceof Error ? cause.message : t("Could not save the chain."),
 			);
 		} finally {
 			setPending(false);
@@ -92,12 +94,14 @@ export function FallbackDialog({
 
 	return (
 		<Modal isOpen={reason !== null} onOpenChange={(open) => !open && close()}>
-			<Dialog aria-label="Fallback chain" layout="sectioned">
+			<Dialog aria-label={t("Fallback chain")} layout="sectioned">
 				<DialogHeader>
-					<DialogTitle>{kind?.title ?? "Fallback chain"}</DialogTitle>
+					<DialogTitle>{t(kind?.title ?? "Fallback chain")}</DialogTitle>
 					<DialogDescription>
-						{kind?.description} Saving over an existing primary model replaces
-						its chain for this case.
+						{kind ? t(kind.description) : null}{" "}
+						{t(
+							"Saving over an existing primary model replaces its chain for this case.",
+						)}
 					</DialogDescription>
 				</DialogHeader>
 
@@ -105,20 +109,24 @@ export function FallbackDialog({
 					<DialogBody>
 						<ModelInput
 							autoFocus
-							description="The model whose failures trigger this chain. It must already have at least one deployment."
-							label="Primary public model"
+							description={t(
+								"The model whose failures trigger this chain. It must already have at least one deployment.",
+							)}
+							label={t("Primary public model")}
 							models={models}
 							onChange={setPrimaryModel}
 							required
 							value={primaryModel}
 						/>
 						<ModelListInput
-							description="Tried in the order shown, left to right. One to five models, each sharing an executable operation with the primary."
-							emptyHint="Press Enter to add this model to the chain."
-							label="Fallback chain"
+							description={t(
+								"Tried in the order shown, left to right. One to five models, each sharing an executable operation with the primary.",
+							)}
+							emptyHint={t("Press Enter to add this model to the chain.")}
+							label={t("Fallback chain")}
 							models={models.filter((model) => model !== primaryModel.trim())}
 							onChange={setChain}
-							placeholder="Pick or type a model"
+							placeholder={t("Pick or type a model")}
 							value={chain}
 						/>
 
@@ -126,10 +134,10 @@ export function FallbackDialog({
 					</DialogBody>
 					<DialogFooter>
 						<Button onClick={close} type="button" variant="secondary">
-							Cancel
+							{t("Cancel")}
 						</Button>
 						<Button disabled={pending} type="submit">
-							{pending ? "Saving…" : "Save chain"}
+							{pending ? t("Saving…") : t("Save chain")}
 						</Button>
 					</DialogFooter>
 				</Form>

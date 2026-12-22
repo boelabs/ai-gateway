@@ -11,15 +11,17 @@ import { Button } from "#/components/ui/button";
 import { useRouter } from "next/navigation";
 import { ModelsTable } from "./ModelsTable";
 import { Suspense } from "react";
+import { useT } from "#i18n";
 import Link from "next/link";
 
 /** The "New deployment" button: the editor is a page of its own. */
 function NewDeployment() {
+	const t = useT();
 	return (
 		<Can permissions={["deployments:write"]}>
 			<Button nativeButton={false} render={<Link href="/models/new" />}>
 				<IconPlus aria-hidden className="size-4" />
-				New deployment
+				{t("New deployment")}
 			</Button>
 		</Can>
 	);
@@ -50,6 +52,7 @@ export function ModelsView({
 	deployments: Deployment[];
 	adapterLabels: AdapterLabels;
 }) {
+	const t = useT();
 	const router = useRouter();
 	const confirm = useConfirm();
 	const { rows, act } = useRowActions(deployments, (row) => row.id);
@@ -61,11 +64,19 @@ export function ModelsView({
 		);
 		const last = deployment.enabled && siblings.length === 1;
 		const confirmed = await confirm({
-			title: `Delete this ${adapterLabel(adapterLabels, deployment.adapterKey)} deployment?`,
+			title: t("Delete this {value} deployment?", {
+				value: adapterLabel(adapterLabels, deployment.adapterKey),
+			}),
 			description: last
-				? `${deployment.publicModel} has no other enabled deployment, so deleting this one stops the model from routing at all.`
-				: `Requests for ${deployment.publicModel} will be spread across its remaining deployments. Credentials stored here are removed with it.`,
-			confirmLabel: "Delete deployment",
+				? t(
+						"{publicModel} has no other enabled deployment, so deleting this one stops the model from routing at all.",
+						{ publicModel: deployment.publicModel },
+					)
+				: t(
+						"Requests for {publicModel} will be spread across its remaining deployments. Credentials stored here are removed with it.",
+						{ publicModel: deployment.publicModel },
+					),
+			confirmLabel: t("Delete deployment"),
 		});
 		if (!confirmed) {
 			return;
@@ -73,8 +84,11 @@ export function ModelsView({
 		await act(deployment.id, {
 			optimistic: "removed",
 			action: () => deleteDeploymentAction(deployment.id),
-			success: `${deployment.upstreamModel} removed from ${deployment.publicModel}`,
-			failure: "The deployment could not be deleted.",
+			success: t("{upstreamModel} removed from {publicModel}", {
+				upstreamModel: deployment.upstreamModel,
+				publicModel: deployment.publicModel,
+			}),
+			failure: t("The deployment could not be deleted."),
 		});
 	}
 
@@ -82,8 +96,14 @@ export function ModelsView({
 		await act(deployment.id, {
 			optimistic: { enabled: !deployment.enabled },
 			action: () => toggleDeploymentAction(deployment.id, !deployment.enabled),
-			success: `${deployment.upstreamModel} ${deployment.enabled ? "disabled" : "enabled"}`,
-			failure: "The deployment could not be updated.",
+			success: deployment.enabled
+				? t("{upstreamModel} disabled", {
+						upstreamModel: deployment.upstreamModel,
+					})
+				: t("{upstreamModel} enabled", {
+						upstreamModel: deployment.upstreamModel,
+					}),
+			failure: t("The deployment could not be updated."),
 		});
 	}
 

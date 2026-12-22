@@ -10,6 +10,7 @@ import { ErrorNote } from "#/components/ui/page";
 import { Button } from "#/components/ui/button";
 import { Status } from "#/components/ui/status";
 import { ModelSelect } from "./ModelSelect";
+import { useLocaleTag, useT } from "#i18n";
 import { Workspace } from "./Workspace";
 import { Composer } from "./Composer";
 
@@ -67,10 +68,11 @@ function Documents({
 	count: number;
 	disabled: boolean;
 }) {
+	const t = useT();
 	const [open, setOpen] = useState(true);
 	return (
 		<section
-			aria-label="Documents"
+			aria-label={t("Documents")}
 			className="playground-composer mb-2 overflow-hidden rounded-[28px] border border-border bg-surface-2 max-sm:rounded-2xl"
 		>
 			<button
@@ -79,10 +81,10 @@ function Documents({
 				onClick={() => setOpen((current) => !current)}
 				type="button"
 			>
-				<span className="font-medium">Documents</span>
+				<span className="font-medium">{t("Documents")}</span>
 				<span className="text-xs text-fg-muted">
 					{count === 0
-						? "one per line"
+						? t("one per line")
 						: `${count} ${count === 1 ? "document" : "documents"}`}
 				</span>
 				<IconChevronDown
@@ -92,11 +94,13 @@ function Documents({
 			</button>
 			{open ? (
 				<textarea
-					aria-label="Documents, one per line"
+					aria-label={t("Documents, one per line")}
 					className="max-h-64 w-full resize-y bg-transparent px-4 pb-3 text-sm leading-6 outline-none placeholder:text-fg-muted"
 					disabled={disabled}
 					onChange={(event) => onChange(event.target.value)}
-					placeholder={"Paris is the capital of France.\nBerlin is in Germany."}
+					placeholder={t(
+						"Paris is the capital of France.\nBerlin is in Germany.",
+					)}
 					rows={4}
 					value={value}
 				/>
@@ -112,14 +116,16 @@ function RerankRunView({
 	run: RerankRun;
 	onRetry: () => void;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
 	const top = run.results[0]?.score;
 	return (
 		<section
-			aria-label="Rerank run"
+			aria-label={t("Rerank run")}
 			className="flex w-full flex-col gap-4 px-4 last:min-h-[calc(var(--transcript-height,0px)-3.5rem)]"
 		>
 			<article
-				aria-label="You message"
+				aria-label={t("You message")}
 				className="ml-auto flex w-full max-w-[90%] flex-col items-end gap-1"
 			>
 				<p className="w-fit max-w-full overflow-hidden rounded-3xl border border-border/60 bg-surface-2 px-3.5 py-2.5 text-base leading-6 wrap-anywhere wrap-break-word">
@@ -131,13 +137,13 @@ function RerankRunView({
 				</span>
 			</article>
 			<article
-				aria-label="Assistant message"
+				aria-label={t("Assistant message")}
 				className="flex w-full min-w-0 flex-col gap-2"
 			>
 				{run.state === "running" ? <ResponseLoader /> : null}
 				{run.state === "stopped" ? (
 					<div className="text-xs text-fg-muted">
-						<Status tone="muted">Stopped</Status>
+						<Status tone="muted">{t("Stopped")}</Status>
 					</div>
 				) : null}
 				{run.results.length ? (
@@ -178,13 +184,13 @@ function RerankRunView({
 				) : null}
 				<div className="-ml-2 flex h-10 shrink-0 items-center gap-0.5 lg:h-8">
 					<Button
-						aria-label="Rank again"
+						aria-label={t("Rank again")}
 						className={MESSAGE_ACTION}
 						disabled={run.state === "running"}
 						mode="icon"
 						onClick={onRetry}
 						size="sm"
-						title="Rank again"
+						title={t("Rank again")}
 						type="button"
 						variant="ghost"
 					>
@@ -195,16 +201,20 @@ function RerankRunView({
 							run.model,
 							run.settings.topN === undefined
 								? undefined
-								: `top ${run.settings.topN}`,
+								: t("top {topN}", { topN: run.settings.topN }),
 							run.durationMs === undefined
 								? undefined
 								: duration(run.durationMs),
 							run.totalTokens === undefined
 								? undefined
-								: `${run.totalTokens.toLocaleString()} tokens`,
+								: t("{totalTokens} tokens", {
+										totalTokens: run.totalTokens.toLocaleString(tag),
+									}),
 							run.searchUnits === undefined
 								? undefined
-								: `${run.searchUnits.toLocaleString()} search units`,
+								: t("{searchUnits} search units", {
+										searchUnits: run.searchUnits.toLocaleString(tag),
+									}),
 						]
 							.filter(Boolean)
 							.join(" · ")}
@@ -230,6 +240,7 @@ export function RerankWorkspace({
 	models: PlaygroundModel[];
 	onSelect: (choice: ModelChoice) => void;
 }) {
+	const t = useT();
 	const [settings, setSettings] = useState<RerankSettings>(emptyRerankSettings);
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [query, setQuery] = useState("");
@@ -265,15 +276,15 @@ export function RerankWorkspace({
 	async function send(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (busy) {
-			setLocalError("Wait for the current ranking to finish.");
+			setLocalError(t("Wait for the current ranking to finish."));
 			return;
 		}
 		if (!query.trim()) {
-			setLocalError("Enter a query to rank the documents against.");
+			setLocalError(t("Enter a query to rank the documents against."));
 			return;
 		}
 		if (!documents.length) {
-			setLocalError("Add at least one document, one per line.");
+			setLocalError(t("Add at least one document, one per line."));
 			return;
 		}
 		setLocalError(undefined);
@@ -346,7 +357,7 @@ export function RerankWorkspace({
 							error:
 								cause instanceof Error
 									? cause.message
-									: "The rerank request failed.",
+									: t("The rerank request failed."),
 						}),
 			});
 		} finally {
@@ -396,7 +407,7 @@ export function RerankWorkspace({
 						onSend={send}
 						onSettings={() => setSettingsOpen(true)}
 						onStop={() => request.current?.abort()}
-						placeholder="Ask something to rank them against..."
+						placeholder={t("Ask something to rank them against...")}
 						prompt={query}
 						reading={false}
 						showAttach={false}
@@ -418,9 +429,11 @@ export function RerankWorkspace({
 			<DialogRoot onOpenChange={setSettingsOpen} open={settingsOpen}>
 				<DialogContent className="md:w-lg" layout="sectioned">
 					<DialogHeader>
-						<DialogTitle>Rerank settings</DialogTitle>
+						<DialogTitle>{t("Rerank settings")}</DialogTitle>
 						<DialogDescription>
-							Left on Default, the model returns every document it was given.
+							{t(
+								"Left on Default, the model returns every document it was given.",
+							)}
 						</DialogDescription>
 					</DialogHeader>
 					<DialogBody>
@@ -446,20 +459,21 @@ export function RerankWorkspace({
 									className="text-sm font-medium"
 									htmlFor="playground-rerank-top-n"
 								>
-									Documents returned
+									{t("Documents returned")}
 								</label>
 							</NumberField.ScrubArea>
 							<NumberField.Group>
-								<NumberField.Decrement aria-label="Fewer documents" />
+								<NumberField.Decrement aria-label={t("Fewer documents")} />
 								<NumberField.Input
 									id="playground-rerank-top-n"
-									placeholder="Default"
+									placeholder={t("Default")}
 								/>
-								<NumberField.Increment aria-label="More documents" />
+								<NumberField.Increment aria-label={t("More documents")} />
 							</NumberField.Group>
 							<p className="text-xs text-fg-muted">
-								The ranking is over all of them either way; this only trims the
-								answer.
+								{t(
+									"The ranking is over all of them either way; this only trims the answer.",
+								)}
 							</p>
 						</NumberField.Root>
 					</DialogBody>
@@ -467,7 +481,7 @@ export function RerankWorkspace({
 						<DialogClose
 							className={buttonStyles({ variant: "primary", size: "sm" })}
 						>
-							Done
+							{t("Done")}
 						</DialogClose>
 					</DialogFooter>
 				</DialogContent>

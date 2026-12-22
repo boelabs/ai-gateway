@@ -15,6 +15,7 @@ import { Input } from "#/components/ui/input";
 import { ModelSelect } from "./ModelSelect";
 import { Workspace } from "./Workspace";
 import { Composer } from "./Composer";
+import { useT } from "#i18n";
 
 import {
 	type TranscriptionSettings,
@@ -79,6 +80,7 @@ function Chosen({
 	onClear: () => void;
 	disabled: boolean;
 }) {
+	const t = useT();
 	return (
 		<div className="playground-composer mb-2 flex items-center gap-3 rounded-[28px] border border-border bg-surface-2 px-4 py-3 max-sm:rounded-2xl">
 			<IconFileText aria-hidden className="size-5 shrink-0 text-fg-muted" />
@@ -91,12 +93,12 @@ function Chosen({
 			{/* biome-ignore lint/a11y/useMediaCaption: the captions are what this page is producing */}
 			<audio className="h-9 max-w-56 shrink-0" controls src={url} />
 			<Button
-				aria-label="Remove the file"
+				aria-label={t("Remove the file")}
 				disabled={disabled}
 				mode="icon"
 				onClick={onClear}
 				size="sm"
-				title="Remove the file"
+				title={t("Remove the file")}
 				type="button"
 				variant="ghost"
 			>
@@ -141,16 +143,17 @@ function TranscriptionRunView({
 	onCopy: (text: string) => Promise<void>;
 	onRetry: () => void;
 }) {
+	const t = useT();
 	const subtitles =
 		run.settings.responseFormat === "srt" ||
 		run.settings.responseFormat === "vtt";
 	return (
 		<section
-			aria-label="Transcription run"
+			aria-label={t("Transcription run")}
 			className="flex w-full flex-col gap-4 px-4 last:min-h-[calc(var(--transcript-height,0px)-3.5rem)]"
 		>
 			<article
-				aria-label="You message"
+				aria-label={t("You message")}
 				className="ml-auto flex w-full max-w-[90%] flex-col items-end gap-1"
 			>
 				<div className="flex items-center gap-3 rounded-3xl border border-border/60 bg-surface-2 px-3.5 py-2.5">
@@ -164,13 +167,13 @@ function TranscriptionRunView({
 				<audio className="h-9 max-w-64" controls src={run.audio} />
 			</article>
 			<article
-				aria-label="Assistant message"
+				aria-label={t("Assistant message")}
 				className="flex w-full min-w-0 flex-col gap-2"
 			>
 				{run.state === "running" ? <ResponseLoader /> : null}
 				{run.state === "stopped" ? (
 					<div className="text-xs text-fg-muted">
-						<Status tone="muted">Stopped</Status>
+						<Status tone="muted">{t("Stopped")}</Status>
 					</div>
 				) : null}
 				{run.text ? (
@@ -200,18 +203,18 @@ function TranscriptionRunView({
 				<div className="-ml-2 flex h-10 shrink-0 items-center gap-0.5 lg:h-8">
 					<CopyAction
 						disabled={!run.text}
-						label="Copy transcript"
+						label={t("Copy transcript")}
 						onCopy={onCopy}
 						text={run.text}
 					/>
 					<Button
-						aria-label="Transcribe again"
+						aria-label={t("Transcribe again")}
 						className={MESSAGE_ACTION}
 						disabled={run.state === "running"}
 						mode="icon"
 						onClick={onRetry}
 						size="sm"
-						title="Transcribe again"
+						title={t("Transcribe again")}
 						type="button"
 						variant="ghost"
 					>
@@ -224,7 +227,9 @@ function TranscriptionRunView({
 							run.language,
 							run.audioDuration === undefined
 								? undefined
-								: `${run.audioDuration.toFixed(1)}s of audio`,
+								: t("{audioDuration}s of audio", {
+										audioDuration: run.audioDuration.toFixed(1),
+									}),
 							run.durationMs === undefined
 								? undefined
 								: duration(run.durationMs),
@@ -253,6 +258,7 @@ export function TranscriptionWorkspace({
 	models: PlaygroundModel[];
 	onSelect: (choice: ModelChoice) => void;
 }) {
+	const t = useT();
 	const [settings, setSettings] = useState<TranscriptionSettings>(
 		emptyTranscriptionSettings,
 	);
@@ -297,12 +303,12 @@ export function TranscriptionWorkspace({
 	async function copy(text: string) {
 		try {
 			await navigator.clipboard.writeText(text);
-			setNotice("Copied to clipboard.");
+			setNotice(t("Copied to clipboard."));
 		} catch (cause) {
 			setLocalError(
 				cause instanceof Error
 					? cause.message
-					: "Could not copy the transcript.",
+					: t("Could not copy the transcript."),
 			);
 			throw cause;
 		}
@@ -314,7 +320,7 @@ export function TranscriptionWorkspace({
 			return;
 		}
 		if (first.size === 0) {
-			setLocalError(`${first.name}: the file is empty.`);
+			setLocalError(t("{name}: the file is empty.", { name: first.name }));
 			return;
 		}
 		setLocalError(undefined);
@@ -400,7 +406,7 @@ export function TranscriptionWorkspace({
 							error:
 								cause instanceof Error
 									? cause.message
-									: "The transcription failed.",
+									: t("The transcription failed."),
 						}),
 			});
 		} finally {
@@ -411,11 +417,11 @@ export function TranscriptionWorkspace({
 	async function send(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (busy) {
-			setLocalError("Wait for the current transcription to finish.");
+			setLocalError(t("Wait for the current transcription to finish."));
 			return;
 		}
 		if (!file) {
-			setLocalError("Choose an audio file to transcribe.");
+			setLocalError(t("Choose an audio file to transcribe."));
 			return;
 		}
 		await transcribe(file);
@@ -484,7 +490,9 @@ export function TranscriptionWorkspace({
 						onSettings={() => setSettingsOpen(true)}
 						onStop={() => request.current?.abort()}
 						placeholder={
-							file ? "Send to transcribe" : "Attach an audio file to transcribe"
+							file
+								? t("Send to transcribe")
+								: t("Attach an audio file to transcribe")
 						}
 						prompt=""
 						reading={false}
@@ -513,16 +521,19 @@ export function TranscriptionWorkspace({
 			<DialogRoot onOpenChange={setSettingsOpen} open={settingsOpen}>
 				<DialogContent className="md:w-xl" layout="sectioned">
 					<DialogHeader>
-						<DialogTitle>Transcription settings</DialogTitle>
+						<DialogTitle>{t("Transcription settings")}</DialogTitle>
 						<DialogDescription>
-							Anything left on Default is not sent, so the model applies its
-							own.
+							{t(
+								"Anything left on Default is not sent, so the model applies its own.",
+							)}
 						</DialogDescription>
 					</DialogHeader>
 					<DialogBody>
 						<Select
-							description="json, verbose_json and diarized_json answer with JSON; text, srt and vtt answer with the file you would save."
-							label="Response format"
+							description={t(
+								"json, verbose_json and diarized_json answer with JSON; text, srt and vtt answer with the file you would save.",
+							)}
+							label={t("Response format")}
 							onValueChange={(value) =>
 								set(
 									"responseFormat",
@@ -533,7 +544,7 @@ export function TranscriptionWorkspace({
 							}
 							value={settings.responseFormat ?? "default"}
 						>
-							<SelectItem value="default">Default</SelectItem>
+							<SelectItem value="default">{t("Default")}</SelectItem>
 							{choices.responseFormats.map((format) => (
 								<SelectItem key={format} value={format}>
 									{format}
@@ -543,8 +554,8 @@ export function TranscriptionWorkspace({
 						{settings.responseFormat === "verbose_json" &&
 						choices.timestampGranularities.length ? (
 							<Select
-								description="Only verbose_json carries them."
-								label="Timestamps"
+								description={t("Only verbose_json carries them.")}
+								label={t("Timestamps")}
 								onValueChange={(value) =>
 									set(
 										"timestampGranularities",
@@ -553,7 +564,7 @@ export function TranscriptionWorkspace({
 								}
 								value={settings.timestampGranularities?.[0] ?? "default"}
 							>
-								<SelectItem value="default">Default</SelectItem>
+								<SelectItem value="default">{t("Default")}</SelectItem>
 								{choices.timestampGranularities.map((granularity) => (
 									<SelectItem key={granularity} value={granularity}>
 										{granularity}
@@ -562,10 +573,12 @@ export function TranscriptionWorkspace({
 							</Select>
 						) : null}
 						<Input
-							description="An ISO-639-1 code such as es or en. Guessed when left empty."
-							label="Language"
+							description={t(
+								"An ISO-639-1 code such as es or en. Guessed when left empty.",
+							)}
+							label={t("Language")}
 							onChange={(event) => set("language", event.target.value.trim())}
-							placeholder="Detect"
+							placeholder={t("Detect")}
 							value={settings.language ?? ""}
 						/>
 						<NumberField.Root
@@ -580,23 +593,25 @@ export function TranscriptionWorkspace({
 									className="text-sm font-medium"
 									htmlFor="playground-transcription-temperature"
 								>
-									Temperature
+									{t("Temperature")}
 								</label>
 							</NumberField.ScrubArea>
 							<NumberField.Group>
-								<NumberField.Decrement aria-label="Lower temperature" />
+								<NumberField.Decrement aria-label={t("Lower temperature")} />
 								<NumberField.Input
 									id="playground-transcription-temperature"
-									placeholder="Default"
+									placeholder={t("Default")}
 								/>
-								<NumberField.Increment aria-label="Higher temperature" />
+								<NumberField.Increment aria-label={t("Higher temperature")} />
 							</NumberField.Group>
 						</NumberField.Root>
 						<Textarea
-							description="Names and jargon the audio contains, to steer the spelling."
-							label="Prompt"
+							description={t(
+								"Names and jargon the audio contains, to steer the spelling.",
+							)}
+							label={t("Prompt")}
 							onChange={(event) => set("prompt", event.target.value)}
-							placeholder="Optional"
+							placeholder={t("Optional")}
 							rows={3}
 							value={settings.prompt ?? ""}
 						/>
@@ -605,7 +620,7 @@ export function TranscriptionWorkspace({
 						<DialogClose
 							className={buttonStyles({ variant: "primary", size: "sm" })}
 						>
-							Done
+							{t("Done")}
 						</DialogClose>
 					</DialogFooter>
 				</DialogContent>

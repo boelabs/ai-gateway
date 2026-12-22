@@ -4,6 +4,7 @@ import { NumberField } from "#/components/ui/number-field";
 import { labelStyles } from "#/components/ui/appearance";
 import { Badge } from "#/components/ui/badge";
 import { useId } from "react";
+import { useT } from "#i18n";
 
 /**
  * A ceiling the operator may set: a whole number from zero up, where zero means no ceiling. The
@@ -29,6 +30,7 @@ export function LimitField({
 	decimals?: number;
 	disabled?: boolean;
 }) {
+	const t = useT();
 	const id = useId();
 	return (
 		<NumberField.Root
@@ -46,7 +48,7 @@ export function LimitField({
 				</label>
 				{value === 0 ? (
 					<Badge size="sm" variant="neutral">
-						Unlimited
+						{t("Unlimited")}
 					</Badge>
 				) : null}
 			</div>

@@ -1,3 +1,4 @@
+import { english, type Translate, msg } from "#/shared/i18n/translate.ts";
 import type { AdapterOperation, CreateDeploymentInput } from "./common";
 import { z } from "zod/v4";
 
@@ -142,6 +143,7 @@ export function transportDescription(
 export function transportOptionsFor(
 	operation: Pick<AdapterOperation, "id" | "transports" | "defaultTransport">,
 	current: string,
+	t: Translate = english,
 ): TransportOption[] {
 	const ordered: string[] = [];
 	const seen = new Set<string>();
@@ -174,8 +176,10 @@ export function transportOptionsFor(
 	if (current && !seen.has(current)) {
 		options.push({
 			value: current,
-			label: `${transportLabel(current)} (unavailable)`,
-			description: "Stored on this deployment, not offered by this adapter.",
+			label: t("{transport} (unavailable)", {
+				transport: transportLabel(current),
+			}),
+			description: t("Stored on this deployment, not offered by this adapter."),
 			isDefault: false,
 			unavailable: true,
 		});
@@ -253,7 +257,7 @@ const entrySchema = z
 			.record(z.string(), objectSchema)
 			.refine(
 				(operations) => Object.keys(operations).length > 0,
-				"Select at least one operation.",
+				msg("Select at least one operation."),
 			),
 	})
 	.catchall(z.unknown());
@@ -261,6 +265,7 @@ const entrySchema = z
 export function parseObject(
 	text: string,
 	label: string,
+	t: Translate = english,
 ): Record<string, unknown> | undefined {
 	if (!text.trim()) {
 		return undefined;
@@ -269,22 +274,27 @@ export function parseObject(
 	try {
 		value = JSON.parse(text);
 	} catch (cause) {
-		throw new Error(`${label} is not valid JSON.`, { cause });
+		throw new Error(t("{label} is not valid JSON.", { label }), { cause });
 	}
 	const result = objectSchema.safeParse(value);
 	if (!result.success) {
-		throw new Error(`${label} must be a JSON object.`);
+		throw new Error(t("{label} must be a JSON object.", { label }));
 	}
 	return result.data;
 }
 
-export function parseCustomEntry(text: string): CustomEntry {
+export function parseCustomEntry(
+	text: string,
+	t: Translate = english,
+): CustomEntry {
 	const result = entrySchema.safeParse(
-		parseObject(text, "Custom configuration"),
+		parseObject(text, t("Custom configuration"), t),
 	);
 	if (!result.success) {
 		throw new Error(
-			"Custom configuration must contain at least one operation with an object profile.",
+			t(
+				"Custom configuration must contain at least one operation with an object profile.",
+			),
 		);
 	}
 	return result.data;

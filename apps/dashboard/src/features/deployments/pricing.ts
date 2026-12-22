@@ -1,6 +1,13 @@
 import type { components } from "#/shared/api/schema";
 import { z } from "zod/v4";
 
+import {
+	type Translate,
+	type Message,
+	english,
+	msg,
+} from "#/shared/i18n/translate.ts";
+
 export type Pricing = NonNullable<
 	components["schemas"]["CreateDeployment"]["pricing"]
 >;
@@ -51,20 +58,30 @@ const pricingSchema = z
 				(tiers) =>
 					new Set(tiers.map((tier) => tier.aboveInputTokens)).size ===
 					tiers.length,
-				"Context tier thresholds must be unique.",
+				msg("Context tier thresholds must be unique."),
 			)
 			.optional(),
 	})
 	.strict();
 
-export function parsePricing(value: unknown): Pricing | undefined {
+export function parsePricing(
+	value: unknown,
+	t: Translate = english,
+): Pricing | undefined {
 	if (value === undefined || value === null) {
 		return undefined;
 	}
 	const result = pricingSchema.safeParse(value);
 	if (!result.success) {
 		throw new Error(
-			`Invalid pricing: ${result.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; ")}`,
+			t("Invalid pricing: {issues}", {
+				issues: result.error.issues
+					.map(
+						(issue) =>
+							`${issue.path.join(".")}: ${t(issue.message as Message)}`,
+					)
+					.join("; "),
+			}),
 		);
 	}
 	return result.data;

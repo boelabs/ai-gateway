@@ -1,3 +1,4 @@
+import { numberFormat } from "#/shared/i18n/format.ts";
 export interface CacheUsage {
 	cacheReadTokens?: number | null;
 	cacheWriteTokens?: number | null;
@@ -38,6 +39,9 @@ export function cacheReuseRate(row: CacheUsage): number | null {
 	return classified > 0 ? row.cacheReadTokens / classified : null;
 }
 
-export function tokenCount(value: number | null | undefined): string {
-	return value == null ? "—" : new Intl.NumberFormat("en-US").format(value);
+export function tokenCount(
+	value: number | null | undefined,
+	tag = "en-US",
+): string {
+	return value == null ? "—" : numberFormat(tag).format(value);
 }

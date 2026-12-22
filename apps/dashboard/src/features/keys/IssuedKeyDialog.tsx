@@ -3,8 +3,10 @@
 import { CopyIcon as IconCopy } from "@phosphor-icons/react/dist/ssr";
 import { ScrollArea } from "#/components/ui/primitives/scroll-area";
 import { type CreatedVirtualKey, secretState } from "./common.ts";
+import type { Translate } from "#/shared/i18n/translate.ts";
 import { Button } from "#/components/ui/button";
 import { useState } from "react";
+import { useT } from "#i18n";
 
 import {
 	DialogDescription,
@@ -20,25 +22,47 @@ import {
  * Whether this is the last chance to copy decides how blunt the dialog is: a private key is never
  * shown again, and neither, for now, is any key on a gateway that seals copying.
  */
-function describe(issued: CreatedVirtualKey, rotated: boolean): string {
-	const replaced = rotated ? "The previous secret has stopped working. " : "";
+function describe(
+	issued: CreatedVirtualKey,
+	rotated: boolean,
+	t: Translate,
+): string {
+	const sentences = rotated
+		? [t("The previous secret has stopped working.")]
+		: [];
 	switch (secretState(issued)) {
 		case "copyable":
-			return `${replaced}You can copy it again later with Copy key.`;
+			sentences.push(t("You can copy it again later with Copy key."));
+			break;
 		case "private":
-			return `${replaced}It is a private key: it is not stored and will never be shown again. If you lose it, regenerate it.`;
+			sentences.push(
+				t(
+					"It is a private key: it is not stored and will never be shown again. If you lose it, regenerate it.",
+				),
+			);
+			break;
 		case "sealed":
-			return `${replaced}Copying keys is turned off on this gateway, so it cannot be copied again until that changes.`;
+			sentences.push(
+				t(
+					"Copying keys is turned off on this gateway, so it cannot be copied again until that changes.",
+				),
+			);
+			break;
 		default:
-			return replaced;
+			break;
 	}
+	return sentences.join(" ");
 }
 
-function title(issued: CreatedVirtualKey | null, rotated: boolean): string {
+function title(
+	issued: CreatedVirtualKey | null,
+	rotated: boolean,
+	t: Translate,
+): string {
 	if (issued !== null && secretState(issued) !== "copyable") {
-		return "Copy this key now";
+		return t("Copy this key now");
 	}
-	return rotated ? "Key regenerated" : "Key created";
+	return rotated ? t("Key regenerated") : t("Key created");
 }
 
 export function IssuedKeyDialog({
@@ -51,18 +75,19 @@ export function IssuedKeyDialog({
 	rotated?: boolean;
 	onClose: () => void;
 }) {
+	const t = useT();
 	const [copied, setCopied] = useState(false);
 
 	return (
 		<Modal isOpen={issued !== null} onOpenChange={(open) => !open && onClose()}>
 			<Dialog
-				aria-label={rotated ? "Key regenerated" : "New key created"}
+				aria-label={rotated ? t("Key regenerated") : t("New key created")}
 				layout="sectioned"
 			>
 				<DialogHeader>
-					<DialogTitle>{title(issued, rotated)}</DialogTitle>
+					<DialogTitle>{title(issued, rotated, t)}</DialogTitle>
 					<DialogDescription>
-						{issued ? describe(issued, rotated) : null}
+						{issued ? describe(issued, rotated, t) : null}
 					</DialogDescription>
 				</DialogHeader>
 				<DialogBody>
@@ -87,7 +112,7 @@ export function IssuedKeyDialog({
 						variant="secondary"
 					>
 						<IconCopy aria-hidden className="size-4" />
-						{copied ? "Copied" : "Copy"}
+						{copied ? t("Copied") : t("Copy")}
 					</Button>
 					<Button
 						onClick={() => {
@@ -95,7 +120,7 @@ export function IssuedKeyDialog({
 							onClose();
 						}}
 					>
-						Done
+						{t("Done")}
 					</Button>
 				</DialogFooter>
 			</Dialog>

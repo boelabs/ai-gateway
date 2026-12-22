@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import type { Message } from "#/shared/i18n/translate.ts";
+import { msg } from "#/shared/i18n/translate.ts";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
+import { useT } from "#i18n";
 
 import {
 	type PricingRateField,
@@ -17,17 +20,17 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 
 /** The unit is said once, in the panel's description; each label names only the rate. */
-const RATE_LABELS: Record<PricingRateField, string> = {
-	inputCentsPerMTokens: "Input",
-	outputCentsPerMTokens: "Output",
-	cacheReadCentsPerMTokens: "Cache read",
-	cacheWriteCentsPerMTokens: "Cache write",
-	imageInputCentsPerMTokens: "Image input",
-	imageOutputCentsPerMTokens: "Image output",
-	audioInputCentsPerMTokens: "Audio input",
-	audioOutputCentsPerMTokens: "Audio output",
-	videoOutputCentsPerMTokens: "Video output",
-	searchUnitCents: "Search (per call)",
+const RATE_LABELS: Record<PricingRateField, Message> = {
+	inputCentsPerMTokens: msg("Input"),
+	outputCentsPerMTokens: msg("Output"),
+	cacheReadCentsPerMTokens: msg("Cache read"),
+	cacheWriteCentsPerMTokens: msg("Cache write"),
+	imageInputCentsPerMTokens: msg("Image input"),
+	imageOutputCentsPerMTokens: msg("Image output"),
+	audioInputCentsPerMTokens: msg("Audio input"),
+	audioOutputCentsPerMTokens: msg("Audio output"),
+	videoOutputCentsPerMTokens: msg("Video output"),
+	searchUnitCents: msg("Search (per call)"),
 };
 const TIER_FIELDS = PRICING_RATE_FIELDS.filter(
 	(field) =>
@@ -106,9 +109,10 @@ function DollarRate({
 	value: number | undefined;
 	onChange: (cents: number | undefined) => void;
 }) {
+	const t = useT();
 	return (
 		<NumberInput
-			label={RATE_LABELS[field]}
+			label={t(RATE_LABELS[field])}
 			min={0}
 			onChange={(dollars) => onChange(dollarsToCents(dollars))}
 			placeholder="0.00"
@@ -129,6 +133,7 @@ export function PricingEditor({
 	value: Pricing | undefined;
 	onChange: (value: Pricing | undefined) => void;
 }) {
+	const t = useT();
 	const tiers = value?.tiers ?? [];
 	const nextId = useRef(tiers.length);
 	const [tierIds, setTierIds] = useState(() => tiers.map((_, index) => index));
@@ -188,14 +193,16 @@ export function PricingEditor({
 			<div className="flex flex-col gap-3">
 				<div className="flex items-center justify-between gap-3">
 					<div className="flex min-w-0 flex-col">
-						<h4 className="text-sm font-medium">Context tiers</h4>
+						<h4 className="text-sm font-medium">{t("Context tiers")}</h4>
 						<p className="text-sm text-muted-foreground">
-							Whole-request rates once the input passes a token threshold.
+							{t(
+								"Whole-request rates once the input passes a token threshold.",
+							)}
 						</p>
 					</div>
 					<Button onClick={addTier} type="button" variant="secondary">
 						<IconPlus aria-hidden />
-						Add tier
+						{t("Add tier")}
 					</Button>
 				</div>
 				{tiers.map((tier, index) => (
@@ -206,7 +213,7 @@ export function PricingEditor({
 						<div className="flex items-end gap-2">
 							<div className="min-w-0 flex-1">
 								<NumberInput
-									label="Above input tokens"
+									label={t("Above input tokens")}
 									min={1}
 									onChange={(threshold) => {
 										if (threshold !== undefined) {
@@ -220,14 +227,16 @@ export function PricingEditor({
 											(other, i) =>
 												i !== index && other.aboveInputTokens === threshold,
 										)
-											? "Each threshold must be unique."
+											? t("Each threshold must be unique.")
 											: ""
 									}
 									value={tier.aboveInputTokens}
 								/>
 							</div>
 							<Button
-								aria-label={`Remove context tier ${index + 1}`}
+								aria-label={t("Remove context tier {number}", {
+									number: index + 1,
+								})}
 								mode="icon"
 								onClick={() => removeTier(index)}
 								type="button"

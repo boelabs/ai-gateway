@@ -1,4 +1,5 @@
 import { type AdapterLabels, type Deployment, adapterLabel } from "./common";
+import { msg } from "#/shared/i18n/translate.ts";
 
 export interface ModelFilters {
 	query: string;
@@ -8,10 +9,10 @@ export interface ModelFilters {
 
 /** The list's orders, as its order select offers them; the first is the default. */
 export const MODEL_ORDERS = [
-	{ value: "model", label: "Name (A–Z)" },
-	{ value: "newest", label: "Newest" },
-	{ value: "oldest", label: "Oldest" },
-	{ value: "updated", label: "Recently updated" },
+	{ value: "model", label: msg("Name (A–Z)") },
+	{ value: "newest", label: msg("Newest") },
+	{ value: "oldest", label: msg("Oldest") },
+	{ value: "updated", label: msg("Recently updated") },
 ] as const;
 
 export type ModelOrder = (typeof MODEL_ORDERS)[number]["value"];

@@ -1,18 +1,19 @@
 "use client";
 
 import type { getOverviewMetrics } from "./overview-data";
+import { numberFormat } from "#/shared/i18n/format.ts";
 import { Panel } from "#/shared/components/Panel";
+import { useT, useLocaleTag } from "#i18n";
 
 type Metrics = ReturnType<typeof getOverviewMetrics>;
 
-const count = new Intl.NumberFormat("en-US");
-const percent = new Intl.NumberFormat("en-US", {
-	style: "percent",
-	maximumFractionDigits: 1,
-});
-
-function share(rate: number | null): string {
-	return rate === null ? "—" : percent.format(rate);
+function share(rate: number | null, tag: string): string {
+	return rate === null
+		? "—"
+		: numberFormat(tag, {
+				style: "percent",
+				maximumFractionDigits: 1,
+			}).format(rate);
 }
 
 /**
@@ -70,42 +71,57 @@ function OutcomeTicks({
 }
 
 export function RequestOutcomes({ metrics }: { metrics: Metrics }) {
+	const t = useT();
+	const tag = useLocaleTag();
+	const count = numberFormat(tag);
 	const outcomes = [
 		{
-			label: "Successful",
+			label: t("Successful"),
 			value: metrics.outcomes.success,
 			color: "bg-success",
+			always: true,
 		},
-		{ label: "Errors", value: metrics.outcomes.error, color: "bg-danger" },
 		{
-			label: "Incomplete",
+			label: t("Errors"),
+			value: metrics.outcomes.error,
+			color: "bg-danger",
+			always: true,
+		},
+		{
+			label: t("Incomplete"),
 			value: metrics.outcomes.incomplete,
 			color: "bg-warning",
 		},
 		{
-			label: "Cancelled",
+			label: t("Cancelled"),
 			value: metrics.outcomes.cancelled,
 			color: "bg-chart-2",
 		},
-		{ label: "Blocked", value: metrics.outcomes.blocked, color: "bg-chart-3" },
 		{
-			label: "Abandoned",
+			label: t("Blocked"),
+			value: metrics.outcomes.blocked,
+			color: "bg-chart-3",
+		},
+		{
+			label: t("Abandoned"),
 			value: metrics.outcomes.abandoned,
 			color: "bg-chart-4",
 		},
-		{ label: "Other", value: metrics.outcomes.unknown, color: "bg-chart-5" },
-	].filter(
-		(row) =>
-			row.value > 0 || row.label === "Successful" || row.label === "Errors",
-	);
+		{ label: t("Other"), value: metrics.outcomes.unknown, color: "bg-chart-5" },
+	].filter((row) => row.value > 0 || row.always);
 
 	return (
-		<Panel description="How finished requests ended." title={<h2>Outcomes</h2>}>
+		<Panel
+			description={t("How finished requests ended.")}
+			title={<h2>{t("Outcomes")}</h2>}
+		>
 			<div className="flex items-baseline gap-2">
 				<span className="text-[2rem] leading-none font-semibold tracking-tight tabular-nums">
-					{share(metrics.successRate)}
+					{share(metrics.successRate, tag)}
 				</span>
-				<span className="text-sm text-muted-foreground">success rate</span>
+				<span className="text-sm text-muted-foreground">
+					{t("success rate")}
+				</span>
 			</div>
 			<OutcomeTicks outcomes={outcomes} total={metrics.finishedRequests} />
 			<dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-3.5">
@@ -128,8 +144,16 @@ export function RequestOutcomes({ metrics }: { metrics: Metrics }) {
 				))}
 			</dl>
 			<div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-3 text-xs text-fg-muted tabular-nums">
-				<span>{count.format(metrics.finishedRequests)} finished</span>
-				<span>{count.format(metrics.outcomes.inProgress)} in progress</span>
+				<span>
+					{t("{count} finished", {
+						count: count.format(metrics.finishedRequests),
+					})}
+				</span>
+				<span>
+					{t("{count} in progress", {
+						count: count.format(metrics.outcomes.inProgress),
+					})}
+				</span>
 			</div>
 		</Panel>
 	);
@@ -143,24 +167,30 @@ export function RequestOutcomes({ metrics }: { metrics: Metrics }) {
  * them.
  */
 export function Reliability({ metrics }: { metrics: Metrics }) {
+	const t = useT();
+	const tag = useLocaleTag();
+	const count = numberFormat(tag);
 	const rows = [
 		{
-			label: "Requests with retries",
+			label: t("Requests with retries"),
 			value: count.format(metrics.retried),
-			detail: share(metrics.retryRate),
+			detail: share(metrics.retryRate, tag),
 		},
 		{
-			label: "Degraded",
+			label: t("Degraded"),
 			value: count.format(metrics.degraded),
-			detail: share(metrics.degradedRate),
+			detail: share(metrics.degradedRate, tag),
 		},
-		{ label: "Stalled streams", value: count.format(metrics.stalls) },
-		{ label: "Protocol errors", value: count.format(metrics.protocolErrors) },
+		{ label: t("Stalled streams"), value: count.format(metrics.stalls) },
+		{
+			label: t("Protocol errors"),
+			value: count.format(metrics.protocolErrors),
+		},
 	];
 	return (
 		<Panel
-			description="What it took to deliver them."
-			title={<h2>Delivery</h2>}
+			description={t("What it took to deliver them.")}
+			title={<h2>{t("Delivery")}</h2>}
 		>
 			<dl className="divide-y divide-border/50 text-sm">
 				{rows.map((row) => (

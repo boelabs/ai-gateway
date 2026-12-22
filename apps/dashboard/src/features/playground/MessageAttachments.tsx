@@ -1,5 +1,6 @@
 import { FileTextIcon as IconFileText } from "@phosphor-icons/react/dist/ssr";
 import type { FileUIPart } from "ai";
+import { useT } from "#i18n";
 
 import {
 	DialogContent,
@@ -14,18 +15,19 @@ export function MessageAttachments({
 }: {
 	files: (FileUIPart & { id: string })[];
 }) {
+	const t = useT();
 	if (!files.length) {
 		return null;
 	}
 	return (
 		<div className="flex max-w-full flex-wrap justify-end gap-2">
 			{files.map((file) => {
-				const name = file.filename ?? "Attachment";
+				const name = file.filename ?? t("Attachment");
 				return file.mediaType.startsWith("image/") &&
 					file.url.startsWith("data:image/") ? (
 					<DialogRoot key={file.id}>
 						<DialogTrigger
-							aria-label={`Preview ${name}`}
+							aria-label={t("Preview {name}", { name })}
 							className="size-36 overflow-hidden rounded-2xl border border-border p-0 sm:size-48"
 						>
 							{/* biome-ignore lint/performance/noImgElement: a data:/blob: attachment URL, which next/image has nothing to optimise */}
@@ -43,7 +45,7 @@ export function MessageAttachments({
 								className="max-h-[70dvh] w-full object-contain"
 								src={file.url}
 							/>
-							<DialogClose>Close preview</DialogClose>
+							<DialogClose>{t("Close preview")}</DialogClose>
 						</DialogContent>
 					</DialogRoot>
 				) : (

@@ -1,3 +1,4 @@
+import { LOCALE_COOKIE, resolveLocale } from "#/shared/i18n/locales.ts";
 import { type NextRequest, NextResponse } from "next/server";
 import { gatewayUrl } from "#/shared/config/server.ts";
 
@@ -21,6 +22,26 @@ const SESSION_COOKIE = "ai_gateway_session";
 const PUBLIC = ["/auth", "/api/auth", "/api/config"];
 
 /**
+ * Every page lives under `app/[locale]`, so each language has its own prerendered shell. The segment
+ * is added here and never shows in the address bar. The language is the one the operator picked, or
+ * else the browser's.
+ */
+function render(request: NextRequest): NextResponse {
+	const { pathname } = request.nextUrl;
+	if (pathname.startsWith("/api/") || pathname.startsWith("/_next/")) {
+		return NextResponse.next();
+	}
+
+	const locale = resolveLocale(
+		request.cookies.get(LOCALE_COOKIE)?.value,
+		request.headers.get("accept-language"),
+	);
+	const url = request.nextUrl.clone();
+	url.pathname = pathname === "/" ? `/${locale}` : `/${locale}${pathname}`;
+	return NextResponse.rewrite(url);
+}
+
+/**
  * True only when the gateway actively rejects the session. An unreachable gateway is not a
  * signed-out operator: redirecting on it would send them to a login screen that cannot work either.
  */
@@ -41,7 +62,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 	if (
 		PUBLIC.some((path) => pathname === path || pathname.startsWith(`${path}/`))
 	) {
-		return NextResponse.next();
+		return render(request);
 	}
 
 	const cookie = request.headers.get("cookie");
@@ -59,7 +80,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 		hasSessionCookie &&
 		!(isDocument && cookie && (await sessionRejected(cookie)))
 	) {
-		return NextResponse.next();
+		return render(request);
 	}
 
 	const url = request.nextUrl.clone();

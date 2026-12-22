@@ -1,3 +1,4 @@
+import { msg } from "#/shared/i18n/translate.ts";
 import { z } from "zod/v4";
 
 /**
@@ -12,13 +13,13 @@ import { z } from "zod/v4";
 export const DAY = 86_400_000;
 
 export const RANGES = {
-	today: "Today",
-	yesterday: "Yesterday",
-	"7d": "Last 7 days",
-	"30d": "Last 30 days",
-	custom: "Custom dates",
+	today: msg("Today"),
+	yesterday: msg("Yesterday"),
+	"7d": msg("Last 7 days"),
+	"30d": msg("Last 30 days"),
+	custom: msg("Custom dates"),
 	/** Unbounded. Only offered where a table can honestly show everything it has. */
-	all: "Everything",
+	all: msg("Everything"),
 } as const;
 
 export type RangeKey = keyof typeof RANGES;

@@ -6,6 +6,7 @@ import { useMobileComposer } from "./useMobileComposer";
 import { Button } from "#/components/ui/button";
 import { ComposerView } from "./ComposerView";
 import type { FileUIPart } from "ai";
+import { useT } from "#i18n";
 
 import {
 	SlidersHorizontalIcon as IconAdjustmentsHorizontal,
@@ -32,7 +33,7 @@ export function Composer({
 	onSettings,
 	onReset,
 	modelPicker,
-	placeholder = "Write a message...",
+	placeholder,
 	showAttach = true,
 	readOnly = false,
 	canSend,
@@ -73,6 +74,7 @@ export function Composer({
 	 */
 	loading?: boolean;
 }) {
+	const t = useT();
 	const ghost = (node: ReactNode) =>
 		loading ? (
 			<GhostSkeleton className="rounded-full">{node}</GhostSkeleton>
@@ -89,10 +91,10 @@ export function Composer({
 	);
 	return (
 		<form
-			aria-label="Message composer"
+			aria-label={t("Message composer")}
 			className="playground-composer relative isolate w-full"
 			onDragEnter={(event) => {
-				if (!event.dataTransfer.types.includes("Files")) {
+				if (!event.dataTransfer.types.includes(t("Files"))) {
 					return;
 				}
 				event.preventDefault();
@@ -106,7 +108,7 @@ export function Composer({
 				}
 			}}
 			onDragOver={(event) => {
-				if (event.dataTransfer.types.includes("Files")) {
+				if (event.dataTransfer.types.includes(t("Files"))) {
 					event.preventDefault();
 				}
 			}}
@@ -122,7 +124,7 @@ export function Composer({
 		>
 			<input
 				accept={accepted.join(",")}
-				aria-label="Attach files"
+				aria-label={t("Attach files")}
 				className="hidden"
 				disabled={reading || busy || !accepted.length}
 				multiple
@@ -138,7 +140,7 @@ export function Composer({
 					showAttach
 						? ghost(
 								<Button
-									aria-label="Attach files"
+									aria-label={t("Attach files")}
 									className="composer-action"
 									disabled={reading || busy || !accepted.length}
 									mode="icon"
@@ -146,8 +148,8 @@ export function Composer({
 									size="sm"
 									title={
 										accepted.length
-											? "Attach files"
-											: "This model does not support attachments"
+											? t("Attach files")
+											: t("This model does not support attachments")
 									}
 									type="button"
 									variant="ghost"
@@ -167,7 +169,7 @@ export function Composer({
 				onSurfaceClick={() => textarea.current?.focus()}
 				rightActions={ghost(
 					<Button
-						aria-label={busy ? "Stop response" : "Send message"}
+						aria-label={busy ? t("Stop response") : t("Send message")}
 						className="composer-action composer-send"
 						disabled={
 							!busy &&
@@ -177,7 +179,7 @@ export function Composer({
 						mode="icon"
 						onClick={busy ? onStop : undefined}
 						size="sm"
-						title={busy ? "Stop response" : "Send message"}
+						title={busy ? t("Stop response") : t("Send message")}
 						type={busy ? "button" : "submit"}
 					>
 						{busy ? (
@@ -204,18 +206,18 @@ export function Composer({
 								variant="ghost"
 							>
 								<IconClear aria-hidden />
-								Clear
+								{t("Clear")}
 							</Button>,
 						)}
 						<div className="flex min-w-0 items-center gap-1">
 							{modelPicker}
 							{ghost(
 								<Button
-									aria-label="Settings"
+									aria-label={t("Settings")}
 									className="shrink-0 rounded-full text-muted-foreground hover:text-foreground"
 									mode="icon"
 									onClick={onSettings}
-									title="Settings"
+									title={t("Settings")}
 									type="button"
 									variant="ghost"
 								>
@@ -227,7 +229,7 @@ export function Composer({
 				}
 				textarea={
 					<textarea
-						aria-label="Message"
+						aria-label={t("Message")}
 						className="mt-4 w-full min-w-0 resize-none bg-transparent pt-0 pb-4 align-bottom text-base leading-6.5 font-normal text-fg outline-none placeholder:truncate placeholder:text-fg-muted"
 						dir="auto"
 						onChange={(event) => onPrompt(event.target.value)}
@@ -254,7 +256,7 @@ export function Composer({
 								}
 							}
 						}}
-						placeholder={placeholder}
+						placeholder={placeholder ?? t("Write a message...")}
 						readOnly={readOnly}
 						ref={textarea}
 						rows={1}
@@ -272,12 +274,12 @@ export function Composer({
 			{dragging ? (
 				<div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-[26px] border-2 border-dashed border-primary bg-surface-2/95 text-sm text-fg">
 					{accepted.length
-						? "Drop files here"
-						: "This model does not support attachments"}
+						? t("Drop files here")
+						: t("This model does not support attachments")}
 				</div>
 			) : null}
 			<span className="sr-only" role="status">
-				{reading ? "Reading attachments" : ""}
+				{reading ? t("Reading attachments") : ""}
 			</span>
 		</form>
 	);

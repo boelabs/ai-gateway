@@ -2,6 +2,7 @@ import { InfoIcon as IconInfoCircle } from "@phosphor-icons/react/dist/ssr";
 import { MESSAGE_ACTION, MESSAGE_ACTION_ICON } from "./MessageParts";
 import { buttonStyles } from "#/components/ui/button";
 import type { ResponseMetrics } from "./transport";
+import { useT, useLocaleTag } from "#i18n";
 import { cn } from "#/shared/lib/classes";
 
 import {
@@ -23,25 +24,26 @@ export function ResponseDetails({
 	metrics: ResponseMetrics;
 	disabled?: boolean;
 }) {
+	const t = useT();
 	return (
 		<DialogRoot>
 			{/* Styled as the buttons it sits with, not as a dialog trigger: same box, same hover. */}
 			<DialogTrigger
-				aria-label="Response details"
+				aria-label={t("Response details")}
 				className={cn(
 					buttonStyles({ variant: "ghost", size: "sm", mode: "icon" }),
 					MESSAGE_ACTION,
 				)}
 				disabled={disabled}
-				title="Response details"
+				title={t("Response details")}
 			>
 				<IconInfoCircle aria-hidden className={MESSAGE_ACTION_ICON} />
 			</DialogTrigger>
 			<DialogContent className="md:w-xl" layout="sectioned">
 				<DialogHeader>
-					<DialogTitle>Response details</DialogTitle>
+					<DialogTitle>{t("Response details")}</DialogTitle>
 					<DialogDescription>
-						Timing and token usage for this response.
+						{t("Timing and token usage for this response.")}
 					</DialogDescription>
 				</DialogHeader>
 				<DialogBody>
@@ -51,7 +53,7 @@ export function ResponseDetails({
 					<DialogClose
 						className={buttonStyles({ variant: "primary", size: "sm" })}
 					>
-						Done
+						{t("Done")}
 					</DialogClose>
 				</DialogFooter>
 			</DialogContent>
@@ -68,69 +70,84 @@ function Metric({
 	value?: number;
 	unit?: string;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
 	return (
 		<div>
 			<dt className="text-fg-muted">{label}</dt>
 			<dd className="font-mono text-fg">
 				{value === undefined
-					? "Unavailable"
-					: `${value.toLocaleString(undefined, { maximumFractionDigits: 2 })}${unit}`}
+					? t("Unavailable")
+					: `${value.toLocaleString(tag, { maximumFractionDigits: 2 })}${unit}`}
 			</dd>
 		</div>
 	);
 }
 
 export function Metrics({ metrics }: { metrics: ResponseMetrics }) {
+	const t = useT();
 	return (
 		<div className="flex flex-col gap-4">
 			<dl className="grid grid-cols-2 gap-x-5 gap-y-2 text-sm sm:grid-cols-3">
 				<Metric label="TTFT" unit=" ms" value={metrics.ttftMs} />
-				<Metric label="First text" unit=" ms" value={metrics.firstTextMs} />
-				<Metric label="Total duration" unit=" ms" value={metrics.durationMs} />
 				<Metric
-					label="Text streaming"
+					label={t("First text")}
+					unit=" ms"
+					value={metrics.firstTextMs}
+				/>
+				<Metric
+					label={t("Total duration")}
+					unit=" ms"
+					value={metrics.durationMs}
+				/>
+				<Metric
+					label={t("Text streaming")}
 					unit=" ms"
 					value={metrics.textDurationMs}
 				/>
 				<Metric
-					label="Text speed (est.)"
+					label={t("Text speed (est.)")}
 					unit=" tok/s"
 					value={metrics.outputTokensPerSecond}
 				/>
 				<Metric
-					label="Request average"
+					label={t("Request average")}
 					unit=" tok/s"
 					value={metrics.requestTokensPerSecond}
 				/>
-				<Metric label="Input tokens" value={metrics.inputTokens} />
-				<Metric label="Output tokens" value={metrics.outputTokens} />
-				<Metric label="Total tokens" value={metrics.totalTokens} />
-				<Metric label="Reasoning tokens" value={metrics.reasoningTokens} />
-				<Metric label="Cached input" value={metrics.cachedInputTokens} />
+				<Metric label={t("Input tokens")} value={metrics.inputTokens} />
+				<Metric label={t("Output tokens")} value={metrics.outputTokens} />
+				<Metric label={t("Total tokens")} value={metrics.totalTokens} />
+				<Metric label={t("Reasoning tokens")} value={metrics.reasoningTokens} />
+				<Metric label={t("Cached input")} value={metrics.cachedInputTokens} />
 			</dl>
 			<p className="text-xs leading-5 text-fg-muted">
-				Text speed excludes the initial wait, reported reasoning tokens and the
-				final stream closure. It is estimated between the first and last text
-				chunks; buffered delivery can distort it. Request average includes the
-				entire request and all output tokens.
+				{t(
+					"Text speed excludes the initial wait, reported reasoning tokens and the final stream closure. It is estimated between the first and last text chunks; buffered delivery can distort it. Request average includes the entire request and all output tokens.",
+				)}
 			</p>
 			{metrics.outputTokensPerSecond === undefined ? (
 				<p className="text-xs text-fg-muted">
-					Text speed needs multiple timed text chunks and sufficient token usage
-					details.
+					{t(
+						"Text speed needs multiple timed text chunks and sufficient token usage details.",
+					)}
 				</p>
 			) : null}
 			{metrics.finishReason ? (
 				<p className="text-xs text-fg-muted">
-					Finish reason: {metrics.finishReason}
+					{t("Finish reason: {reason}", { reason: metrics.finishReason })}
 				</p>
 			) : null}
 			{metrics.requestedServiceTier || metrics.servedServiceTier ? (
 				<p className="text-xs text-fg-muted">
-					Service tier: {metrics.requestedServiceTier ?? "standard"} requested
+					{t("Service tier: {tier} requested", {
+						tier: metrics.requestedServiceTier ?? "standard",
+					})}
 					{metrics.servedServiceTier
-						? `, ${metrics.servedServiceTier} served`
-						: ", served tier not reported"}
+						? t(", {servedServiceTier} served", {
+								servedServiceTier: metrics.servedServiceTier,
+							})
+						: t(", served tier not reported")}
 				</p>
 			) : null}
 			{metrics.warnings?.map((warning) => (

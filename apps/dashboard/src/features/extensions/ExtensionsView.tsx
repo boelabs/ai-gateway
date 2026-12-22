@@ -15,6 +15,7 @@ import { EmptyState } from "#/components/ui/page";
 import { UploadDialog } from "./UploadDialog.tsx";
 import { Button } from "#/components/ui/button";
 import { Status } from "#/components/ui/status";
+import { useT } from "#i18n";
 
 import {
 	ArrowsClockwiseIcon as IconRefresh,
@@ -75,6 +76,7 @@ export function ExtensionsProvider({
 }: {
 	children: React.ReactNode;
 }) {
+	const t = useT();
 	const { refresh } = useRefresh();
 	const notify = useNotify();
 	const [uploading, setUploading] = useState<Uploading>(null);
@@ -91,7 +93,7 @@ export function ExtensionsProvider({
 				onClose={() => setUploading(null)}
 				onSaved={() => {
 					refresh();
-					notify.success("Module uploaded and activated");
+					notify.success(t("Module uploaded and activated"));
 				}}
 			/>
 		</ExtensionsContext>
@@ -108,12 +110,13 @@ function useExtensions(): ExtensionsValue {
 
 /** The "Upload code" button, which lives up in the page header. */
 function UploadCode() {
+	const t = useT();
 	const { upload } = useExtensions();
 	return (
 		<Can permissions={["settings:write"]}>
 			<Button onClick={() => upload(null)} size="sm">
 				<IconUpload aria-hidden className="size-4" />
-				Upload code
+				{t("Upload code")}
 			</Button>
 		</Can>
 	);
@@ -140,6 +143,7 @@ export function ExtensionsView({
 	artifacts: Artifact[];
 	instances: Instance[];
 }) {
+	const t = useT();
 	const { upload } = useExtensions();
 	const { can } = useSession();
 	const { refresh } = useRefresh();
@@ -183,12 +187,23 @@ export function ExtensionsView({
 		const bound = instanceRows.filter(
 			(instance) => instance.definitionKey === row.key,
 		);
+		const boundNote =
+			bound.length === 1
+				? t(
+						"1 instance still runs this module. It stops working as soon as the code is gone.",
+					)
+				: t(
+						"{count} instances still run this module. They stop working as soon as the code is gone.",
+						{ count: bound.length },
+					);
 		const confirmed = await confirm({
-			title: `Delete ${row.key} and every version of it?`,
+			title: t("Delete {key} and every version of it?", { key: row.key }),
 			description: bound.length
-				? `${bound.length} instance${bound.length === 1 ? "" : "s"} still run this module. They stop working as soon as the code is gone.`
-				: "Every uploaded version goes with it. Restoring means uploading the module again.",
-			confirmLabel: "Delete module",
+				? boundNote
+				: t(
+						"Every uploaded version goes with it. Restoring means uploading the module again.",
+					),
+			confirmLabel: t("Delete module"),
 		});
 		if (!confirmed) {
 			return;
@@ -199,17 +214,18 @@ export function ExtensionsView({
 		await actOnArtifact(row.key, {
 			optimistic: "removed",
 			action: () => deleteArtifactAction(row.key),
-			success: `${row.key} deleted`,
-			failure: "The module could not be deleted.",
+			success: t("{key} deleted", { key: row.key }),
+			failure: t("The module could not be deleted."),
 		});
 	}
 
 	async function removeInstance(row: Instance) {
 		const confirmed = await confirm({
-			title: `Delete the instance ${row.id}?`,
-			description:
+			title: t("Delete the instance {id}?", { id: row.id }),
+			description: t(
 				"It leaves the request path on every replica. The uploaded code stays, so it can be bound again later.",
-			confirmLabel: "Delete instance",
+			),
+			confirmLabel: t("Delete instance"),
 		});
 		if (!confirmed) {
 			return;
@@ -217,26 +233,27 @@ export function ExtensionsView({
 		await actOnInstance(row.id, {
 			optimistic: "removed",
 			action: () => deleteInstanceAction(row.id),
-			success: `${row.id} deleted`,
-			failure: "The instance could not be deleted.",
+			success: t("{id} deleted", { id: row.id }),
+			failure: t("The instance could not be deleted."),
 		});
 	}
 
 	/** Activating is a code change in the request path, which is why it asks first. */
 	async function activate(key: string, version: number) {
 		const confirmed = await confirm({
-			title: `Run v${version} of ${key}?`,
-			description:
+			title: t("Run v{version} of {key}?", { version, key }),
+			description: t(
 				"Every instance bound to this module switches to that version on the next reload.",
-			confirmLabel: "Activate version",
+			),
+			confirmLabel: t("Activate version"),
 			tone: "primary",
 		});
 		if (!confirmed) {
 			return;
 		}
 		const result = await run(() => activateArtifactAction(key, version), {
-			success: `${key} now runs v${version}`,
-			failure: "The version could not be activated.",
+			success: t("{key} now runs v{version}", { key, version }),
+			failure: t("The version could not be activated."),
 		});
 		if (!result.ok) {
 			return;
@@ -250,24 +267,24 @@ export function ExtensionsView({
 	const artifactColumns: Column<Artifact>[] = [
 		{
 			key: "key",
-			header: "Key",
+			header: t("Key"),
 			render: (row) => <span className="font-medium">{row.key}</span>,
 		},
 		{
 			key: "version",
-			header: "Active version",
+			header: t("Active version"),
 			render: (row) => <Mono>v{row.version}</Mono>,
 		},
 		{
 			key: "size",
-			header: "Size",
+			header: t("Size"),
 			render: (row) => (
 				<span className="text-xs text-fg-muted">{row.sizeBytes} B</span>
 			),
 		},
 		{
 			key: "uploadedBy",
-			header: "Uploaded by",
+			header: t("Uploaded by"),
 			render: (row) =>
 				row.uploadedBy ? (
 					<span className="text-xs text-fg-muted">{row.uploadedBy}</span>
@@ -283,19 +300,20 @@ export function ExtensionsView({
 				<RowActions
 					actions={[
 						{
-							label: versionsOf === row.key ? "Hide versions" : "Versions",
+							label:
+								versionsOf === row.key ? t("Hide versions") : t("Versions"),
 							icon: <IconVersions aria-hidden className="size-4" />,
 							onSelect: () => void openVersions(row.key),
 						},
 						...(editable
 							? [
 									{
-										label: "Upload a version",
+										label: t("Upload a version"),
 										icon: <IconUpload aria-hidden className="size-4" />,
 										onSelect: () => upload(row.key),
 									},
 									{
-										label: "Delete",
+										label: t("Delete"),
 										icon: <IconTrash aria-hidden className="size-4" />,
 										danger: true,
 										onSelect: () => void removeArtifact(row),
@@ -303,7 +321,7 @@ export function ExtensionsView({
 								]
 							: []),
 					]}
-					label={`Actions for ${row.key}`}
+					label={t("Actions for {key}", { key: row.key })}
 				/>
 			),
 		},
@@ -312,14 +330,16 @@ export function ExtensionsView({
 	const instanceColumns: Column<Instance>[] = [
 		{
 			key: "id",
-			header: "Instance",
+			header: t("Instance"),
 			render: (row) => {
 				const live = runtimeById.get(row.id);
 				return (
 					<span
 						className="font-medium"
 						title={
-							live?.hooks.length ? `Hooks: ${live.hooks.join(", ")}` : undefined
+							live?.hooks.length
+								? t("Hooks: {hooks}", { hooks: live.hooks.join(", ") })
+								: undefined
 						}
 					>
 						{row.id}
@@ -329,16 +349,16 @@ export function ExtensionsView({
 		},
 		{
 			key: "definition",
-			header: "Definition",
+			header: t("Definition"),
 			render: (row) => <Mono>{row.definitionKey}</Mono>,
 		},
 		{
 			key: "status",
-			header: "In this replica",
+			header: t("In this replica"),
 			render: (row) => {
 				const live = runtimeById.get(row.id);
 				if (!live) {
-					return <Status tone="muted">not loaded</Status>;
+					return <Status tone="muted">{t("not loaded")}</Status>;
 				}
 				// The reason and the last error are the status's tooltip, not more lines in the row.
 				const why = [live.disabledReason, live.lastError]
@@ -347,14 +367,16 @@ export function ExtensionsView({
 				return (
 					<div className="flex items-center gap-1.5" title={why || undefined}>
 						<Status tone={instanceTone(live.status)}>{live.status}</Status>
-						{live.critical ? <Status tone="warning">critical</Status> : null}
+						{live.critical ? (
+							<Status tone="warning">{t("critical")}</Status>
+						) : null}
 					</div>
 				);
 			},
 		},
 		{
 			key: "priority",
-			header: "Priority",
+			header: t("Priority"),
 			render: (row) => <Mono>{row.priority}</Mono>,
 		},
 		{
@@ -374,18 +396,20 @@ export function ExtensionsView({
 							...(live?.status === "runtime_disabled"
 								? [
 										{
-											label: "Reset in this replica",
+											label: t("Reset in this replica"),
 											icon: <IconRefresh aria-hidden className="size-4" />,
 											onSelect: () =>
 												void run(() => resetInstanceAction(row.id), {
-													success: `${row.id} reset in this replica`,
-													failure: "The instance could not be reset.",
+													success: t("{id} reset in this replica", {
+														id: row.id,
+													}),
+													failure: t("The instance could not be reset."),
 												}),
 										},
 									]
 								: []),
 							{
-								label: "Edit",
+								label: t("Edit"),
 								icon: <IconEdit aria-hidden className="size-4" />,
 								onSelect: () =>
 									setDraft({
@@ -409,13 +433,13 @@ export function ExtensionsView({
 									}),
 							},
 							{
-								label: "Delete",
+								label: t("Delete"),
 								icon: <IconTrash aria-hidden className="size-4" />,
 								danger: true,
 								onSelect: () => void removeInstance(row),
 							},
 						]}
-						label={`Actions for ${row.id}`}
+						label={t("Actions for {id}", { id: row.id })}
 					/>
 				);
 			},
@@ -451,28 +475,29 @@ export function ExtensionsView({
 					}
 					description={
 						<span className="block max-w-2xl">
-							One definition running with one configuration. Status is read from
-							the replica answering this page — a breaker trip disables an
-							instance there, not in the database, so another replica may still
-							be running it.
+							{t(
+								"One definition running with one configuration. Status is read from the replica answering this page — a breaker trip disables an instance there, not in the database, so another replica may still be running it.",
+							)}
 						</span>
 					}
-					title={<h2>Instances</h2>}
+					title={<h2>{t("Instances")}</h2>}
 				>
 					{instanceRows.length === 0 ? (
 						<EmptyState
 							description={
 								definitions.length === 0
-									? "Upload a module first, then bind it to an instance."
-									: "Bind one of the uploaded definitions to an instance to put it in the request path."
+									? t("Upload a module first, then bind it to an instance.")
+									: t(
+											"Bind one of the uploaded definitions to an instance to put it in the request path.",
+										)
 							}
 							framed={false}
 							icon={IconPuzzle}
-							title="Nothing is running"
+							title={t("Nothing is running")}
 						/>
 					) : (
 						<DataTable
-							caption="Extension instances"
+							caption={t("Extension instances")}
 							columns={instanceColumns}
 							pagination={{ pageSize: 10 }}
 							rowKey={(row) => row.id}
@@ -485,23 +510,26 @@ export function ExtensionsView({
 				<Panel
 					description={
 						<span className="block max-w-2xl">
-							Uploaded modules, versioned. Uploading the same key adds a version
-							and activates it; older versions stay and can be activated again.
+							{t(
+								"Uploaded modules, versioned. Uploading the same key adds a version and activates it; older versions stay and can be activated again.",
+							)}
 						</span>
 					}
-					title={<h2>Code</h2>}
+					title={<h2>{t("Code")}</h2>}
 				>
 					{artifactRows.length === 0 ? (
 						<EmptyState
-							description="Upload an ES module that exports a definition; one that does not load is never stored."
+							description={t(
+								"Upload an ES module that exports a definition; one that does not load is never stored.",
+							)}
 							framed={false}
 							icon={IconCode}
-							title="No modules uploaded"
+							title={t("No modules uploaded")}
 						/>
 					) : (
 						<>
 							<DataTable
-								caption="Extension code"
+								caption={t("Extension code")}
 								columns={artifactColumns}
 								pagination={{ pageSize: 10 }}
 								rowKey={(row) => row.key}
@@ -511,7 +539,7 @@ export function ExtensionsView({
 							{versionsOf ? (
 								<div className="pt-4">
 									<h3 className="pb-2 text-sm font-medium text-fg">
-										Versions of {versionsOf}
+										{t("Versions of {key}", { key: versionsOf })}
 									</h3>
 									<ul className="flex flex-col gap-1">
 										{versions.map((version) => (
@@ -525,7 +553,9 @@ export function ExtensionsView({
 														version.status === "active" ? "success" : "muted"
 													}
 												>
-													{version.status}
+													{t(
+														version.status === "active" ? "active" : "archived",
+													)}
 												</Status>
 												<span className="text-xs text-fg-muted">
 													{version.contentHash.slice(0, 12)}
@@ -538,7 +568,7 @@ export function ExtensionsView({
 														size="sm"
 														variant="ghost"
 													>
-														Activate
+														{t("Activate")}
 													</Button>
 												) : null}
 											</li>
@@ -559,7 +589,7 @@ export function ExtensionsView({
 					onClose={() => setDraft(null)}
 					onSaved={() => {
 						refresh();
-						notify.success("Instance saved");
+						notify.success(t("Instance saved"));
 					}}
 				/>
 			) : null}

@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "#i18n";
+
 import "./composer.css";
 
 import type { MouseEventHandler, ReactNode } from "react";
@@ -58,6 +60,7 @@ export function ComposerView({
 	onSurfaceClick,
 	className,
 }: ComposerViewProps) {
+	const t = useT();
 	const hasTopSection = topSection != null;
 	const isExpanded = state === "expanded";
 	const layoutDependency = `${state}:${hasTopSection ? "context" : "plain"}:${topSectionLayoutKey ?? ""}`;
@@ -124,7 +127,7 @@ export function ComposerView({
 				/>
 
 				<fieldset
-					aria-label="Compose a message"
+					aria-label={t("Compose a message")}
 					className={cn(
 						// 6px of air on every side of the 40px actions: with the 26px radius they are concentric
 						// (26 = 20 + 6), compact or expanded.

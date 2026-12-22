@@ -4,6 +4,7 @@ import { Frame, FramePanel } from "#/components/ui/frame";
 import { Panel } from "#/shared/components/Panel.tsx";
 import { PageHeader } from "#/components/ui/page";
 import { Status } from "#/components/ui/status";
+import { useT } from "#i18n";
 import Link from "next/link";
 
 import {
@@ -20,12 +21,15 @@ import {
  * with one attempt (most requests make exactly one) and the payload loading.
  */
 export function LogDetailSkeleton() {
+	const t = useT();
 	return (
 		<>
 			<Breadcrumb aria-busy="true">
 				<BreadcrumbList>
 					<BreadcrumbItem>
-						<BreadcrumbLink render={<Link href="/logs" />}>Logs</BreadcrumbLink>
+						<BreadcrumbLink render={<Link href="/logs" />}>
+							{t("Logs")}
+						</BreadcrumbLink>
 					</BreadcrumbItem>
 					<BreadcrumbSeparator />
 					<BreadcrumbItem>
@@ -38,7 +42,7 @@ export function LogDetailSkeleton() {
 			<PageHeader
 				badge={
 					<GhostSkeleton className="rounded-sm">
-						<Status tone="success">Success</Status>
+						<Status tone="success">{t("Success")}</Status>
 					</GhostSkeleton>
 				}
 				description={<TextSkeleton length={36} />}
@@ -47,19 +51,23 @@ export function LogDetailSkeleton() {
 			<div aria-busy="true" className="flex flex-col gap-3">
 				<Frame>
 					<FramePanel className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3 lg:grid-cols-5">
-						{["Duration", "First output", "Tokens", "Cost", "Attempts"].map(
-							(label) => (
-								<div className="flex min-w-0 flex-col gap-1" key={label}>
-									<span className="text-sm text-muted-foreground">{label}</span>
-									<span className="text-xl font-semibold tracking-tight tabular-nums">
-										<TextSkeleton length={5} />
-									</span>
-								</div>
-							),
-						)}
+						{[
+							t("Duration"),
+							t("First output"),
+							t("Tokens"),
+							t("Cost"),
+							t("Attempts"),
+						].map((label) => (
+							<div className="flex min-w-0 flex-col gap-1" key={label}>
+								<span className="text-sm text-muted-foreground">{label}</span>
+								<span className="text-xl font-semibold tracking-tight tabular-nums">
+									<TextSkeleton length={5} />
+								</span>
+							</div>
+						))}
 					</FramePanel>
 				</Frame>
-				<Panel title="Attempts">
+				<Panel title={t("Attempts")}>
 					<div className="flex gap-3">
 						<Skeleton className="mt-1 size-4 shrink-0 rounded-full" />
 						<div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -75,7 +83,7 @@ export function LogDetailSkeleton() {
 						</div>
 					</div>
 				</Panel>
-				<Panel description={<TextSkeleton length={44} />} title="Payload">
+				<Panel description={<TextSkeleton length={44} />} title={t("Payload")}>
 					<div aria-hidden className="flex flex-col gap-2">
 						{[92, 76, 84, 60].map((width) => (
 							<Skeleton
@@ -86,15 +94,15 @@ export function LogDetailSkeleton() {
 						))}
 					</div>
 				</Panel>
-				<Panel title="Details">
+				<Panel title={t("Details")}>
 					<dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
 						{[
-							["Operation ID", 36],
-							["Request ID", 36],
-							["Actor", 30],
-							["Started", 22],
-							["Call type", 4],
-							["Finish reason", 4],
+							[t("Operation ID"), 36],
+							[t("Request ID"), 36],
+							[t("Actor"), 30],
+							[t("Started"), 22],
+							[t("Call type"), 4],
+							[t("Finish reason"), 4],
 						].map(([label, length]) => (
 							<div className="flex min-w-0 flex-col gap-1" key={label}>
 								<dt className="text-xs text-muted-foreground">{label}</dt>

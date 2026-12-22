@@ -1,3 +1,4 @@
+import { msg } from "#/shared/i18n/translate.ts";
 /**
  * What a model can be asked to do here, and in what order the picker offers it.
  *
@@ -12,42 +13,42 @@ export const CAPABILITIES = [
 	{
 		id: "text",
 		operations: ["text.generate"],
-		label: "Text",
-		description: "Chat and completions",
+		label: msg("Text"),
+		description: msg("Chat and completions"),
 	},
 	{
 		// Editing is the same workspace as generating — a prompt with source images rather than a
 		// mode of its own — so a model that only edits still belongs in this group.
 		id: "image",
 		operations: ["image.generate", "image.edit"],
-		label: "Images",
-		description: "Generate and edit pictures",
+		label: msg("Images"),
+		description: msg("Generate and edit pictures"),
 	},
 	{
 		// One operation, but not one request: the gateway answers with a job, and the playground
 		// watches it until the video exists. See `videos.ts`.
 		id: "video",
 		operations: ["video.generate"],
-		label: "Video",
-		description: "Generate video from a prompt",
+		label: msg("Video"),
+		description: msg("Generate video from a prompt"),
 	},
 	{
 		id: "embedding",
 		operations: ["embedding.create"],
-		label: "Embeddings",
-		description: "Turn text into vectors",
+		label: msg("Embeddings"),
+		description: msg("Turn text into vectors"),
 	},
 	{
 		id: "rerank",
 		operations: ["rerank"],
-		label: "Reranking",
-		description: "Order documents by a query",
+		label: msg("Reranking"),
+		description: msg("Order documents by a query"),
 	},
 	{
 		id: "transcription",
 		operations: ["audio.transcribe"],
-		label: "Transcription",
-		description: "Turn speech into text",
+		label: msg("Transcription"),
+		description: msg("Turn speech into text"),
 	},
 ] as const;
 

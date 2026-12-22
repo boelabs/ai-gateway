@@ -1,4 +1,5 @@
 import { type RangeKey, rangeSchema } from "#/shared/lib/range.ts";
+import { msg } from "#/shared/i18n/translate.ts";
 import { z } from "zod";
 
 /**
@@ -14,8 +15,8 @@ export const PAGE_SIZE = 50;
 export const ALL = "all";
 
 export const KINDS = {
-	admin: "Config changes",
-	payload_access: "Payload reads",
+	admin: msg("Config changes"),
+	payload_access: msg("Payload reads"),
 } as const;
 
 export const AUDIT_PERIODS = [

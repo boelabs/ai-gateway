@@ -1,5 +1,6 @@
 "use server";
 
+import { msg } from "#/shared/i18n/translate.ts";
 import { attempt } from "#/shared/lib/action.ts";
 import { revalidatePath } from "next/cache";
 
@@ -28,7 +29,7 @@ import type {
  * carries the re-rendered table, so the row an operator just changed is the gateway's version of it
  * by the time the click finishes. It covers the list and every key's own page beneath it.
  */
-const PAGE = "/keys";
+const PAGE = "/[locale]/(dash)/keys";
 
 function revalidateKeys() {
 	revalidatePath(PAGE, "layout");
@@ -40,7 +41,7 @@ export async function createKeyAction(
 ) {
 	const result = await attempt(
 		() => createKey(body, idempotencyKey),
-		"The key could not be created.",
+		msg("The key could not be created."),
 	);
 	if (result.ok) {
 		revalidateKeys();
@@ -51,7 +52,7 @@ export async function createKeyAction(
 export async function updateKeyAction(id: string, body: UpdateKeyInput) {
 	const result = await attempt(
 		() => updateKey(id, body),
-		"The key could not be updated.",
+		msg("The key could not be updated."),
 	);
 	if (result.ok) {
 		revalidateKeys();
@@ -64,13 +65,16 @@ export async function updateKeyAction(id: string, body: UpdateKeyInput) {
  * revalidated: the page does not re-render around a value it must never show.
  */
 export async function copyKeyAction(id: string) {
-	return await attempt(() => getKeySecret(id), "The key could not be copied.");
+	return await attempt(
+		() => getKeySecret(id),
+		msg("The key could not be copied."),
+	);
 }
 
 export async function rotateKeyAction(id: string, body: RotateKeyInput) {
 	const result = await attempt(
 		() => rotateKey(id, body),
-		"The key could not be regenerated.",
+		msg("The key could not be regenerated."),
 	);
 	if (result.ok) {
 		revalidateKeys();
@@ -81,7 +85,7 @@ export async function rotateKeyAction(id: string, body: RotateKeyInput) {
 export async function deleteKeyAction(id: string) {
 	const result = await attempt(
 		() => deleteKey(id),
-		"The key could not be deleted.",
+		msg("The key could not be deleted."),
 	);
 	if (result.ok) {
 		revalidateKeys();

@@ -5,10 +5,12 @@ import { outcomeLabel, usePublishLogRows } from "./LogsToolbar.tsx";
 import { useSearchWriter } from "#/shared/lib/useSearchWriter.ts";
 import { Pagination } from "#/shared/components/Pagination.tsx";
 import { Status, outcomeTone } from "#/components/ui/status";
+import type { Translate } from "#/shared/i18n/translate.ts";
 import { causeLabel, formatDuration } from "./trace.ts";
 import { EmptyState } from "#/components/ui/page";
 import { Button } from "#/components/ui/button";
 import type { OperationRow } from "./api.ts";
+import { useT, useLocaleTag } from "#i18n";
 
 import {
 	MagnifyingGlassMinusIcon as IconSearchX,
@@ -32,15 +34,16 @@ function errorCode(row: OperationRow): string | null {
 
 /** Why a request failed, or what a recovered one survived. */
 function CauseCell({ row }: { row: OperationRow }) {
+	const t = useT();
 	if (row.lastFailure) {
 		const recovered = row.outcome === "success";
 		return (
 			<span
 				className={recovered ? "text-xs text-fg-muted" : "text-xs"}
-				title={recovered ? "Recovered by a retry or fallback" : undefined}
+				title={recovered ? t("Recovered by a retry or fallback") : undefined}
 			>
-				{causeLabel(row.lastFailure)}
-				{recovered ? " · recovered" : ""}
+				{causeLabel(row.lastFailure, t)}
+				{recovered ? ` · ${t("recovered")}` : ""}
 			</span>
 		);
 	}
@@ -50,18 +53,18 @@ function CauseCell({ row }: { row: OperationRow }) {
 	return code ? <span className="text-xs">Gateway · {code}</span> : <Dash />;
 }
 
-function relative(iso: string): string {
+function relative(iso: string, t: Translate, tag: string): string {
 	const seconds = Math.round((Date.now() - new Date(iso).getTime()) / 1000);
 	if (seconds < 60) {
-		return `${seconds}s ago`;
+		return t("{seconds}s ago", { seconds });
 	}
 	if (seconds < 3600) {
-		return `${Math.round(seconds / 60)}m ago`;
+		return t("{minutes}m ago", { minutes: Math.round(seconds / 60) });
 	}
 	if (seconds < 86_400) {
-		return `${Math.round(seconds / 3600)}h ago`;
+		return t("{hours}h ago", { hours: Math.round(seconds / 3600) });
 	}
-	return new Date(iso).toLocaleDateString();
+	return new Date(iso).toLocaleDateString(tag);
 }
 
 export function LogsTable({
@@ -75,6 +78,8 @@ export function LogsTable({
 	totalIsLowerBound?: boolean;
 	filters: LogsFilters;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
 	const { set, clear } = useSearchWriter(filters);
 	usePublishLogRows(rows);
 	const filtered = isFiltered(filters);
@@ -85,12 +90,12 @@ export function LogsTable({
 	const columns: Column<OperationRow>[] = [
 		{
 			key: "time",
-			header: "Time",
+			header: t("Time"),
 			render: (row) => (
 				// The row's link (`rowHref`): every row opens its operation's page, and the list's
 				// filters stay in the URL Back returns to.
 				<>
-					<span className="sr-only">Open operation started </span>
+					<span className="sr-only">{t("Open operation started")} </span>
 					{/*
 					 * Rendered from the operator's own clock and timezone, which the server does not
 					 * have: the markup it streamed is expected to differ from what hydration produces.
@@ -98,25 +103,25 @@ export function LogsTable({
 					<span
 						className="text-xs whitespace-nowrap text-fg-muted"
 						suppressHydrationWarning
-						title={new Date(row.startedAt).toLocaleString()}
+						title={new Date(row.startedAt).toLocaleString(tag)}
 					>
-						{relative(row.startedAt)}
+						{relative(row.startedAt, t, tag)}
 					</span>
 				</>
 			),
 		},
 		{
 			key: "outcome",
-			header: "Outcome",
+			header: t("Outcome"),
 			render: (row) => (
 				<Status tone={outcomeTone(row.outcome)}>
-					{outcomeLabel(row.outcome ?? row.lifecycleState)}
+					{outcomeLabel(row.outcome ?? row.lifecycleState, t)}
 				</Status>
 			),
 		},
 		{
 			key: "model",
-			header: "Public model",
+			header: t("Public model"),
 			render: (row) =>
 				row.publicModel ? (
 					// The call type and deployment are on the log's page; the row stays one line.
@@ -127,23 +132,23 @@ export function LogsTable({
 		},
 		{
 			key: "status",
-			header: "Status",
+			header: t("Status"),
 			render: (row) => (
 				<div className="flex items-center gap-1.5">
 					{row.httpStatus === null ? <Dash /> : <Mono>{row.httpStatus}</Mono>}
-					{row.stream ? <Status tone="muted">Stream</Status> : null}
-					{row.cacheHit ? <Status tone="success">Cached</Status> : null}
+					{row.stream ? <Status tone="muted">{t("Stream")}</Status> : null}
+					{row.cacheHit ? <Status tone="success">{t("Cached")}</Status> : null}
 				</div>
 			),
 		},
 		{
 			key: "cause",
-			header: "Cause",
+			header: t("Cause"),
 			render: (row) => <CauseCell row={row} />,
 		},
 		{
 			key: "attempts",
-			header: "Attempts",
+			header: t("Attempts"),
 			align: "end",
 			render: (row) => (
 				<span
@@ -159,7 +164,7 @@ export function LogsTable({
 		},
 		{
 			key: "firstOutput",
-			header: "First output",
+			header: t("First output"),
 			align: "end",
 			render: (row) =>
 				row.firstOutputMs === null ? (
@@ -172,7 +177,7 @@ export function LogsTable({
 		},
 		{
 			key: "duration",
-			header: "Duration",
+			header: t("Duration"),
 			align: "end",
 			render: (row) => (
 				<span className="whitespace-nowrap tabular-nums">
@@ -182,14 +187,14 @@ export function LogsTable({
 		},
 		{
 			key: "tokens",
-			header: "Tokens",
+			header: t("Tokens"),
 			align: "end",
 			render: (row) =>
 				row.totalTokens === null ? (
 					<Dash />
 				) : (
 					<span className="tabular-nums">
-						{row.totalTokens.toLocaleString()}
+						{row.totalTokens.toLocaleString(tag)}
 					</span>
 				),
 		},
@@ -199,15 +204,17 @@ export function LogsTable({
 		if (filtered) {
 			return (
 				<EmptyState
-					description="Nothing in this time range matches the filters you chose."
+					description={t(
+						"Nothing in this time range matches the filters you chose.",
+					)}
 					icon={IconSearchX}
-					title="No operations match"
+					title={t("No operations match")}
 				>
 					<Button
 						onClick={() => clear(["period", "from", "to"])}
 						variant="secondary"
 					>
-						Clear filters
+						{t("Clear filters")}
 					</Button>
 				</EmptyState>
 			);
@@ -216,11 +223,15 @@ export function LogsTable({
 			<EmptyState
 				description={
 					everything
-						? "Traffic through /v1 appears here within seconds."
-						: "Nothing ran in this time range. Widen it to see older traffic."
+						? t("Traffic through /v1 appears here within seconds.")
+						: t(
+								"Nothing ran in this time range. Widen it to see older traffic.",
+							)
 				}
 				icon={IconScrollText}
-				title={everything ? "No operations yet" : "No operations in this range"}
+				title={
+					everything ? t("No operations yet") : t("No operations in this range")
+				}
 			/>
 		);
 	}
@@ -228,14 +239,14 @@ export function LogsTable({
 	return (
 		<>
 			<DataTable
-				caption="Gateway operations"
+				caption={t("Gateway operations")}
 				columns={columns}
 				rowHref={(row) => `/logs/${row.id}`}
 				rowKey={(row) => row.id}
 				rows={rows}
 			/>
 			<Pagination
-				label="operations"
+				label={t("operations")}
 				limit={PAGE_SIZE}
 				offset={offset}
 				onOffsetChange={(next) =>

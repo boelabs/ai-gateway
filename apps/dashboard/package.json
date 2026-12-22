@@ -5,7 +5,11 @@
 	"description": "AI Gateway operator dashboard (Next.js App Router, Base UI with BaseLayer styling).",
 	"type": "module",
 	"imports": {
-		"#/*": "./src/*"
+		"#/*": "./src/*",
+		"#i18n": {
+			"react-server": "./src/shared/i18n/server.ts",
+			"default": "./src/shared/i18n/client.tsx"
+		}
 	},
 	"scripts": {
 		"api:types": "bunx openapi-typescript@7.13.0 ../api/openapi.yaml -o src/shared/api/schema.d.ts",

@@ -1,5 +1,6 @@
 "use client";
 
+import { type Message, msg, type Translate } from "#/shared/i18n/translate.ts";
 import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { ScrollArea } from "#/components/ui/primitives/scroll-area";
 import { Breadcrumbs } from "#/shared/components/Breadcrumbs.tsx";
@@ -7,12 +8,14 @@ import { ErrorNote, PageHeader } from "#/components/ui/page";
 import { Status, outcomeTone } from "#/components/ui/status";
 import { Frame, FramePanel } from "#/components/ui/frame";
 import { useSession } from "#/features/auth/session.tsx";
+import { numberFormat } from "#/shared/i18n/format.ts";
 import { Panel } from "#/shared/components/Panel.tsx";
 import type { components } from "#/shared/api/schema";
 import { loadPayloadSample } from "./actions.ts";
 import { Button } from "#/components/ui/button";
 import type { OperationDetail } from "./api.ts";
 import { Tabs } from "#/components/ui/tabs";
+import { useT, useLocaleTag } from "#i18n";
 import { cn } from "#/shared/lib/classes";
 
 import {
@@ -37,13 +40,13 @@ type Attempt = components["schemas"]["UpstreamAttempt"];
 type PayloadState = components["schemas"]["RetainedPayloadState"];
 type Json = Record<string, unknown>;
 
-const OUTCOMES: Record<string, string> = {
-	success: "Success",
-	error: "Error",
-	incomplete: "Incomplete",
-	cancelled: "Cancelled",
-	blocked: "Blocked",
-	abandoned: "Abandoned",
+const OUTCOMES: Record<string, Message> = {
+	success: msg("Success"),
+	error: msg("Error"),
+	incomplete: msg("Incomplete"),
+	cancelled: msg("Cancelled"),
+	blocked: msg("Blocked"),
+	abandoned: msg("Abandoned"),
 };
 
 /** `bad_request` → "Bad request". */
@@ -52,25 +55,29 @@ function humanize(code: string): string {
 	return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-function outcomeLabel(outcome: string | null | undefined): string {
+function outcomeLabel(
+	outcome: string | null | undefined,
+	t: Translate,
+): string {
 	if (!outcome) {
-		return "In progress";
+		return t("In progress");
 	}
-	return OUTCOMES[outcome] ?? outcome;
+	const known = OUTCOMES[outcome];
+	return known ? t(known) : outcome;
 }
 
-const CALL_TYPES: Record<string, string> = {
-	chat: "Chat",
-	embeddings: "Embeddings",
-	rerank: "Rerank",
+const CALL_TYPES: Record<string, Message> = {
+	chat: msg("Chat"),
+	embeddings: msg("Embeddings"),
+	rerank: msg("Rerank"),
 };
 
-const OWNERS: Record<string, string> = {
-	provider: "provider",
-	gateway_deadline: "gateway deadline",
-	deployment_config: "deployment configuration",
-	client: "caller",
-	gateway: "gateway",
+const OWNERS: Record<string, Message> = {
+	provider: msg("provider"),
+	gateway_deadline: msg("gateway deadline"),
+	deployment_config: msg("deployment configuration"),
+	client: msg("caller"),
+	gateway: msg("gateway"),
 };
 
 /**
@@ -78,9 +85,10 @@ const OWNERS: Record<string, string> = {
  * it streamed is expected to differ from what hydration produces here.
  */
 function LocalTime({ iso }: { iso: string }) {
+	const tag = useLocaleTag();
 	return (
 		<time dateTime={iso} suppressHydrationWarning>
-			{new Date(iso).toLocaleString(undefined, {
+			{new Date(iso).toLocaleString(tag, {
 				dateStyle: "medium",
 				timeStyle: "medium",
 			})}
@@ -89,10 +97,11 @@ function LocalTime({ iso }: { iso: string }) {
 }
 
 function CopyButton({ value, label }: { value: string; label: string }) {
+	const t = useT();
 	const [copied, setCopied] = useState(false);
 	return (
 		<Button
-			aria-label={copied ? "Copied" : label}
+			aria-label={copied ? t("Copied") : label}
 			mode="icon"
 			onClick={() => {
 				navigator.clipboard
@@ -180,24 +189,35 @@ function AttemptStep({
 	last: boolean;
 	adapterLabels: AdapterLabels;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
 	const failed = attempt.outcome === "error";
+	const owner = OWNERS[attempt.failureOwner ?? ""];
 	const provider = attempt.error?.provider;
 	const diagnostics = (attempt.diagnostics ?? {}) as Json;
 	const offset = Math.max(0, Date.parse(attempt.startedAt) - operationStart);
 	const timings = [
-		offset > 0 ? `started +${formatDuration(offset)}` : null,
+		offset > 0
+			? t("started +{value}", { value: formatDuration(offset) })
+			: null,
 		attempt.headersMs === null
 			? null
-			: `headers ${formatDuration(attempt.headersMs)}`,
+			: t("headers {value}", { value: formatDuration(attempt.headersMs) }),
 		attempt.firstOutputMs === null
 			? null
-			: `first output ${formatDuration(attempt.firstOutputMs)}`,
+			: t("first output {value}", {
+					value: formatDuration(attempt.firstOutputMs),
+				}),
 		attempt.totalTokens === null
 			? null
-			: `${attempt.totalTokens.toLocaleString()} tokens`,
+			: t("{totalTokens} tokens", {
+					totalTokens: attempt.totalTokens.toLocaleString(tag),
+				}),
 		attempt.upstreamBytes === null ? null : formatBytes(attempt.upstreamBytes),
 		typeof diagnostics.terminalReason === "string"
-			? `finish ${diagnostics.terminalReason}`
+			? t("finish {terminalReason}", {
+					terminalReason: diagnostics.terminalReason,
+				})
 			: null,
 	].filter(Boolean);
 	return (
@@ -237,32 +257,37 @@ function AttemptStep({
 					</span>
 				</div>
 				<p className="text-xs text-muted-foreground tabular-nums">
-					Attempt {attempt.ordinal} · {timings.join(" · ")}
+					{t("Attempt {ordinal}", { ordinal: attempt.ordinal })} ·{" "}
+					{timings.join(" · ")}
 				</p>
 				{failed ? (
 					<FailureNote
 						detail={[
-							OWNERS[attempt.failureOwner ?? ""],
-							phaseLabel(attempt.failurePhase),
+							owner ? t(owner) : null,
+							phaseLabel(attempt.failurePhase, t),
 						]
 							.filter(Boolean)
 							.join(" · ")}
 						message={provider?.message ?? attempt.error?.message ?? null}
 						technical={
 							[
-								provider?.type && `type ${provider.type}`,
-								provider?.code && `code ${provider.code}`,
-								provider?.param && `param ${provider.param}`,
+								provider?.type && t("type {type}", { type: provider.type }),
+								provider?.code && t("code {code}", { code: provider.code }),
+								provider?.param &&
+									t("param {param}", { param: provider.param }),
 							]
 								.filter(Boolean)
 								.join(" · ") || null
 						}
-						title={causeLabel({
-							owner: attempt.failureOwner,
-							phase: attempt.failurePhase,
-							kind: attempt.failureKind,
-							providerStatus: attempt.providerStatus,
-						})}
+						title={causeLabel(
+							{
+								owner: attempt.failureOwner,
+								phase: attempt.failurePhase,
+								kind: attempt.failureKind,
+								providerStatus: attempt.providerStatus,
+							},
+							t,
+						)}
 					/>
 				) : null}
 			</div>
@@ -271,10 +296,10 @@ function AttemptStep({
 }
 
 const PAYLOAD_PARTS = [
-	["request", "Request"],
-	["response", "Response"],
-	["error", "Error"],
-	["attempts", "Attempts"],
+	["request", msg("Request")],
+	["response", msg("Response")],
+	["error", msg("Error")],
+	["attempts", msg("Attempts")],
 ] as const;
 
 function asText(value: unknown): string {
@@ -292,6 +317,7 @@ function Payload({
 	operationId: string;
 	sample: PayloadState;
 }) {
+	const t = useT();
 	const { can } = useSession();
 	const allowed = can("payloads:read") && sample.readable;
 	const [payload, setPayload] = useState<Json | null>(null);
@@ -326,19 +352,21 @@ function Payload({
 
 	let body: ReactNode;
 	if (sample.access === "sealed") {
-		body =
-			"Payloads are sealed on this gateway: they are kept encrypted and no operator can read them.";
+		body = t(
+			"Payloads are sealed on this gateway: they are kept encrypted and no operator can read them.",
+		);
 	} else if (!sample.retained) {
-		body =
-			"Nothing retained for this request: its retention window has passed.";
+		body = t(
+			"Nothing retained for this request: its retention window has passed.",
+		);
 	} else if (!allowed) {
-		body = "Your role cannot read payloads.";
+		body = t("Your role cannot read payloads.");
 	} else if (error) {
 		body = <ErrorNote>{error}</ErrorNote>;
 	} else if (!payload) {
 		body = (
 			<div aria-busy="true" className="flex flex-col gap-2" role="status">
-				<span className="sr-only">Loading the payload</span>
+				<span className="sr-only">{t("Loading the payload")}</span>
 				{[92, 76, 84, 60].map((width) => (
 					<span
 						aria-hidden
@@ -355,19 +383,24 @@ function Payload({
 		<Panel
 			action={
 				active ? (
-					<CopyButton label={`Copy ${active[1].toLowerCase()}`} value={text} />
+					<CopyButton
+						label={t("Copy {part}", {
+							part: t(active[1]).toLocaleLowerCase(),
+						})}
+						value={text}
+					/>
 				) : null
 			}
 			description={
 				sample.retained && sample.expiresAt ? (
 					<>
-						Viewing it is audited · kept until{" "}
+						{t("Viewing it is audited · kept until")}{" "}
 						<LocalTime iso={sample.expiresAt} />
 					</>
 				) : undefined
 			}
 			flush={Boolean(active)}
-			title="Payload"
+			title={t("Payload")}
 		>
 			{active ? (
 				<Tabs.Root
@@ -378,7 +411,7 @@ function Payload({
 						<Tabs.List>
 							{parts.map(([key, label]) => (
 								<Tabs.Tab key={key} value={key}>
-									{label}
+									{t(label)}
 								</Tabs.Tab>
 							))}
 						</Tabs.List>
@@ -434,6 +467,8 @@ export function LogDetail({
 	detail: OperationDetail;
 	adapterLabels?: AdapterLabels;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
 	const { attempts } = detail;
 	const opError = detail.error;
 	const operationStart = Date.parse(detail.startedAt);
@@ -444,17 +479,18 @@ export function LogDetail({
 		| null
 		| undefined;
 	const costCents = Number(detail.consumerCostCents ?? 0);
-	const callType = CALL_TYPES[detail.callType] ?? detail.callType;
+	const knownCallType = CALL_TYPES[detail.callType];
+	const callType = knownCallType ? t(knownCallType) : detail.callType;
 	const tokens =
 		typeof detail.totalTokens === "number"
-			? detail.totalTokens.toLocaleString()
+			? detail.totalTokens.toLocaleString(tag)
 			: "—";
 
 	return (
 		<>
 			<Breadcrumbs
 				items={[
-					{ label: "Logs", href: "/logs" },
+					{ label: t("Logs"), href: "/logs" },
 					{ label: shortId(detail.id) },
 				]}
 				recent={`${detail.publicModel ?? detail.callType} · ${shortId(detail.id)}`}
@@ -463,16 +499,20 @@ export function LogDetail({
 				badge={
 					<>
 						<Status tone={outcomeTone(detail.outcome)}>
-							{outcomeLabel(detail.outcome)}
+							{outcomeLabel(detail.outcome, t)}
 						</Status>
-						{detail.stream ? <Status tone="muted">Stream</Status> : null}
+						{detail.stream ? <Status tone="muted">{t("Stream")}</Status> : null}
 					</>
 				}
 				description={
 					<>
 						{callType}
-						{detail.httpStatus === null ? "" : ` · HTTP ${detail.httpStatus}`} ·{" "}
-						<LocalTime iso={detail.startedAt} />
+						{detail.httpStatus === null
+							? ""
+							: t(" · HTTP {httpStatus}", {
+									httpStatus: detail.httpStatus,
+								})}{" "}
+						· <LocalTime iso={detail.startedAt} />
 					</>
 				}
 				title={
@@ -485,26 +525,36 @@ export function LogDetail({
 			<div className="flex flex-col gap-3">
 				<Figures
 					items={[
-						{ label: "Duration", value: formatDuration(detail.durationMs) },
+						{ label: t("Duration"), value: formatDuration(detail.durationMs) },
 						{
-							label: "First output",
+							label: t("First output"),
 							value:
 								detail.firstOutputMs === null
 									? "—"
 									: formatDuration(detail.firstOutputMs),
 						},
-						{ label: "Tokens", value: tokens },
+						{ label: t("Tokens"), value: tokens },
 						{
-							label: "Cost",
-							value: costCents > 0 ? `$${(costCents / 100).toFixed(4)}` : "—",
+							label: t("Cost"),
+							value:
+								costCents > 0
+									? numberFormat(tag, {
+											style: "currency",
+											currency: "USD",
+											minimumFractionDigits: 4,
+											maximumFractionDigits: 4,
+										}).format(costCents / 100)
+									: "—",
 						},
-						{ label: "Attempts", value: String(attempts.length) },
+						{ label: t("Attempts"), value: String(attempts.length) },
 					]}
 				/>
 
 				{opError ? (
 					<FailureNote
-						detail={`HTTP ${String(opError.http_status ?? "?")} to the caller`}
+						detail={t("HTTP {status} to the caller", {
+							status: String(opError.http_status ?? "?"),
+						})}
 						message={
 							typeof opError.message === "string" ? opError.message : null
 						}
@@ -512,10 +562,12 @@ export function LogDetail({
 					/>
 				) : null}
 
-				<Panel title="Attempts">
+				<Panel title={t("Attempts")}>
 					{attempts.length === 0 ? (
 						<p className="text-sm text-muted-foreground">
-							No upstream was contacted: the request never left the gateway.
+							{t(
+								"No upstream was contacted: the request never left the gateway.",
+							)}
 						</p>
 					) : (
 						<ol className="flex flex-col">
@@ -534,34 +586,37 @@ export function LogDetail({
 
 				<Suspense
 					fallback={
-						<Panel title="Payload">
-							<span className="sr-only">Loading</span>
+						<Panel title={t("Payload")}>
+							<span className="sr-only">{t("Loading")}</span>
 						</Panel>
 					}
 				>
 					<Payload operationId={detail.id} sample={detail.payload} />
 				</Suspense>
 
-				<Panel title="Details">
+				<Panel title={t("Details")}>
 					<dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-						<Detail label="Operation ID">
-							<Identifier label="Copy operation ID" value={detail.id} />
+						<Detail label={t("Operation ID")}>
+							<Identifier label={t("Copy operation ID")} value={detail.id} />
 						</Detail>
-						<Detail label="Request ID">
-							<Identifier label="Copy request ID" value={detail.requestId} />
+						<Detail label={t("Request ID")}>
+							<Identifier
+								label={t("Copy request ID")}
+								value={detail.requestId}
+							/>
 						</Detail>
-						<Detail label="Actor">
+						<Detail label={t("Actor")}>
 							{typeof detail.actor === "string" ? (
 								<span className="block truncate font-mono text-xs">
 									{detail.actor}
 								</span>
 							) : null}
 						</Detail>
-						<Detail label="Started">
+						<Detail label={t("Started")}>
 							<LocalTime iso={detail.startedAt} />
 						</Detail>
-						<Detail label="Call type">{callType}</Detail>
-						<Detail label="Finish reason">
+						<Detail label={t("Call type")}>{callType}</Detail>
+						<Detail label={t("Finish reason")}>
 							{typeof terminal?.reason === "string" ? terminal.reason : null}
 						</Detail>
 					</dl>

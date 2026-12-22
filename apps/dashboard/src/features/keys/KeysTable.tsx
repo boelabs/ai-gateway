@@ -6,6 +6,7 @@ import { useSearchWriter } from "#/shared/lib/useSearchWriter.ts";
 import { Pagination } from "#/shared/components/Pagination.tsx";
 import { deleteKeyAction, updateKeyAction } from "./actions.ts";
 import { RowActions } from "#/shared/components/RowActions.tsx";
+import type { Translate } from "#/shared/i18n/translate.ts";
 import { formatCents, type VirtualKey } from "./common.ts";
 import { useConfirm } from "#/shared/feedback/confirm.tsx";
 import { useRowActions } from "#/shared/lib/mutation.ts";
@@ -16,6 +17,7 @@ import { Button } from "#/components/ui/button";
 import { Status } from "#/components/ui/status";
 import { useCopyKey } from "./useCopyKey.ts";
 import { useRouter } from "next/navigation";
+import { useLocaleTag, useT } from "#i18n";
 
 import {
 	MagnifyingGlassMinusIcon as IconSearchX,
@@ -31,7 +33,7 @@ import {
  * A key whose budget is gone stops working, and the first anyone hears about it is a client's 429.
  * The row says so beforehand, which is the whole point of storing a budget at all.
  */
-function budgetWarning(key: VirtualKey) {
+function budgetWarning(key: VirtualKey, t: Translate) {
 	if (key.maxBudgetCents === null || key.maxBudgetCents === 0) {
 		return null;
 	}
@@ -41,10 +43,14 @@ function budgetWarning(key: VirtualKey) {
 	}
 	const share = spent / key.maxBudgetCents;
 	if (share >= 1) {
-		return <Status tone="danger">Budget spent</Status>;
+		return <Status tone="danger">{t("Budget spent")}</Status>;
 	}
 	if (share >= 0.9) {
-		return <Status tone="warning">{Math.round(share * 100)}% of budget</Status>;
+		return (
+			<Status tone="warning">
+				{t("{percent}% of budget", { percent: Math.round(share * 100) })}
+			</Status>
+		);
 	}
 	return null;
 }
@@ -58,6 +64,8 @@ export function KeysTable({
 	total: number;
 	filters: KeysFilters;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
 	const { set, clear } = useSearchWriter(filters);
 	const { can } = useSession();
 	const router = useRouter();
@@ -70,10 +78,11 @@ export function KeysTable({
 
 	async function remove(key: VirtualKey) {
 		const confirmed = await confirm({
-			title: `Delete ${key.name}?`,
-			description:
+			title: t("Delete {name}?", { name: key.name }),
+			description: t(
 				"Any client still sending this key starts failing immediately, and the secret cannot be restored — a replacement is a new key.",
-			confirmLabel: "Delete key",
+			),
+			confirmLabel: t("Delete key"),
 		});
 		if (!confirmed) {
 			return;
@@ -81,8 +90,8 @@ export function KeysTable({
 		await act(key.id, {
 			optimistic: "removed",
 			action: () => deleteKeyAction(key.id),
-			success: `${key.name} deleted`,
-			failure: "The key could not be deleted.",
+			success: t("{name} deleted", { name: key.name }),
+			failure: t("The key could not be deleted."),
 		});
 	}
 
@@ -91,41 +100,45 @@ export function KeysTable({
 			optimistic: { enabled: !key.enabled },
 			action: () => updateKeyAction(key.id, { enabled: !key.enabled }),
 			success: `${key.name} ${key.enabled ? "disabled" : "enabled"}`,
-			failure: "The key could not be updated.",
+			failure: t("The key could not be updated."),
 		});
 	}
 
 	const columns: Column<VirtualKey>[] = [
 		{
 			key: "name",
-			header: "Name",
+			header: t("Name"),
 			render: (key) => <span className="font-medium">{key.name}</span>,
 		},
 		{
 			key: "models",
-			header: "Models",
+			header: t("Models"),
 			render: (key) =>
 				key.allowedModels.length === 0 ? (
-					<span className="text-fg-muted">All</span>
+					<span className="text-fg-muted">{t("All")}</span>
 				) : (
 					// A long list reads as a count; the names are the tooltip and the key's page.
 					<span title={key.allowedModels.join(", ")}>
 						{key.allowedModels.length === 1
 							? key.allowedModels[0]
-							: `${key.allowedModels.length} models`}
+							: t("{count} models", { count: key.allowedModels.length })}
 					</span>
 				),
 		},
 		{
 			key: "spend",
-			header: "Spend",
+			header: t("Spend"),
 			align: "end",
 			render: (key) => (
 				<div className="flex flex-wrap items-center justify-end gap-2">
 					<span
 						className="tabular-nums"
 						title={
-							key.budgetReset ? `Budget resets ${key.budgetReset}` : undefined
+							key.budgetReset
+								? t("Budget resets {budgetReset}", {
+										budgetReset: t(key.budgetReset),
+									})
+								: undefined
 						}
 					>
 						{formatCents(key.spendCents)}
@@ -136,17 +149,17 @@ export function KeysTable({
 							</span>
 						)}
 					</span>
-					{budgetWarning(key)}
+					{budgetWarning(key, t)}
 				</div>
 			),
 		},
 		{
 			key: "limits",
-			header: "Limits",
+			header: t("Limits"),
 			render: (key) => {
 				const limits = [
-					key.rpm ? `${key.rpm} rpm` : null,
-					key.tpm ? `${key.tpm} tpm` : null,
+					key.rpm ? t("{rpm} rpm", { rpm: key.rpm }) : null,
+					key.tpm ? t("{tpm} tpm", { tpm: key.tpm }) : null,
 				].filter(Boolean);
 				return limits.length ? (
 					<span className="text-xs text-fg-muted">{limits.join(" · ")}</span>
@@ -157,7 +170,7 @@ export function KeysTable({
 		},
 		{
 			key: "expires",
-			header: "Expires",
+			header: t("Expires"),
 			render: (key) =>
 				key.expiresAt ? (
 					// Both the date and the "already expired" colour come from the operator's own clock
@@ -170,7 +183,7 @@ export function KeysTable({
 						}
 						suppressHydrationWarning
 					>
-						{new Date(key.expiresAt).toLocaleDateString()}
+						{new Date(key.expiresAt).toLocaleDateString(tag)}
 					</span>
 				) : (
 					<Dash />
@@ -178,10 +191,10 @@ export function KeysTable({
 		},
 		{
 			key: "state",
-			header: "State",
+			header: t("State"),
 			render: (key) => (
 				<Status tone={key.enabled ? "success" : "neutral"}>
-					{key.enabled ? "Enabled" : "Disabled"}
+					{key.enabled ? t("Enabled") : t("Disabled")}
 				</Status>
 			),
 		},
@@ -196,7 +209,7 @@ export function KeysTable({
 							...(key.copyable
 								? [
 										{
-											label: "Copy key",
+											label: t("Copy key"),
 											icon: <IconCopy aria-hidden className="size-4" />,
 											disabled: copying === key.id,
 											onSelect: () => copy(key),
@@ -204,7 +217,7 @@ export function KeysTable({
 									]
 								: []),
 							{
-								label: key.enabled ? "Disable" : "Enable",
+								label: key.enabled ? t("Disable") : t("Enable"),
 								icon: key.enabled ? (
 									<IconBan aria-hidden className="size-4" />
 								) : (
@@ -213,18 +226,18 @@ export function KeysTable({
 								onSelect: () => void toggle(key),
 							},
 							{
-								label: "Edit",
+								label: t("Edit"),
 								icon: <IconPencil aria-hidden className="size-4" />,
 								onSelect: () => router.push(`/keys/${key.id}`),
 							},
 							{
-								label: "Delete",
+								label: t("Delete"),
 								icon: <IconTrash aria-hidden className="size-4" />,
 								danger: true,
 								onSelect: () => void remove(key),
 							},
 						]}
-						label={`Actions for ${key.name}`}
+						label={t("Actions for {name}", { name: key.name })}
 					/>
 				) : null,
 		},
@@ -233,19 +246,23 @@ export function KeysTable({
 	if (keys.length === 0) {
 		return filtered ? (
 			<EmptyState
-				description="Nothing matches the search or the state you chose. Only names and key prefixes are searched."
+				description={t(
+					"Nothing matches the search or the state you chose. Only names and key prefixes are searched.",
+				)}
 				icon={IconSearchX}
-				title="No keys match"
+				title={t("No keys match")}
 			>
 				<Button onClick={() => clear()} variant="secondary">
-					Clear filters
+					{t("Clear filters")}
 				</Button>
 			</EmptyState>
 		) : (
 			<EmptyState
-				description="Create one to give a client scoped access without handing out the master key."
+				description={t(
+					"Create one to give a client scoped access without handing out the master key.",
+				)}
 				icon={IconKeyRound}
-				title="No API keys yet"
+				title={t("No API keys yet")}
 			>
 				<NewKeyButton />
 			</EmptyState>
@@ -255,14 +272,14 @@ export function KeysTable({
 	return (
 		<>
 			<DataTable
-				caption="Virtual keys"
+				caption={t("Virtual keys")}
 				columns={columns}
 				rowHref={(key) => `/keys/${key.id}`}
 				rowKey={(key) => key.id}
 				rows={keys}
 			/>
 			<Pagination
-				label="keys"
+				label={t("keys")}
 				limit={PAGE_SIZE}
 				offset={offset}
 				onOffsetChange={(next) =>

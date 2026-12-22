@@ -11,6 +11,7 @@ import { Conversation } from "./Conversation";
 import { useChat } from "@ai-sdk/react";
 import { Composer } from "./Composer";
 import type { FileUIPart } from "ai";
+import { useT } from "#i18n";
 
 export function ChatSession({
 	endpoint,
@@ -29,6 +30,7 @@ export function ChatSession({
 	onReset: () => void;
 	modelPicker?: ReactNode;
 }) {
+	const t = useT();
 	const [prompt, setPrompt] = useState("");
 	const [files, setFiles] = useState<(FileUIPart & { id: string })[]>([]);
 	const [reading, setReading] = useState(false);
@@ -103,7 +105,7 @@ export function ChatSession({
 		setLocalError(undefined);
 		setReading(true);
 		try {
-			const attachments = await readAttachments(selected, accepted);
+			const attachments = await readAttachments(selected, accepted, t);
 			if (alive.current) {
 				setFiles((current) => [
 					...current,
@@ -115,7 +117,7 @@ export function ChatSession({
 				setLocalError(
 					cause instanceof Error
 						? cause.message
-						: "Could not read attachments.",
+						: t("Could not read attachments."),
 				);
 			}
 		} finally {
@@ -128,11 +130,13 @@ export function ChatSession({
 	async function send(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (busy || reading) {
-			setLocalError("Wait for the current operation to finish before sending.");
+			setLocalError(
+				t("Wait for the current operation to finish before sending."),
+			);
 			return;
 		}
 		if (!(prompt.trim() || files.length)) {
-			setLocalError("Enter a message or attach a supported file.");
+			setLocalError(t("Enter a message or attach a supported file."));
 			return;
 		}
 		setLocalError(undefined);
@@ -149,10 +153,12 @@ export function ChatSession({
 	async function copy(text: string) {
 		try {
 			await navigator.clipboard.writeText(text);
-			setNotice("Copied to clipboard.");
+			setNotice(t("Copied to clipboard."));
 		} catch (cause) {
 			setLocalError(
-				cause instanceof Error ? cause.message : "Could not copy the response.",
+				cause instanceof Error
+					? cause.message
+					: t("Could not copy the response."),
 			);
 			throw cause;
 		}
@@ -196,7 +202,7 @@ export function ChatSession({
 						) : (
 							<div className="flex h-full items-center justify-center px-4 pb-8 sm:hidden">
 								<h2 className="text-center text-2xl font-medium tracking-tight sm:text-3xl">
-									Playground
+									{t("Playground")}
 								</h2>
 							</div>
 						)}
@@ -211,7 +217,7 @@ export function ChatSession({
 					>
 						{showScrollDown && messages.length ? (
 							<Button
-								aria-label="Scroll to latest message"
+								aria-label={t("Scroll to latest message")}
 								className="absolute -top-12 left-1/2 -translate-x-1/2 rounded-full bg-surface shadow-sm before:rounded-full"
 								mode="icon"
 								onClick={() => {
@@ -229,7 +235,7 @@ export function ChatSession({
 						) : null}
 						{messages.length ? null : (
 							<h2 className="mb-6 hidden text-center text-3xl font-medium tracking-tight sm:block">
-								Playground
+								{t("Playground")}
 							</h2>
 						)}
 						{/**

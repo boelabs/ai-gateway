@@ -7,6 +7,7 @@ import { Switch } from "#/components/ui/switch";
 import { Input } from "#/components/ui/input";
 import { Form } from "#/components/ui/form";
 import { useState } from "react";
+import { useT } from "#i18n";
 
 import {
 	DialogDescription,
@@ -47,15 +48,16 @@ export function ToolProviderDialog({
 	onClose: () => void;
 	onSaved: () => void;
 }) {
+	const t = useT();
 	const [providerKey, setProviderKey] = useState<string | null>(null);
 	const [enabled, setEnabled] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
 	const key = editing?.providerKey ?? providerKey;
 	const type = types.find((entry) => entry.key === key);
-	let submitLabel = editing ? "Save" : "Add provider";
+	let submitLabel = editing ? t("Save") : t("Add provider");
 	if (pending) {
-		submitLabel = "Saving…";
+		submitLabel = t("Saving…");
 	}
 
 	function close() {
@@ -105,13 +107,13 @@ export function ToolProviderDialog({
 
 	return (
 		<Modal isOpen={open} onOpenChange={(next) => !next && close()}>
-			<Dialog aria-label="Tool provider" layout="sectioned">
+			<Dialog aria-label={t("Tool provider")} layout="sectioned">
 				<DialogHeader>
 					<DialogTitle>
-						{editing ? editing.name : "New tool provider"}
+						{editing ? editing.name : t("New tool provider")}
 					</DialogTitle>
 					<DialogDescription>
-						Runs a server tool when the model's provider cannot.
+						{t("Runs a server tool when the model's provider cannot.")}
 					</DialogDescription>
 				</DialogHeader>
 				<Form
@@ -122,31 +124,31 @@ export function ToolProviderDialog({
 					<DialogBody>
 						<Select
 							disabled={editing !== null}
-							label="Provider"
+							label={t("Provider")}
 							onValueChange={(value) => setProviderKey(value)}
-							placeholder="Choose a provider"
+							placeholder={t("Choose a provider")}
 							required
 							value={key}
 						>
 							{types.map((entry) => (
 								<SelectItem key={entry.key} value={entry.key}>
-									{`${entry.label} · ${KIND_LABELS[entry.kind]}`}
+									{`${entry.label} · ${t(KIND_LABELS[entry.kind])}`}
 								</SelectItem>
 							))}
 						</Select>
 						<Input
 							defaultValue={editing?.name ?? type?.label ?? ""}
 							key={`name-${type?.key ?? "none"}`}
-							label="Name"
+							label={t("Name")}
 							name="name"
 							required
 						/>
 						<Input
 							autoComplete="off"
 							description={
-								editing ? "Leave blank to keep the stored key." : undefined
+								editing ? t("Leave blank to keep the stored key.") : undefined
 							}
-							label="API key"
+							label={t("API key")}
 							name="apiKey"
 							required={editing === null}
 							type="password"
@@ -158,7 +160,7 @@ export function ToolProviderDialog({
 										? ""
 										: String(editing.settings.maxResults)
 								}
-								label="Results per search"
+								label={t("Results per search")}
 								max={20}
 								min={1}
 								name="maxResults"
@@ -172,8 +174,8 @@ export function ToolProviderDialog({
 									? ""
 									: String(editing.centsPerCall)
 							}
-							description="Added to each request's cost."
-							label="Cost per call (USD cents)"
+							description={t("Added to each request's cost.")}
+							label={t("Cost per call (USD cents)")}
 							min={0}
 							name="centsPerCall"
 							step="any"
@@ -184,19 +186,19 @@ export function ToolProviderDialog({
 								defaultChecked={editing.enabled}
 								onCheckedChange={setEnabled}
 							>
-								Enabled
+								{t("Enabled")}
 							</Switch>
 						) : null}
 						{type?.ownerOnly ? (
 							<p className="text-sm text-muted-foreground">
-								Runs code the model writes. Only the owner can manage it.
+								{t("Runs code the model writes. Only the owner can manage it.")}
 							</p>
 						) : null}
 						{error ? <ErrorNote>{error}</ErrorNote> : null}
 					</DialogBody>
 					<DialogFooter>
 						<Button onClick={close} type="button" variant="secondary">
-							Cancel
+							{t("Cancel")}
 						</Button>
 						<Button disabled={pending || key === null} type="submit">
 							{submitLabel}

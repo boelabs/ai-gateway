@@ -3,6 +3,7 @@ import { GhostSkeleton, Skeleton } from "#/shared/components/Skeleton";
 import { ToggleGroup } from "#/components/ui/toggle-group";
 import { Panel } from "#/shared/components/Panel";
 import { Toggle } from "#/components/ui/toggle";
+import { useT } from "#i18n";
 
 /**
  * Lets a chart panel's content fill the height the column beside it sets, so the plot grows instead
@@ -34,21 +35,22 @@ export function ActivitySkeleton({
 }: {
 	source?: "overview" | "requests" | "attempts";
 }) {
+	const t = useT();
 	const overview = source === "overview";
 	const { title, options, captionLength } = {
 		overview: {
-			title: "Activity",
-			options: ["Requests", "Tokens", "Cost"],
+			title: t("Activity"),
+			options: [t("Requests"), t("Tokens"), t("Cost")],
 			captionLength: 32,
 		},
 		requests: {
-			title: "Request activity",
-			options: ["Traffic", "Latency", "Errors"],
+			title: t("Request activity"),
+			options: [t("Traffic"), t("Latency"), t("Errors")],
 			captionLength: 12,
 		},
 		attempts: {
-			title: "Deployment activity",
-			options: ["Tokens", "Cache", "Writes", "Errors"],
+			title: t("Deployment activity"),
+			options: [t("Tokens"), t("Cache"), t("Writes"), t("Errors")],
 			captionLength: 31,
 		},
 	}[source];
@@ -87,28 +89,31 @@ export function ActivitySkeleton({
 				</p>
 			) : null}
 			<TimeSeriesSkeleton
-				series={source === "requests" ? ["Requests"] : ["Input", "Output"]}
+				series={
+					source === "requests" ? [t("Requests")] : [t("Input"), t("Output")]
+				}
 			/>
 		</Panel>
 	);
 }
 
 export function BreakdownSkeleton() {
+	const t = useT();
 	return (
 		<div className="grid gap-3 lg:grid-cols-2">
 			<Panel
-				description="Share of all requests by their latest outcome."
-				title={<h2>Request outcomes</h2>}
+				description={t("Share of all requests by their latest outcome.")}
+				title={<h2>{t("Request outcomes")}</h2>}
 			>
 				<div className="flex flex-col gap-4">
 					{[
-						"Success",
-						"Error",
-						"Incomplete",
-						"Blocked",
-						"Cancelled",
-						"Abandoned / unknown",
-						"In progress",
+						t("Success"),
+						t("Error"),
+						t("Incomplete"),
+						t("Blocked"),
+						t("Cancelled"),
+						t("Abandoned / unknown"),
+						t("In progress"),
 					].map((label) => (
 						<div key={label}>
 							<div className="mb-2 flex items-center justify-between gap-3 text-xs">
@@ -121,11 +126,13 @@ export function BreakdownSkeleton() {
 				</div>
 			</Panel>
 			<Panel
-				description="Upstream usage, retries included. Reasoning and cache are part of these totals."
-				title={<h2>Deployment token breakdown</h2>}
+				description={t(
+					"Upstream usage, retries included. Reasoning and cache are part of these totals.",
+				)}
+				title={<h2>{t("Deployment token breakdown")}</h2>}
 			>
 				<div className="flex flex-col gap-4">
-					{["Input", "Output"].map((label) => (
+					{[t("Input"), t("Output")].map((label) => (
 						<div key={label}>
 							<div className="mb-2 flex justify-between gap-3 text-sm">
 								<SampleSkeleton>{label}</SampleSkeleton>
@@ -136,14 +143,17 @@ export function BreakdownSkeleton() {
 					))}
 				</div>
 				<div className="mt-5 divide-y divide-border/50 text-sm">
-					{["Reasoning", "Cache read", "Cache write", "Search units"].map(
-						(label) => (
-							<div className="flex justify-between gap-3 py-2" key={label}>
-								<SampleSkeleton>{label}</SampleSkeleton>
-								<TextSkeleton length={6} />
-							</div>
-						),
-					)}
+					{[
+						t("Reasoning"),
+						t("Cache read"),
+						t("Cache write"),
+						t("Search units"),
+					].map((label) => (
+						<div className="flex justify-between gap-3 py-2" key={label}>
+							<SampleSkeleton>{label}</SampleSkeleton>
+							<TextSkeleton length={6} />
+						</div>
+					))}
 				</div>
 				<p className="mt-3 text-xs">
 					<TextSkeleton length={34} />
@@ -154,8 +164,12 @@ export function BreakdownSkeleton() {
 }
 
 export function OutcomesSkeleton() {
+	const t = useT();
 	return (
-		<Panel description="How finished requests ended." title={<h2>Outcomes</h2>}>
+		<Panel
+			description={t("How finished requests ended.")}
+			title={<h2>{t("Outcomes")}</h2>}
+		>
 			<div className="flex items-baseline gap-2">
 				<span className="text-[2rem] leading-none font-semibold tracking-tight tabular-nums">
 					<TextSkeleton length={5} />
@@ -166,7 +180,7 @@ export function OutcomesSkeleton() {
 			</div>
 			<Skeleton className="mt-5 h-8 rounded-[2px]" />
 			<div className="mt-5 grid grid-cols-2 gap-x-5 gap-y-3.5">
-				{["Successful", "Errors"].map((label) => (
+				{[t("Successful"), t("Errors")].map((label) => (
 					<div
 						className="flex min-w-0 items-center justify-between gap-2 text-xs"
 						key={label}
@@ -188,17 +202,18 @@ export function OutcomesSkeleton() {
 }
 
 export function ReliabilitySkeleton() {
+	const t = useT();
 	return (
 		<Panel
-			description="What it took to deliver them."
-			title={<h2>Delivery</h2>}
+			description={t("What it took to deliver them.")}
+			title={<h2>{t("Delivery")}</h2>}
 		>
 			<div className="divide-y divide-border/50 text-sm">
 				{[
-					"Requests with retries",
-					"Degraded",
-					"Stalled streams",
-					"Protocol errors",
+					t("Requests with retries"),
+					t("Degraded"),
+					t("Stalled streams"),
+					t("Protocol errors"),
 				].map((label) => (
 					<div
 						className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"

@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from "react";
 import { ModelSelect } from "./ModelSelect";
 import { Workspace } from "./Workspace";
 import { Composer } from "./Composer";
+import { useT } from "#i18n";
 
 import {
 	type EmbeddingSettings,
@@ -54,6 +55,7 @@ export function EmbeddingWorkspace({
 	models: PlaygroundModel[];
 	onSelect: (choice: ModelChoice) => void;
 }) {
+	const t = useT();
 	const [settings, setSettings] = useState<EmbeddingSettings>(
 		emptyEmbeddingSettings,
 	);
@@ -98,10 +100,12 @@ export function EmbeddingWorkspace({
 	async function copy(text: string) {
 		try {
 			await navigator.clipboard.writeText(text);
-			setNotice("Copied to clipboard.");
+			setNotice(t("Copied to clipboard."));
 		} catch (cause) {
 			setLocalError(
-				cause instanceof Error ? cause.message : "Could not copy the vector.",
+				cause instanceof Error
+					? cause.message
+					: t("Could not copy the vector."),
 			);
 			throw cause;
 		}
@@ -110,12 +114,12 @@ export function EmbeddingWorkspace({
 	async function send(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (busy) {
-			setLocalError("Wait for the current batch to finish.");
+			setLocalError(t("Wait for the current batch to finish."));
 			return;
 		}
 		const inputs = inputsFrom(draft);
 		if (!inputs.length) {
-			setLocalError("Enter at least one line to embed.");
+			setLocalError(t("Enter at least one line to embed."));
 			return;
 		}
 		setLocalError(undefined);
@@ -183,7 +187,7 @@ export function EmbeddingWorkspace({
 							error:
 								cause instanceof Error
 									? cause.message
-									: "The embedding request failed.",
+									: t("The embedding request failed."),
 						}),
 			});
 		} finally {
@@ -226,7 +230,7 @@ export function EmbeddingWorkspace({
 						onSend={send}
 						onSettings={() => setSettingsOpen(true)}
 						onStop={() => request.current?.abort()}
-						placeholder="One text per line..."
+						placeholder={t("One text per line...")}
 						prompt={draft}
 						reading={false}
 						showAttach={false}
@@ -254,16 +258,17 @@ export function EmbeddingWorkspace({
 			<DialogRoot onOpenChange={setSettingsOpen} open={settingsOpen}>
 				<DialogContent className="md:w-lg" layout="sectioned">
 					<DialogHeader>
-						<DialogTitle>Embedding settings</DialogTitle>
+						<DialogTitle>{t("Embedding settings")}</DialogTitle>
 						<DialogDescription>
-							Anything left on Default is not sent, so the model applies its
-							own.
+							{t(
+								"Anything left on Default is not sent, so the model applies its own.",
+							)}
 						</DialogDescription>
 					</DialogHeader>
 					<DialogBody>
 						{choices.dimensions || choices.encodingFormats.length > 1 ? null : (
 							<p className="text-sm text-fg-muted">
-								This model has no settings to change.
+								{t("This model has no settings to change.")}
 							</p>
 						)}
 						{choices.dimensions ? (
@@ -289,16 +294,16 @@ export function EmbeddingWorkspace({
 										className="text-sm font-medium"
 										htmlFor="playground-embedding-dimensions"
 									>
-										Dimensions
+										{t("Dimensions")}
 									</label>
 								</NumberField.ScrubArea>
 								<NumberField.Group>
-									<NumberField.Decrement aria-label="Fewer dimensions" />
+									<NumberField.Decrement aria-label={t("Fewer dimensions")} />
 									<NumberField.Input
 										id="playground-embedding-dimensions"
-										placeholder="Default"
+										placeholder={t("Default")}
 									/>
-									<NumberField.Increment aria-label="More dimensions" />
+									<NumberField.Increment aria-label={t("More dimensions")} />
 								</NumberField.Group>
 								<p className="text-xs text-fg-muted">
 									Between {choices.dimensions.min} and {choices.dimensions.max}.
@@ -307,8 +312,10 @@ export function EmbeddingWorkspace({
 						) : null}
 						{choices.encodingFormats.length > 1 ? (
 							<Select
-								description="base64 is the same vector, a quarter of the bytes; it is decoded here either way."
-								label="Encoding format"
+								description={t(
+									"base64 is the same vector, a quarter of the bytes; it is decoded here either way.",
+								)}
+								label={t("Encoding format")}
 								onValueChange={(value) =>
 									setSettings((current) => {
 										const next = { ...current };
@@ -322,7 +329,7 @@ export function EmbeddingWorkspace({
 								}
 								value={settings.encodingFormat ?? "default"}
 							>
-								<SelectItem value="default">Default</SelectItem>
+								<SelectItem value="default">{t("Default")}</SelectItem>
 								{choices.encodingFormats.map((format) => (
 									<SelectItem key={format} value={format}>
 										{format}
@@ -335,7 +342,7 @@ export function EmbeddingWorkspace({
 						<DialogClose
 							className={buttonStyles({ variant: "primary", size: "sm" })}
 						>
-							Done
+							{t("Done")}
 						</DialogClose>
 					</DialogFooter>
 				</DialogContent>

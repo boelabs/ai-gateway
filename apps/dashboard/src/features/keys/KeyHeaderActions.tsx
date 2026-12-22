@@ -11,6 +11,7 @@ import { Button } from "#/components/ui/button";
 import { useCopyKey } from "./useCopyKey.ts";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useT } from "#i18n";
 
 import {
 	ArrowsClockwiseIcon as IconRotate,
@@ -32,6 +33,7 @@ export function KeyHeaderActions({ apiKey }: { apiKey: VirtualKey }) {
 }
 
 function Actions({ apiKey }: { apiKey: VirtualKey }) {
+	const t = useT();
 	const router = useRouter();
 	const confirm = useConfirm();
 	const { pending, run } = useMutation();
@@ -44,7 +46,7 @@ function Actions({ apiKey }: { apiKey: VirtualKey }) {
 			() => updateKeyAction(apiKey.id, { enabled: !apiKey.enabled }),
 			{
 				success: `${apiKey.name} ${apiKey.enabled ? "disabled" : "enabled"}`,
-				failure: "The key could not be updated.",
+				failure: t("The key could not be updated."),
 			},
 		);
 		if (result.ok) {
@@ -54,10 +56,11 @@ function Actions({ apiKey }: { apiKey: VirtualKey }) {
 
 	async function remove() {
 		const confirmed = await confirm({
-			title: `Delete ${apiKey.name}?`,
-			description:
+			title: t("Delete {name}?", { name: apiKey.name }),
+			description: t(
 				"Any client still sending this key starts failing immediately, and the secret cannot be restored — a replacement is a new key.",
-			confirmLabel: "Delete key",
+			),
+			confirmLabel: t("Delete key"),
 		});
 		if (!confirmed) {
 			return;
@@ -73,8 +76,8 @@ function Actions({ apiKey }: { apiKey: VirtualKey }) {
 				return result;
 			},
 			{
-				success: `${apiKey.name} deleted`,
-				failure: "The key could not be deleted.",
+				success: t("{name} deleted", { name: apiKey.name }),
+				failure: t("The key could not be deleted."),
 			},
 		);
 	}
@@ -87,14 +90,14 @@ function Actions({ apiKey }: { apiKey: VirtualKey }) {
 				variant="danger-outline"
 			>
 				<IconTrash aria-hidden className="size-4" />
-				Delete
+				{t("Delete")}
 			</Button>
 			<Button
 				disabled={pending}
 				onClick={() => void toggle()}
 				variant="secondary"
 			>
-				{apiKey.enabled ? "Disable" : "Enable"}
+				{apiKey.enabled ? t("Disable") : t("Enable")}
 			</Button>
 			<Button
 				disabled={pending}
@@ -102,7 +105,7 @@ function Actions({ apiKey }: { apiKey: VirtualKey }) {
 				variant="secondary"
 			>
 				<IconRotate aria-hidden className="size-4" />
-				Regenerate
+				{t("Regenerate")}
 			</Button>
 			{apiKey.copyable ? (
 				<Button
@@ -111,7 +114,7 @@ function Actions({ apiKey }: { apiKey: VirtualKey }) {
 					variant="secondary"
 				>
 					<IconCopy aria-hidden className="size-4" />
-					Copy key
+					{t("Copy key")}
 				</Button>
 			) : null}
 			<RotateKeyDialog

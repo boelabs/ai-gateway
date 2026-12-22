@@ -4,6 +4,8 @@ import { FormSkeleton } from "#/shared/components/Skeleton";
 import { useSession } from "#/features/auth/session.tsx";
 import { saveRouterSettingsAction } from "./actions.ts";
 import type { RouterSettings } from "./common.ts";
+import { msg } from "#/shared/i18n/translate.ts";
+import { useT } from "#i18n";
 
 import {
 	SettingsCardSkeleton,
@@ -17,9 +19,10 @@ import {
 } from "./ExecutionPolicies.tsx";
 
 const DEADLINES: SettingsCopy = {
-	title: "Deadlines",
-	description:
+	title: msg("Deadlines"),
+	description: msg(
 		"In seconds. Response: until the answer starts. Idle: longest silence in a stream, 0 for none. Total: the whole request, retries included.",
+	),
 	note: "",
 };
 
@@ -29,6 +32,7 @@ export function TimeoutSettings({
 }: {
 	settings: RouterSettings | null;
 }) {
+	const t = useT();
 	const { can } = useSession();
 	const editable = can("settings:write");
 	return (
@@ -40,7 +44,7 @@ export function TimeoutSettings({
 					executionPolicies: readExecutionPolicies(form),
 				})
 			}
-			success="Deadlines saved"
+			success={t("Deadlines saved")}
 		>
 			<ExecutionPoliciesEditor
 				editable={editable}
@@ -51,8 +55,9 @@ export function TimeoutSettings({
 }
 
 export function TimeoutSettingsSkeleton() {
+	const t = useT();
 	return (
-		<div aria-busy="true" aria-label="Loading timeouts" role="status">
+		<div aria-busy="true" aria-label={t("Loading timeouts")} role="status">
 			<SettingsCardSkeleton copy={DEADLINES}>
 				<FormSkeleton>
 					<ExecutionPoliciesEditor editable policies={undefined} />

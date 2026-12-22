@@ -1,6 +1,8 @@
 "use client";
 
 import { area as d3area, line as d3line, curveMonotoneX } from "d3-shape";
+import { numberFormat, dateFormat } from "#/shared/i18n/format.ts";
+import { useLocaleTag, useT } from "#i18n";
 import { cn } from "#/shared/lib/classes";
 import { scaleLinear } from "d3-scale";
 
@@ -32,12 +34,6 @@ export interface ChartPoint {
 	[key: string]: number | null;
 }
 
-const compact = new Intl.NumberFormat("en-US", {
-	notation: "compact",
-	maximumFractionDigits: 1,
-});
-const count = new Intl.NumberFormat("en-US");
-
 /** The widest a bar gets, and the room every x label needs before the axis thins them out. */
 const MAX_BAR = 28;
 const X_LABEL_ROOM = 88;
@@ -49,8 +45,8 @@ export function TimeSeriesChart({
 	kind = "area",
 	bucket,
 	label,
-	formatValue = (value) => count.format(value),
-	formatTick = (value) => compact.format(value),
+	formatValue: formatValueProp,
+	formatTick: formatTickProp,
 	intervalLabel,
 	stacked = false,
 }: {
@@ -68,12 +64,23 @@ export function TimeSeriesChart({
 	formatTick?: (value: number) => string;
 	intervalLabel?: (timestamp: number) => string;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
+	const formatValue =
+		formatValueProp ?? ((value: number) => numberFormat(tag).format(value));
+	const formatTick =
+		formatTickProp ??
+		((value: number) =>
+			numberFormat(tag, {
+				notation: "compact",
+				maximumFractionDigits: 1,
+			}).format(value));
 	const id = useId().replaceAll(":", "");
 	const plot = useRef<HTMLDivElement>(null);
 	const width = useWidth(plot);
 	const [active, setActive] = useState<number | null>(null);
 
-	const date = new Intl.DateTimeFormat("en-US", {
+	const date = dateFormat(tag, {
 		timeZone: "UTC",
 		...(bucket === "hour"
 			? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" as const }
@@ -82,7 +89,7 @@ export function TimeSeriesChart({
 	const describe =
 		intervalLabel ??
 		((timestamp: number) =>
-			`${new Date(timestamp).toLocaleString("en-US", { timeZone: "UTC" })} UTC`);
+			`${new Date(timestamp).toLocaleString(tag, { timeZone: "UTC" })} UTC`);
 
 	const measured = rows.some((row) =>
 		series.some((item) => row[item.key] != null),
@@ -236,7 +243,10 @@ export function TimeSeriesChart({
 						{/* The pointer and the arrow keys walk the intervals; the tooltip follows. */}
 						{n > 0 ? (
 							<div
-								aria-label={`${label}. Use the arrow keys to read each interval.`}
+								aria-label={t(
+									"{label}. Use the arrow keys to read each interval.",
+									{ label },
+								)}
 								className="absolute inset-0 rounded-sm outline-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
 								onBlur={() => setActive(null)}
 								onFocus={() => setActive((current) => current ?? n - 1)}
@@ -258,7 +268,7 @@ export function TimeSeriesChart({
 									color: item.color,
 									value:
 										activeRow[item.key] == null
-											? "Not reported"
+											? t("Not reported")
 											: formatValue(Number(activeRow[item.key])),
 								}))}
 								title={describe(activeRow.timestamp)}
@@ -279,8 +289,8 @@ export function TimeSeriesChart({
 				{!positive && (
 					<p className="pointer-events-none absolute inset-0 flex items-center justify-center text-fg-muted">
 						{measured
-							? "All recorded values are zero"
-							: "No measurements reported"}
+							? t("All recorded values are zero")
+							: t("No measurements reported")}
 					</p>
 				)}
 			</div>
@@ -302,7 +312,7 @@ export function TimeSeriesChart({
 					<caption>{label}</caption>
 					<thead>
 						<tr>
-							<th scope="col">Interval · UTC</th>
+							<th scope="col">{t("Interval · UTC")}</th>
 							{series.map((item) => (
 								<th key={item.key} scope="col">
 									{item.label}
@@ -317,7 +327,7 @@ export function TimeSeriesChart({
 								{series.map((item) => (
 									<td key={item.key}>
 										{row[item.key] == null
-											? "Not reported"
+											? t("Not reported")
 											: formatValue(Number(row[item.key]))}
 									</td>
 								))}
@@ -521,6 +531,7 @@ export function ChartTooltip({
 	total?: ReactNode;
 	className?: string;
 }) {
+	const t = useT();
 	const flip = at > 55;
 	return (
 		<div
@@ -550,7 +561,7 @@ export function ChartTooltip({
 			</ul>
 			{total === undefined ? null : (
 				<p className="flex items-center justify-between gap-4 border-t pt-1.5">
-					<span className="text-muted-foreground">Total</span>
+					<span className="text-muted-foreground">{t("Total")}</span>
 					<span className="font-medium tabular-nums">{total}</span>
 				</p>
 			)}

@@ -1,6 +1,7 @@
 "use server";
 
 import type { components } from "#/shared/api/schema";
+import { msg } from "#/shared/i18n/translate.ts";
 import { attempt } from "#/shared/lib/action.ts";
 import { revalidatePath } from "next/cache";
 
@@ -19,12 +20,12 @@ import type {
 } from "./common.ts";
 
 /** Every section of Settings hangs off this layout, so one revalidation covers them all. */
-const SETTINGS = "/settings";
+const SETTINGS = "/[locale]/(dash)/settings";
 
 export async function saveRouterSettingsAction(body: RouterSettingsPatch) {
 	const result = await attempt(
 		() => updateRouterSettings(body),
-		"The router settings could not be saved.",
+		msg("The router settings could not be saved."),
 	);
 	if (result.ok) {
 		revalidatePath(SETTINGS, "layout");
@@ -37,7 +38,7 @@ export async function saveFallbackAction(
 ) {
 	const result = await attempt(
 		() => upsertFallback(body),
-		"The chain could not be saved.",
+		msg("The chain could not be saved."),
 	);
 	if (result.ok) {
 		revalidatePath(SETTINGS, "layout");
@@ -51,7 +52,7 @@ export async function deleteFallbackAction(
 ) {
 	const result = await attempt(
 		() => deleteFallback(primaryModel, reason),
-		"The chain could not be removed.",
+		msg("The chain could not be removed."),
 	);
 	if (result.ok) {
 		revalidatePath(SETTINGS, "layout");
@@ -64,7 +65,7 @@ export async function deleteFallbackAction(
  * it returns is the whole answer.
  */
 export async function clearCacheAction() {
-	return attempt(() => clearCache(), "The cache could not be cleared.");
+	return attempt(() => clearCache(), msg("The cache could not be cleared."));
 }
 
 export async function saveDashboardSettingsAction(
@@ -72,7 +73,7 @@ export async function saveDashboardSettingsAction(
 ) {
 	const result = await attempt(
 		() => updateDashboardSettings(body),
-		"The session policy could not be saved.",
+		msg("The session policy could not be saved."),
 	);
 	if (result.ok) {
 		revalidatePath(SETTINGS, "layout");

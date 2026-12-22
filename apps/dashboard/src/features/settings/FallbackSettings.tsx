@@ -14,15 +14,17 @@ import { Panel } from "#/shared/components/Panel.tsx";
 import { FallbackDialog } from "./FallbackDialog.tsx";
 import { deleteFallbackAction } from "./actions.ts";
 import { EmptyState } from "#/components/ui/page";
+import { msg } from "#/shared/i18n/translate.ts";
 import { Button } from "#/components/ui/button";
 import { useState } from "react";
+import { useT } from "#i18n";
 
 import {
 	TrashIcon as IconTrash,
 	PlusIcon as IconPlus,
 } from "@phosphor-icons/react/dist/ssr";
 
-const HEADERS = ["Primary model", "Chain", ""] as const;
+const HEADERS = [msg("Primary model"), msg("Chain"), ""] as const;
 
 /** One panel per case a chain answers, each with its chains and a way to add one. */
 export function FallbackSettings({
@@ -32,6 +34,7 @@ export function FallbackSettings({
 	fallbacks: FallbackPolicy[];
 	models: string[];
 }) {
+	const t = useT();
 	const { can } = useSession();
 	const { refresh } = useRefresh();
 	const confirm = useConfirm();
@@ -42,9 +45,14 @@ export function FallbackSettings({
 
 	async function removeChain(row: FallbackPolicy) {
 		const confirmed = await confirm({
-			title: `Remove the fallback chain for ${row.primaryModel}?`,
-			description: `Requests that hit this case stop being redirected to ${row.fallbackModels.join(" → ")} and fail back to the caller instead.`,
-			confirmLabel: "Remove chain",
+			title: t("Remove the fallback chain for {primaryModel}?", {
+				primaryModel: row.primaryModel,
+			}),
+			description: t(
+				"Requests that hit this case stop being redirected to {models} and fail back to the caller instead.",
+				{ models: row.fallbackModels.join(" → ") },
+			),
+			confirmLabel: t("Remove chain"),
 		});
 		if (!confirmed) {
 			return;
@@ -52,8 +60,10 @@ export function FallbackSettings({
 		await act(row.id, {
 			optimistic: "removed",
 			action: () => deleteFallbackAction(row.primaryModel, row.reason),
-			success: `Chain removed for ${row.primaryModel}`,
-			failure: "The chain could not be removed.",
+			success: t("Chain removed for {primaryModel}", {
+				primaryModel: row.primaryModel,
+			}),
+			failure: t("The chain could not be removed."),
 		});
 	}
 
@@ -77,13 +87,16 @@ export function FallbackSettings({
 					<RowActions
 						actions={[
 							{
-								label: "Delete chain",
+								label: t("Delete chain"),
 								icon: <IconTrash aria-hidden className="size-4" />,
 								danger: true,
 								onSelect: () => void removeChain(row),
 							},
 						]}
-						label={`Actions for the ${row.reason} chain of ${row.primaryModel}`}
+						label={t("Actions for the {reason} chain of {primaryModel}", {
+							reason: row.reason,
+							primaryModel: row.primaryModel,
+						})}
 					/>
 				) : null,
 		},
@@ -103,23 +116,23 @@ export function FallbackSettings({
 									variant="secondary"
 								>
 									<IconPlus aria-hidden className="size-4" />
-									New chain
+									{t("New chain")}
 								</Button>
 							) : null
 						}
-						description={kind.description}
+						description={t(kind.description)}
 						key={kind.reason}
-						title={kind.title}
+						title={t(kind.title)}
 					>
 						{rows.length === 0 ? (
 							<EmptyState
-								description={kind.empty}
+								description={t(kind.empty)}
 								framed={false}
-								title="No chain configured"
+								title={t("No chain configured")}
 							/>
 						) : (
 							<DataTable
-								caption={kind.title}
+								caption={t(kind.title)}
 								columns={columns}
 								pagination={{ pageSize: 10 }}
 								rowKey={(row) => row.id}
@@ -136,7 +149,7 @@ export function FallbackSettings({
 				onClose={() => setAdding(null)}
 				onSaved={() => {
 					refresh();
-					notify.success("Fallback chain saved");
+					notify.success(t("Fallback chain saved"));
 				}}
 				reason={adding}
 			/>
@@ -145,10 +158,11 @@ export function FallbackSettings({
 }
 
 export function FallbackSettingsSkeleton() {
+	const t = useT();
 	return (
 		<div
 			aria-busy="true"
-			aria-label="Loading fallback chains"
+			aria-label={t("Loading fallback chains")}
 			className="flex flex-col gap-6"
 			role="status"
 		>
@@ -156,8 +170,8 @@ export function FallbackSettingsSkeleton() {
 				<div aria-hidden="true" className="contents" key={reason}>
 					<Panel
 						action={<ButtonSkeleton label={9} />}
-						description={<TextSkeleton length={description.length} />}
-						title={<TextSkeleton length={title.length} />}
+						description={<TextSkeleton length={t(description).length} />}
+						title={<TextSkeleton length={t(title).length} />}
 					>
 						<TableSkeleton headers={HEADERS} pagination plain rows={3} />
 					</Panel>

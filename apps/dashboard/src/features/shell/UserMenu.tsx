@@ -1,40 +1,49 @@
 "use client";
 
+import { LOCALE_NAMES, LOCALES } from "#/shared/i18n/locales.ts";
 import { TextSkeleton } from "#/shared/components/TextSkeleton";
+import { useLocaleChoice } from "#/shared/i18n/localeChoice.ts";
 import { isThemePreference } from "#/shared/theme/theme";
 import { useTheme } from "#/shared/theme/ThemeProvider";
 import { useShowShortcuts } from "./KeyboardShortcuts";
 import { useSession } from "#/features/auth/session";
+import { msg } from "#/shared/i18n/translate.ts";
 import { useState, useTransition } from "react";
+import { useT } from "#i18n";
 import Link from "next/link";
+
+import {
+	MenuRadioGroup,
+	MenuSubTrigger,
+	MenuSeparator,
+	MenuRadioItem,
+	MenuShortcut,
+	MenuSubPopup,
+	MenuTrigger,
+	MenuPopup,
+	MenuItem,
+	MenuSub,
+	Menu,
+} from "#/components/ui/primitives/menu";
 
 import {
 	CaretUpDownIcon as ChevronsUpDownIcon,
 	GearSixIcon as SettingsIcon,
 	SignOutIcon as LogOutIcon,
+	TranslateIcon,
 	KeyboardIcon,
 } from "@phosphor-icons/react/dist/ssr";
-
-import {
-	MenuRadioGroup,
-	MenuSeparator,
-	MenuRadioItem,
-	MenuShortcut,
-	MenuTrigger,
-	MenuPopup,
-	MenuItem,
-	Menu,
-} from "#/components/ui/primitives/menu";
 
 /**
  * The foot while the gateway says who is signed in: the trigger's own row, so nothing moves when
  * the name arrives. The name is the one thing not known yet, so it is the only placeholder.
  */
 export function UserMenuFallback() {
+	const t = useT();
 	return (
 		<div
 			aria-busy="true"
-			aria-label="Loading account"
+			aria-label={t("Loading account")}
 			className="flex items-center gap-2 p-2"
 			role="status"
 		>
@@ -54,9 +63,9 @@ export function UserMenuFallback() {
 }
 
 const THEMES = [
-	{ value: "light", label: "Light theme" },
-	{ value: "dark", label: "Dark theme" },
-	{ value: "system", label: "Automatic" },
+	{ value: "light", label: msg("Light theme") },
+	{ value: "dark", label: msg("Dark theme") },
+	{ value: "system", label: msg("Automatic") },
 ] as const;
 
 /**
@@ -64,9 +73,11 @@ const THEMES = [
  * Settings, the keyboard shortcuts and signing out.
  */
 export function UserMenu({ onNavigate }: { onNavigate?: () => void }) {
+	const t = useT();
 	const { identity, signOut, can } = useSession();
 	const { preference, setPreference } = useTheme();
 	const showShortcuts = useShowShortcuts();
+	const { choice, choose } = useLocaleChoice();
 	/**
 	 * Signing out is a transition, not a flag that is set and never cleared.
 	 *
@@ -79,17 +90,18 @@ export function UserMenu({ onNavigate }: { onNavigate?: () => void }) {
 	 */
 	const [pending, startSigningOut] = useTransition();
 	const [error, setError] = useState<string>();
-	const name = identity.user.username ?? "Operator";
+	const name = identity.user.username ?? t("Operator");
+	const roleName = t(identity.user.role);
 	const role = identity.user.isRoot
-		? `${identity.user.role} · root`
-		: identity.user.role;
+		? t("{role} · root", { role: roleName })
+		: roleName;
 	function logout() {
 		setError(undefined);
 		startSigningOut(async () => {
 			try {
 				await signOut();
 			} catch {
-				setError("Sign out failed. Please try again.");
+				setError(t("Sign out failed. Please try again."));
 			}
 		});
 	}
@@ -97,7 +109,7 @@ export function UserMenu({ onNavigate }: { onNavigate?: () => void }) {
 		<div className="min-w-0">
 			<Menu>
 				<MenuTrigger
-					aria-label={`Your account: ${name}`}
+					aria-label={t("Your account: {name}", { name })}
 					className="group flex w-full items-center gap-2 rounded-lg p-2 text-start transition-colors outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-accent"
 				>
 					<span
@@ -137,27 +149,43 @@ export function UserMenu({ onNavigate }: { onNavigate?: () => void }) {
 					>
 						{THEMES.map((theme) => (
 							<MenuRadioItem key={theme.value} value={theme.value}>
-								{theme.label}
+								{t(theme.label)}
 							</MenuRadioItem>
 						))}
 					</MenuRadioGroup>
 					<MenuSeparator />
+					<MenuSub>
+						<MenuSubTrigger>
+							<TranslateIcon aria-hidden="true" />
+							{t("Language")}
+						</MenuSubTrigger>
+						<MenuSubPopup>
+							<MenuRadioGroup onValueChange={choose} value={choice}>
+								<MenuRadioItem value="auto">{t("Automatic")}</MenuRadioItem>
+								{LOCALES.map((locale) => (
+									<MenuRadioItem key={locale} value={locale}>
+										{LOCALE_NAMES[locale]}
+									</MenuRadioItem>
+								))}
+							</MenuRadioGroup>
+						</MenuSubPopup>
+					</MenuSub>
 					{can("settings:read") ? (
 						<MenuItem onClick={onNavigate} render={<Link href="/settings" />}>
 							<SettingsIcon aria-hidden="true" />
-							Settings
+							{t("Settings")}
 							<MenuShortcut>G ,</MenuShortcut>
 						</MenuItem>
 					) : null}
 					<MenuItem onClick={showShortcuts}>
 						<KeyboardIcon aria-hidden="true" />
-						Keyboard shortcuts
+						{t("Keyboard shortcuts")}
 						<MenuShortcut>?</MenuShortcut>
 					</MenuItem>
 					<MenuSeparator />
 					<MenuItem disabled={pending} onClick={logout} variant="destructive">
 						<LogOutIcon aria-hidden="true" />
-						{pending ? "Signing out…" : "Sign out"}
+						{pending ? t("Signing out…") : t("Sign out")}
 					</MenuItem>
 				</MenuPopup>
 			</Menu>

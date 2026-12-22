@@ -5,6 +5,7 @@ import { Select, SelectItem } from "#/components/ui/select";
 import { NumberField } from "#/components/ui/number-field";
 import { buttonStyles } from "#/components/ui/button";
 import type { ImageOptions } from "./models";
+import { useT } from "#i18n";
 
 import {
 	DialogDescription,
@@ -40,6 +41,7 @@ function Optional({
 	values: readonly string[];
 	onChange: (value: string | undefined) => void;
 }) {
+	const t = useT();
 	return (
 		<Select
 			label={label}
@@ -49,7 +51,7 @@ function Optional({
 			}
 			value={value ?? DEFAULT}
 		>
-			<SelectItem value={DEFAULT}>Default</SelectItem>
+			<SelectItem value={DEFAULT}>{t("Default")}</SelectItem>
 			{values.map((entry) => (
 				<SelectItem key={entry} value={entry}>
 					{entry}
@@ -76,6 +78,7 @@ export function ImageSettingsDialog({
 	/** What the selected model takes; only those values are offered. */
 	options: ImageOptions | undefined;
 }) {
+	const t = useT();
 	const choices = imageChoices(options, canEdit);
 	function set<Key extends keyof ImageSettings>(
 		key: Key,
@@ -87,20 +90,23 @@ export function ImageSettingsDialog({
 		<DialogRoot onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="md:w-xl" layout="sectioned">
 				<DialogHeader>
-					<DialogTitle>Image settings</DialogTitle>
+					<DialogTitle>{t("Image settings")}</DialogTitle>
 					<DialogDescription>
-						Anything left on Default is not sent, so the model applies its own.
+						{t(
+							"Anything left on Default is not sent, so the model applies its own.",
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<DialogBody>
 					<div className="grid gap-4 sm:grid-cols-2">
 						{choices.sizes.length ? (
 							<Optional
-								label="Size"
+								label={t("Size")}
 								{...(canEdit
 									? {
-											description:
+											description: t(
 												"Generation only; an edit keeps the source size.",
+											),
 										}
 									: {})}
 								onChange={(value) => set("size", value)}
@@ -110,8 +116,10 @@ export function ImageSettingsDialog({
 						) : null}
 						{choices.aspectRatios.length ? (
 							<Optional
-								description="Instead of a size: the gateway picks this model's size for it."
-								label="Aspect ratio"
+								description={t(
+									"Instead of a size: the gateway picks this model's size for it.",
+								)}
+								label={t("Aspect ratio")}
 								onChange={(value) => set("aspectRatio", value)}
 								value={settings.aspectRatio}
 								values={choices.aspectRatios}
@@ -119,8 +127,10 @@ export function ImageSettingsDialog({
 						) : null}
 						{choices.resolutions.length ? (
 							<Optional
-								description="Alone, a model that chooses the proportion keeps choosing it."
-								label="Resolution"
+								description={t(
+									"Alone, a model that chooses the proportion keeps choosing it.",
+								)}
+								label={t("Resolution")}
 								onChange={(value) => set("resolution", value)}
 								value={settings.resolution}
 								values={choices.resolutions}
@@ -128,21 +138,21 @@ export function ImageSettingsDialog({
 						) : null}
 						{choices.qualities.length ? (
 							<Optional
-								label="Quality"
+								label={t("Quality")}
 								onChange={(value) => set("quality", value)}
 								value={settings.quality}
 								values={choices.qualities}
 							/>
 						) : null}
 						<Optional
-							label="Background"
+							label={t("Background")}
 							onChange={(value) => set("background", value)}
 							value={settings.background}
 							values={choices.backgrounds}
 						/>
 						{choices.formats.length ? (
 							<Optional
-								label="Output format"
+								label={t("Output format")}
 								onChange={(value) => set("outputFormat", value)}
 								value={settings.outputFormat}
 								values={choices.formats}
@@ -150,7 +160,7 @@ export function ImageSettingsDialog({
 						) : null}
 						{choices.styles.length ? (
 							<Optional
-								label="Style"
+								label={t("Style")}
 								onChange={(value) => set("style", value)}
 								value={settings.style}
 								values={choices.styles}
@@ -169,16 +179,16 @@ export function ImageSettingsDialog({
 										className="text-sm font-medium"
 										htmlFor="playground-image-n"
 									>
-										Images per run
+										{t("Images per run")}
 									</label>
 								</NumberField.ScrubArea>
 								<NumberField.Group>
-									<NumberField.Decrement aria-label="Fewer images" />
+									<NumberField.Decrement aria-label={t("Fewer images")} />
 									<NumberField.Input
 										id="playground-image-n"
-										placeholder="Default"
+										placeholder={t("Default")}
 									/>
-									<NumberField.Increment aria-label="More images" />
+									<NumberField.Increment aria-label={t("More images")} />
 								</NumberField.Group>
 							</NumberField.Root>
 						) : null}
@@ -197,19 +207,19 @@ export function ImageSettingsDialog({
 										className="text-sm font-medium"
 										htmlFor="playground-image-compression"
 									>
-										Compression
+										{t("Compression")}
 									</label>
 								</NumberField.ScrubArea>
 								<NumberField.Group>
-									<NumberField.Decrement aria-label="Less compression" />
+									<NumberField.Decrement aria-label={t("Less compression")} />
 									<NumberField.Input
 										id="playground-image-compression"
-										placeholder="Default"
+										placeholder={t("Default")}
 									/>
-									<NumberField.Increment aria-label="More compression" />
+									<NumberField.Increment aria-label={t("More compression")} />
 								</NumberField.Group>
 								<p className="text-xs text-fg-muted">
-									JPEG and WebP only, 0-100.
+									{t("JPEG and WebP only, 0-100.")}
 								</p>
 							</NumberField.Root>
 						) : null}
@@ -219,7 +229,7 @@ export function ImageSettingsDialog({
 					<DialogClose
 						className={buttonStyles({ variant: "primary", size: "sm" })}
 					>
-						Done
+						{t("Done")}
 					</DialogClose>
 				</DialogFooter>
 			</DialogContent>

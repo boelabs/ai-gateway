@@ -4,6 +4,7 @@ import { Combobox as BaseCombobox } from "@base-ui/react/combobox";
 import { selectTriggerVariants } from "./primitives/select";
 import { inputControlVariants } from "./primitives/input";
 import { ScrollArea } from "./primitives/scroll-area";
+import { useT } from "#i18n";
 
 import {
 	type AppearanceProps,
@@ -379,9 +380,10 @@ function InputField({
 }
 
 function SearchInput({
-	placeholder = "Search...",
+	placeholder,
 	...props
 }: Omit<BaseCombobox.Input.Props, "size" | "width">) {
+	const t = useT();
 	return (
 		// Flush with the popup, a hairline below: a bordered box inside the popup's own border would
 		// need a radius of its own, and never lines up with the popup's corners.
@@ -390,7 +392,7 @@ function SearchInput({
 			<BareInput
 				aria-label={placeholder}
 				className="h-full text-base sm:text-sm"
-				placeholder={placeholder}
+				placeholder={placeholder ?? t("Search...")}
 				{...props}
 			/>
 		</div>

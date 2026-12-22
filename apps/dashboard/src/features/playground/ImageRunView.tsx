@@ -1,9 +1,11 @@
 "use client";
 
+import type { Translate } from "#/shared/i18n/translate.ts";
 import { ResponseLoader } from "./ResponseLoader";
 import { ErrorNote } from "#/components/ui/page";
 import { Button } from "#/components/ui/button";
 import { Status } from "#/components/ui/status";
+import { useLocaleTag, useT } from "#i18n";
 import type { ImageRun } from "./images";
 
 import {
@@ -18,14 +20,16 @@ import {
 } from "./MessageParts";
 
 /** The settings a run was made with, so two runs in the same transcript can be told apart. */
-function summary(run: ImageRun): string {
+function summary(run: ImageRun, t: Translate): string {
 	const { size, quality, n, background, outputFormat, outputCompression } =
 		run.settings;
 	return [
-		run.sources.length ? `edit of ${run.sources.length}` : undefined,
+		run.sources.length
+			? t("edit of {count}", { count: run.sources.length })
+			: undefined,
 		size,
 		quality,
-		n !== undefined && n > 1 ? `${n} images` : undefined,
+		n !== undefined && n > 1 ? t("{count} images", { count: n }) : undefined,
 		background,
 		outputFormat,
 		outputCompression === undefined ? undefined : `${outputCompression}%`,
@@ -50,14 +54,16 @@ export function ImageRunView({
 	run: ImageRun;
 	onRetry: () => void;
 }) {
-	const detail = summary(run);
+	const t = useT();
+	const tag = useLocaleTag();
+	const detail = summary(run, t);
 	return (
 		<section
-			aria-label="Image run"
+			aria-label={t("Image run")}
 			className="flex w-full flex-col gap-4 px-4 last:min-h-[calc(var(--transcript-height,0px)-3.5rem)]"
 		>
 			<article
-				aria-label="You message"
+				aria-label={t("You message")}
 				className="group/message ml-auto flex w-full max-w-[90%] flex-col items-end gap-1"
 			>
 				{run.sources.length ? (
@@ -65,7 +71,7 @@ export function ImageRunView({
 						{run.sources.map((source) => (
 							// biome-ignore lint/performance/noImgElement: a data: URL, which next/image cannot optimise
 							<img
-								alt="Source"
+								alt={t("Source")}
 								className="size-20 rounded-xl border border-border/60 object-cover"
 								key={source}
 								src={source}
@@ -76,21 +82,21 @@ export function ImageRunView({
 				<UserBubble hasAttachments={run.sources.length > 0} text={run.prompt} />
 			</article>
 			<article
-				aria-label="Assistant message"
+				aria-label={t("Assistant message")}
 				className="flex w-full min-w-0 flex-col gap-2"
 			>
 				{run.state === "running" ? (
 					<ResponseLoader
 						words={[
-							"Generating the image",
-							"Composing the scene",
-							"Adding the details",
+							t("Generating the image"),
+							t("Composing the scene"),
+							t("Adding the details"),
 						]}
 					/>
 				) : null}
 				{run.state === "stopped" ? (
 					<div className="text-xs text-fg-muted">
-						<Status tone="muted">Stopped</Status>
+						<Status tone="muted">{t("Stopped")}</Status>
 					</div>
 				) : null}
 				{run.images.length ? (
@@ -109,11 +115,11 @@ export function ImageRunView({
 									src={image.url}
 								/>
 								<a
-									aria-label={`Download image ${index + 1}`}
+									aria-label={t("Download image {index}", { index: index + 1 })}
 									className="absolute top-2 right-2 inline-flex size-9 items-center justify-center rounded-xl bg-surface/80 text-fg opacity-0 backdrop-blur transition-opacity group-hover/image:opacity-100 focus-visible:opacity-100"
 									download={`image-${index + 1}.${image.mediaType.split("/")[1] ?? "png"}`}
 									href={image.url}
-									title="Download"
+									title={t("Download")}
 								>
 									<IconDownload aria-hidden className="size-4.5" />
 								</a>
@@ -123,7 +129,7 @@ export function ImageRunView({
 				) : null}
 				{run.revisedPrompt ? (
 					<p className="text-sm text-fg-muted">
-						<span className="font-medium text-fg">Revised prompt: </span>
+						<span className="font-medium text-fg">{t("Revised prompt:")} </span>
 						{run.revisedPrompt}
 					</p>
 				) : null}
@@ -132,13 +138,13 @@ export function ImageRunView({
 				) : null}
 				<div className="mt-1 -ml-2 flex h-10 shrink-0 items-center gap-0.5 lg:h-8">
 					<Button
-						aria-label="Generate again"
+						aria-label={t("Generate again")}
 						className={MESSAGE_ACTION}
 						disabled={run.state === "running"}
 						mode="icon"
 						onClick={onRetry}
 						size="sm"
-						title="Generate again"
+						title={t("Generate again")}
 						type="button"
 						variant="ghost"
 					>
@@ -153,7 +159,9 @@ export function ImageRunView({
 								: duration(run.durationMs),
 							run.usage?.totalTokens === undefined
 								? undefined
-								: `${run.usage.totalTokens.toLocaleString()} tokens`,
+								: t("{totalTokens} tokens", {
+										totalTokens: run.usage.totalTokens.toLocaleString(tag),
+									}),
 						]
 							.filter(Boolean)
 							.join(" · ")}

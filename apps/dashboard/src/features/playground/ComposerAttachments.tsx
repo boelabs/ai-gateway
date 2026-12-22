@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { DraftAttachment } from "./Composer";
 import { Button } from "#/components/ui/button";
+import { useT } from "#i18n";
 
 import {
 	CaretRightIcon as IconChevronRight,
@@ -17,6 +18,7 @@ export function ComposerAttachments({
 	files: DraftAttachment[];
 	onRemove: (id: string) => void;
 }) {
+	const t = useT();
 	const track = useRef<HTMLDivElement>(null);
 	const reduced = useReducedMotion();
 	const [edges, setEdges] = useState({ left: false, right: false });
@@ -52,7 +54,7 @@ export function ComposerAttachments({
 	return (
 		<div className="relative w-full">
 			<section
-				aria-label="Attachments"
+				aria-label={t("Attachments")}
 				className="flex w-full scrollbar-none gap-2 overflow-x-auto overscroll-x-contain rounded-[20px] p-2 pb-1 md:p-3 md:pb-1"
 				data-composer-attachments="true"
 				ref={track}
@@ -71,7 +73,7 @@ export function ComposerAttachments({
 							{file.mediaType.startsWith("image/") ? (
 								// biome-ignore lint/performance/noImgElement: a data:/blob: attachment URL, which next/image has nothing to optimise
 								<img
-									alt={file.filename ?? "Attached image"}
+									alt={file.filename ?? t("Attached image")}
 									className="h-30 w-auto max-w-38 min-w-24 rounded-2xl border border-border object-cover md:size-14 md:max-w-none md:min-w-0 md:rounded-[18px]"
 									draggable={false}
 									src={file.url}
@@ -84,7 +86,7 @@ export function ComposerAttachments({
 									/>
 									<div className="min-w-0">
 										<p className="line-clamp-2 break-all md:truncate md:font-semibold">
-											{file.filename ?? "Attachment"}
+											{file.filename ?? t("Attachment")}
 										</p>
 										<p className="hidden truncate text-fg-muted md:block">
 											{file.mediaType}
@@ -93,7 +95,9 @@ export function ComposerAttachments({
 								</div>
 							)}
 							<Button
-								aria-label={`Remove ${file.filename ?? "attachment"}`}
+								aria-label={t("Remove {name}", {
+									name: file.filename ?? t("Attachment"),
+								})}
 								className="composer-attachment-action absolute top-1 right-1 z-20 size-6 bg-surface shadow-sm after:absolute after:-inset-2 sm:size-6 md:top-1.25 md:right-1.25 md:size-4 md:translate-x-1/2 md:-translate-y-1/2 md:opacity-0 md:group-focus-within/file-tile:opacity-100 md:group-hover/file-tile:opacity-100"
 								mode="icon"
 								onClick={() => onRemove(file.id)}
@@ -109,7 +113,7 @@ export function ComposerAttachments({
 			</section>
 			{edges.left ? (
 				<Button
-					aria-label="Previous attachments"
+					aria-label={t("Previous attachments")}
 					className="composer-attachment-action absolute top-1/2 left-1 size-7 -translate-y-1/2 bg-surface shadow-sm"
 					mode="icon"
 					onClick={() => move(-1)}
@@ -122,7 +126,7 @@ export function ComposerAttachments({
 			) : null}
 			{edges.right ? (
 				<Button
-					aria-label="Next attachments"
+					aria-label={t("Next attachments")}
 					className="composer-attachment-action absolute top-1/2 right-1 size-7 -translate-y-1/2 bg-surface shadow-sm"
 					mode="icon"
 					onClick={() => move(1)}

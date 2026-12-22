@@ -1,16 +1,19 @@
 "use client";
 
 import { visibleCreateActions, visibleNavigation } from "./navigation.ts";
+import { usePagePathname } from "#/shared/i18n/usePagePathname.ts";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
+import type { Message } from "#/shared/i18n/translate.ts";
 import { useSession } from "#/features/auth/session.tsx";
-import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { DialogTitle } from "#/components/ui/dialog";
 import { Button } from "#/components/ui/button";
 import { useRecentPages } from "./RecentPages";
 import { useDocsUrl } from "./Documentation";
+import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { areaOf } from "./recents.ts";
+import { useT } from "#i18n";
 
 import {
 	CommandDialogTrigger,
@@ -44,6 +47,7 @@ import {
 const palette = CommandCreateHandle();
 
 export function CommandPalette({ children }: { children: ReactNode }) {
+	const t = useT();
 	const [open, setOpen] = useState(false);
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
@@ -78,7 +82,9 @@ export function CommandPalette({ children }: { children: ReactNode }) {
 			{children}
 			<CommandDialog handle={palette} onOpenChange={setOpen} open={open}>
 				<CommandDialogPopup>
-					<DialogTitle className="sr-only">Search AI Gateway</DialogTitle>
+					<DialogTitle className="sr-only">
+						{t("Search AI Gateway")}
+					</DialogTitle>
 					{open ? (
 						<Suspense fallback={null}>
 							<PaletteContent onNavigate={() => setOpen(false)} />
@@ -92,16 +98,17 @@ export function CommandPalette({ children }: { children: ReactNode }) {
 
 /** A quiet square search button: its name and title carry the action and its shortcut. */
 export function CommandPaletteTrigger() {
+	const t = useT();
 	return (
 		<CommandDialogTrigger
 			handle={palette}
 			render={
 				<Button
 					aria-keyshortcuts="Control+k Meta+k"
-					aria-label="Search AI Gateway"
+					aria-label={t("Search AI Gateway")}
 					className="text-muted-foreground"
 					mode="icon"
-					title="Search AI Gateway (Ctrl/⌘+K)"
+					title={t("Search AI Gateway (Ctrl/⌘+K)")}
 					variant="ghost"
 				/>
 			}
@@ -122,13 +129,15 @@ interface PaletteItem {
 }
 
 function PaletteContent({ onNavigate }: { onNavigate: () => void }) {
+	const t = useT();
 	const router = useRouter();
-	const pathname = usePathname();
+	const pathname = usePagePathname();
 	const { can } = useSession();
 	const { pages } = useRecentPages();
 	const docs = useDocsUrl();
 	const [search, setSearch] = useState("");
 	const term = search.trim().toLowerCase();
+	const translated = (label: Message | undefined) => label && t(label);
 	// The page open now is never an option to open.
 	const remembered = (pinned: boolean): PaletteItem[] =>
 		pages
@@ -136,23 +145,23 @@ function PaletteContent({ onNavigate }: { onNavigate: () => void }) {
 			.map((page) => ({
 				href: page.href,
 				label: page.title,
+				detail: translated(areaOf(page.href)),
 				icon: pinned ? PinIcon : HistoryIcon,
-				detail: areaOf(page.href),
 			}));
 	const all: Array<{ value: string; items: PaletteItem[] }> = [
-		{ value: "Pinned", items: remembered(true) },
-		{ value: "Recent", items: remembered(false) },
+		{ value: t("Pinned"), items: remembered(true) },
+		{ value: t("Recent"), items: remembered(false) },
 		...visibleNavigation(can).map((group) => ({
-			value: group.label ?? "Go to",
-			items: group.items,
+			value: t(group.label ?? "Go to"),
+			items: group.items.map((item) => ({ ...item, label: t(item.label) })),
 		})),
 		{
-			value: "Help",
+			value: t("Help"),
 			items: docs
 				? [
 						{
 							href: docs,
-							label: "Documentation",
+							label: t("Documentation"),
 							icon: BookOpenIcon,
 							external: true,
 						},
@@ -160,10 +169,10 @@ function PaletteContent({ onNavigate }: { onNavigate: () => void }) {
 				: [],
 		},
 		{
-			value: "Create",
+			value: t("Create"),
 			items: visibleCreateActions(can).map((action) => ({
 				...action,
-				label: action.command,
+				label: t(action.command),
 			})),
 		},
 	];
@@ -185,12 +194,12 @@ function PaletteContent({ onNavigate }: { onNavigate: () => void }) {
 			value={search}
 		>
 			<CommandInput
-				aria-label="Search pages and actions"
+				aria-label={t("Search pages and actions")}
 				maxLength={100}
-				placeholder="Pages and actions…"
+				placeholder={t("Pages and actions…")}
 			/>
 			<CommandPanel>
-				<CommandEmpty>No matches.</CommandEmpty>
+				<CommandEmpty>{t("No matches.")}</CommandEmpty>
 				<CommandList>
 					{(group: { value: string; items: PaletteItem[] }) => (
 						<CommandGroup items={group.items} key={group.value}>
@@ -225,8 +234,8 @@ function PaletteContent({ onNavigate }: { onNavigate: () => void }) {
 				</CommandList>
 			</CommandPanel>
 			<CommandFooter>
-				<span>↑ ↓ Choose · Enter Open</span>
-				<span>Esc Close</span>
+				<span>{t("↑ ↓ Choose · Enter Open")}</span>
+				<span>{t("Esc Close")}</span>
 			</CommandFooter>
 		</Command>
 	);

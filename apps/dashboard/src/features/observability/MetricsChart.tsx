@@ -2,10 +2,13 @@
 
 import { ToggleGroup } from "#/components/ui/toggle-group";
 import { metricSeries, duration } from "./metrics-data";
+import { dateFormat } from "#/shared/i18n/format.ts";
 import { Panel } from "#/shared/components/Panel";
+import { msg } from "#/shared/i18n/translate.ts";
 import { Toggle } from "#/components/ui/toggle";
 import { FILL_PANEL } from "./ChartSkeleton";
 import type { DetailedMetrics } from "./api";
+import { useT, useLocaleTag } from "#i18n";
 import { useState } from "react";
 
 import {
@@ -16,63 +19,65 @@ import {
 
 const views = {
 	requests: {
-		label: "Traffic",
+		label: msg("Traffic"),
 		kind: "area",
-		series: [{ key: "requests", label: "Requests", color: "var(--chart-1)" }],
+		series: [
+			{ key: "requests", label: msg("Requests"), color: "var(--chart-1)" },
+		],
 	},
 	latency: {
-		label: "Latency",
+		label: msg("Latency"),
 		kind: "line",
 		series: [
-			{ key: "p50DurationMs", label: "Median", color: "var(--chart-2)" },
-			{ key: "p95DurationMs", label: "p95", color: "var(--chart-4)" },
+			{ key: "p50DurationMs", label: msg("Median"), color: "var(--chart-2)" },
+			{ key: "p95DurationMs", label: msg("p95"), color: "var(--chart-4)" },
 		],
 	},
 	errors: {
-		label: "Errors",
+		label: msg("Errors"),
 		kind: "bar",
-		series: [{ key: "errors", label: "Errors", color: "var(--danger)" }],
+		series: [{ key: "errors", label: msg("Errors"), color: "var(--danger)" }],
 	},
 	tokens: {
-		label: "Tokens",
+		label: msg("Tokens"),
 		kind: "bar",
 		series: [
-			{ key: "promptTokens", label: "Input", color: "var(--chart-input)" },
+			{ key: "promptTokens", label: msg("Input"), color: "var(--chart-input)" },
 			{
 				key: "completionTokens",
-				label: "Output",
+				label: msg("Output"),
 				color: "var(--chart-output)",
 			},
 		],
 	},
 	cache: {
-		label: "Cache",
+		label: msg("Cache"),
 		kind: "bar",
 		series: [
 			{
 				key: "cacheReadTokens",
-				label: "Cached",
+				label: msg("Cached"),
 				color: "var(--chart-input-cached)",
 			},
 			{
 				key: "uncachedInputTokens",
-				label: "Uncached",
+				label: msg("Uncached"),
 				color: "var(--chart-input)",
 			},
 			{
 				key: "cacheUnreportedInputTokens",
-				label: "Unclassified",
+				label: msg("Unclassified"),
 				color: "var(--chart-input-unclassified)",
 			},
 		],
 	},
 	writes: {
-		label: "Writes",
+		label: msg("Writes"),
 		kind: "bar",
 		series: [
 			{
 				key: "cacheWriteTokens",
-				label: "Cache writes",
+				label: msg("Cache writes"),
 				color: "var(--chart-4)",
 			},
 		],
@@ -90,6 +95,8 @@ export function MetricsChart({
 	data: DetailedMetrics;
 	upstream?: boolean;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
 	const options: View[] = upstream
 		? ["tokens", "cache", "writes", "errors"]
 		: ["requests", "latency", "errors"];
@@ -104,7 +111,7 @@ export function MetricsChart({
 			points.set(point.timestamp, row);
 		}
 	}
-	const date = new Intl.DateTimeFormat("en-US", {
+	const date = dateFormat(tag, {
 		month: "short",
 		day: "numeric",
 		hour: "2-digit",
@@ -117,7 +124,7 @@ export function MetricsChart({
 			action={
 				<ToggleGroup
 					aria-label={
-						upstream ? "Deployment chart metric" : "Request chart metric"
+						upstream ? t("Deployment chart metric") : t("Request chart metric")
 					}
 					className="flex-wrap"
 					onValueChange={(values) => {
@@ -129,14 +136,16 @@ export function MetricsChart({
 				>
 					{options.map((option) => (
 						<Toggle key={option} size="xs" value={option} variant="ghost">
-							{views[option].label}
+							{t(views[option].label)}
 						</Toggle>
 					))}
 				</ToggleGroup>
 			}
 			className={FILL_PANEL}
-			description={`${data.bucket === "hour" ? "Hourly" : "Daily"} · UTC${upstream ? " · includes retries" : ""}`}
-			title={<h2>{upstream ? "Deployment activity" : "Request activity"}</h2>}
+			description={`${data.bucket === "hour" ? t("Hourly · UTC") : t("Daily · UTC")}${upstream ? ` · ${t("includes retries")}` : ""}`}
+			title={
+				<h2>{upstream ? t("Deployment activity") : t("Request activity")}</h2>
+			}
 		>
 			<TimeSeriesChart
 				bucket={data.bucket}
@@ -147,15 +156,23 @@ export function MetricsChart({
 						timestamp + (data.bucket === "day" ? 86_400_000 : 3_600_000),
 						Date.parse(data.end),
 					);
-					return `${date.format(timestamp)} – ${date.format(end)} UTC`;
+					return t("{date} – {date2} UTC", {
+						date: date.format(timestamp),
+						date2: date.format(end),
+					});
 				}}
 				key={view}
 				kind={config.kind}
 				label={
-					config.label + (upstream ? " by deployment attempt" : " by request")
+					upstream
+						? t("{label} by deployment attempt", { label: t(config.label) })
+						: t("{label} by request", { label: t(config.label) })
 				}
 				rows={[...points.values()]}
-				series={config.series}
+				series={config.series.map((item) => ({
+					...item,
+					label: t(item.label),
+				}))}
 				// Input + output, and the parts of the input, are disjoint: one column per interval.
 				stacked={view === "tokens" || view === "cache"}
 			/>

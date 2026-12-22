@@ -4,6 +4,7 @@ import { CaretUpDownIcon as ChevronsUpDown } from "@phosphor-icons/react/dist/ss
 import { Combobox } from "#/components/ui/combobox";
 import { Field } from "#/components/ui/field";
 import { useMemo, useState } from "react";
+import { useT } from "#i18n";
 
 /**
  * Public model names are free text, not a closed set: a key may be scoped to a model that is planned
@@ -27,14 +28,14 @@ export function ModelInput({
 	value,
 	onChange,
 	models,
-	label = "Public model",
+	label: givenLabel,
 	description,
 	required,
 	autoFocus,
 	name,
-	placeholder = "Pick or type a model",
-	searchPlaceholder = "Search or type a model",
-	emptyHint = "No deployed model matches. The name is still accepted.",
+	placeholder: givenPlaceholder,
+	searchPlaceholder: givenSearch,
+	emptyHint: givenHint,
 	renderItem = (model) => model,
 }: {
 	value: string;
@@ -50,6 +51,12 @@ export function ModelInput({
 	emptyHint?: string;
 	renderItem?: (model: string) => React.ReactNode;
 }) {
+	const t = useT();
+	const label = givenLabel ?? t("Public model");
+	const placeholder = givenPlaceholder ?? t("Pick or type a model");
+	const searchPlaceholder = givenSearch ?? t("Search or type a model");
+	const emptyHint =
+		givenHint ?? t("No deployed model matches. The name is still accepted.");
 	const items = useMemo(() => suggestions(models, []), [models]);
 	const [query, setQuery] = useState("");
 	return (
@@ -125,8 +132,8 @@ export function ModelListInput({
 	models,
 	label,
 	description,
-	placeholder = "Select models",
-	emptyHint = "Type a model name and press Enter to add it.",
+	placeholder: givenPlaceholder,
+	emptyHint: givenHint,
 }: {
 	value: readonly string[];
 	onChange: (value: string[]) => void;
@@ -136,6 +143,10 @@ export function ModelListInput({
 	placeholder?: string;
 	emptyHint?: string;
 }) {
+	const t = useT();
+	const placeholder = givenPlaceholder ?? t("Select models");
+	const emptyHint =
+		givenHint ?? t("Type a model name and press Enter to add it.");
 	const [query, setQuery] = useState("");
 	const typed = query.trim();
 	const items = useMemo(() => {
@@ -177,20 +188,22 @@ export function ModelListInput({
 						>
 							{selected.map((model) => (
 								<Combobox.Chip
-									aria-description="Press Backspace or Delete to remove"
+									aria-description={t("Press Backspace or Delete to remove")}
 									aria-label={model}
 									key={model}
 								>
 									{model}
-									<Combobox.ChipRemove aria-label={`Remove ${model}`} />
+									<Combobox.ChipRemove
+										aria-label={t("Remove {model}", { model })}
+									/>
 								</Combobox.Chip>
 							))}
 							<Combobox.InlineTrigger
-								aria-label={`Show models for ${label}`}
+								aria-label={t("Show models for {label}", { label })}
 								className="h-auto min-w-0 flex-1 justify-between gap-2 px-1 text-sm font-normal"
 							>
 								<span className="truncate">
-									{selected.length > 0 ? "Add a model" : null}
+									{selected.length > 0 ? t("Add a model") : null}
 									{selected.length === 0 ? placeholder : null}
 								</span>
 								<ChevronsUpDown aria-hidden className="size-4 shrink-0" />
@@ -204,7 +217,7 @@ export function ModelListInput({
 							aria-label={label}
 							className="max-w-[calc(100vw-2rem)] p-0"
 						>
-							<Combobox.SearchInput placeholder="Search or type a model" />
+							<Combobox.SearchInput placeholder={t("Search or type a model")} />
 							<Combobox.Empty>{emptyHint}</Combobox.Empty>
 							<Combobox.List className="p-1">
 								{(model: string) => (

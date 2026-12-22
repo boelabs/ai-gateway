@@ -3,6 +3,7 @@
 import { DotsThreeIcon as IconDots } from "@phosphor-icons/react/dist/ssr";
 import { Button } from "#/components/ui/button";
 import type { ReactNode } from "react";
+import { useT } from "#i18n";
 
 import {
 	MenuPositioner,
@@ -42,6 +43,7 @@ export function RowActions({
 	/** What this menu acts on, for the operator who cannot see the row it sits in. */
 	label: string;
 }) {
+	const t = useT();
 	if (actions.length === 0) {
 		return null;
 	}
@@ -62,7 +64,7 @@ export function RowActions({
 						variant="ghost"
 					/>
 				}
-				title="Actions"
+				title={t("Actions")}
 			>
 				<IconDots aria-hidden className="size-4" weight="bold" />
 			</MenuTrigger>

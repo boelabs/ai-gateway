@@ -4,6 +4,7 @@ import { ScrollArea } from "#/components/ui/primitives/scroll-area";
 import type { ReactNode, RefObject } from "react";
 import { ErrorNote } from "#/components/ui/page";
 import { useEffect } from "react";
+import { useT } from "#i18n";
 
 /**
  * The frame a capability's session is laid out in.
@@ -18,7 +19,7 @@ export function Workspace({
 	transcript,
 	composer,
 	error,
-	title = "Playground",
+	title,
 	children,
 }: {
 	scroll: RefObject<HTMLDivElement | null>;
@@ -31,6 +32,7 @@ export function Workspace({
 	/** Anything that renders outside the flow, such as the capability's settings dialog. */
 	children?: ReactNode;
 }) {
+	const t = useT();
 	/**
 	 * The height the last turn reserves below itself, so a new answer starts at the top of the view
 	 * instead of creeping up from the bottom. The chat sets the same variable; every transcript in
@@ -60,7 +62,7 @@ export function Workspace({
 				{empty ? (
 					<div className="flex h-full items-center justify-center px-4 pb-8 sm:hidden">
 						<h2 className="text-center text-2xl font-medium tracking-tight">
-							{title}
+							{title ?? t("Playground")}
 						</h2>
 					</div>
 				) : (
@@ -78,7 +80,7 @@ export function Workspace({
 			>
 				{empty ? (
 					<h2 className="mb-6 hidden text-center text-3xl font-medium tracking-tight sm:block">
-						{title}
+						{title ?? t("Playground")}
 					</h2>
 				) : null}
 				{error ? (

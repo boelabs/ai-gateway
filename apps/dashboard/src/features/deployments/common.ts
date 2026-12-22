@@ -1,4 +1,6 @@
+import { english, type Translate } from "#/shared/i18n/translate.ts";
 import type { components } from "#/shared/api/schema";
+import { dateFormat } from "#/shared/i18n/format.ts";
 
 /**
  * The deployment vocabulary and the pure functions over it.
@@ -81,27 +83,35 @@ export function retirementOf(
 	return { state: on <= today ? "retired" : "retiring", on };
 }
 
-const retirementDay = new Intl.DateTimeFormat("en-US", {
-	month: "short",
-	day: "numeric",
-	year: "numeric",
-	timeZone: "UTC",
-});
-
-function formatDay(day: string): string {
-	return retirementDay.format(new Date(`${day}T00:00:00Z`));
+function formatDay(day: string, tag: string): string {
+	return dateFormat(tag, {
+		month: "short",
+		day: "numeric",
+		year: "numeric",
+		timeZone: "UTC",
+	}).format(new Date(`${day}T00:00:00Z`));
 }
 
 /** "Retired Oct 23, 2026" / "Retires Jan 14, 2027": a status badge, so no sentence around it. */
-export function retirementLabel(retirement: Retirement): string {
-	const day = formatDay(retirement.on);
-	return retirement.state === "retired" ? `Retired ${day}` : `Retires ${day}`;
+export function retirementLabel(
+	retirement: Retirement,
+	t: Translate = english,
+	tag = "en-US",
+): string {
+	const day = formatDay(retirement.on, tag);
+	return retirement.state === "retired"
+		? t("Retired {day}", { day })
+		: t("Retires {day}", { day });
 }
 
 /** The same fact as a field description, for the model already chosen. */
-export function retirementNotice(retirement: Retirement): string {
-	const day = formatDay(retirement.on);
+export function retirementNotice(
+	retirement: Retirement,
+	t: Translate = english,
+	tag = "en-US",
+): string {
+	const day = formatDay(retirement.on, tag);
 	return retirement.state === "retired"
-		? `The provider retired this model on ${day}.`
-		: `The provider retires this model on ${day}.`;
+		? t("The provider retired this model on {day}.", { day })
+		: t("The provider retires this model on {day}.", { day });
 }

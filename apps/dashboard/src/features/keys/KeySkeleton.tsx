@@ -2,6 +2,7 @@ import { TextSkeleton } from "#/shared/components/TextSkeleton.tsx";
 import { PageHeader } from "#/components/ui/page";
 import { Status } from "#/components/ui/status";
 import { KeyFormSkeleton } from "./KeyForm.tsx";
+import { useT } from "#i18n";
 import Link from "next/link";
 
 import {
@@ -23,13 +24,14 @@ import {
  * and actions, and the form, all at their real sizes.
  */
 export function KeyPageSkeleton() {
+	const t = useT();
 	return (
 		<>
 			<Breadcrumb>
 				<BreadcrumbList>
 					<BreadcrumbItem>
 						<BreadcrumbLink render={<Link href="/keys" />}>
-							API keys
+							{t("API keys")}
 						</BreadcrumbLink>
 					</BreadcrumbItem>
 					<BreadcrumbSeparator />
@@ -51,7 +53,7 @@ export function KeyPageSkeleton() {
 				}
 				badge={
 					<GhostSkeleton className="rounded-sm">
-						<Status>Enabled</Status>
+						<Status>{t("Enabled")}</Status>
 					</GhostSkeleton>
 				}
 				description={<TextSkeleton length={12} />}

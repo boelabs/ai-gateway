@@ -3,9 +3,11 @@
 import { PopoverRoot, PopoverTrigger, Popover } from "#/components/ui/popover";
 import { GhostSkeleton } from "#/shared/components/Skeleton.tsx";
 import type { Query } from "#/shared/lib/useSearchWriter.ts";
+import { dateFormat } from "#/shared/i18n/format.ts";
 import { Calendar } from "#/components/ui/calendar";
 import type { DateRange } from "react-day-picker";
 import { Button } from "#/components/ui/button";
+import { useLocaleTag, useT } from "#i18n";
 import { cn } from "#/shared/lib/classes";
 import { useState } from "react";
 
@@ -23,19 +25,21 @@ import {
 	CaretDownIcon as ChevronDown,
 } from "@phosphor-icons/react/dist/ssr";
 
-const day = new Intl.DateTimeFormat("en-US", {
-	month: "short",
-	day: "numeric",
-	timeZone: "UTC",
-});
-
-function dayLabel(iso: string): string {
+function dayLabel(iso: string, tag: string): string {
 	const parsed = Date.parse(`${iso}T00:00:00Z`);
-	return Number.isFinite(parsed) ? day.format(parsed) : iso;
+	return Number.isFinite(parsed)
+		? dateFormat(tag, {
+				month: "short",
+				day: "numeric",
+				timeZone: "UTC",
+			}).format(parsed)
+		: iso;
 }
 
-function spanLabel(from: string, to: string): string {
-	return from === to ? dayLabel(from) : `${dayLabel(from)} – ${dayLabel(to)}`;
+function spanLabel(from: string, to: string, tag: string): string {
+	return from === to
+		? dayLabel(from, tag)
+		: `${dayLabel(from, tag)} – ${dayLabel(to, tag)}`;
 }
 
 function toIso(date: Date): string {
@@ -87,6 +91,8 @@ export function RangeFilter({
 	/** A visible prefix inside the trigger ("Period"); the trigger is labelled either way. */
 	label?: string;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
 	const period = value.period ?? fallback;
 	const now = new Date();
 	const [open, setOpen] = useState(false);
@@ -104,13 +110,13 @@ export function RangeFilter({
 	const allowsCustom = periods.includes("custom");
 	const current =
 		period === "custom" && value.from && value.to
-			? spanLabel(value.from, value.to)
-			: RANGES[period];
+			? spanLabel(value.from, value.to, tag)
+			: t(RANGES[period]);
 
 	return (
 		<PopoverRoot onOpenChange={setOpen} open={open}>
 			<PopoverTrigger
-				aria-label={`${label ?? "Time range"}: ${current}`}
+				aria-label={`${label ?? t("Time range")}: ${current}`}
 				className={TRIGGER}
 				render={<Button variant="secondary" />}
 			>
@@ -124,7 +130,7 @@ export function RangeFilter({
 				<ChevronDown aria-hidden className={CHEVRON} />
 			</PopoverTrigger>
 			<Popover
-				aria-label="Time range"
+				aria-label={t("Time range")}
 				className="w-auto max-w-[calc(100vw-2rem)] p-1"
 				positionerProps={{ align: "start", sideOffset: 6 }}
 			>
@@ -145,7 +151,7 @@ export function RangeFilter({
 								size="sm"
 								variant="ghost"
 							>
-								{RANGES[key]}
+								{t(RANGES[key])}
 							</Button>
 						))}
 					</div>
@@ -179,8 +185,8 @@ export function RangeFilter({
 							<div className="flex items-center justify-between gap-3 border-t px-1 pt-2">
 								<span className="text-xs text-muted-foreground">
 									{from
-										? `${spanLabel(from, to ?? from)} · UTC`
-										: `Up to ${MAX_RANGE_DAYS} days`}
+										? `${spanLabel(from, to ?? from, tag)} · UTC`
+										: t("Up to {MAX_RANGE_DAYS} days", { MAX_RANGE_DAYS })}
 								</span>
 								<Button
 									disabled={!valid}
@@ -192,7 +198,7 @@ export function RangeFilter({
 									}}
 									size="sm"
 								>
-									Apply
+									{t("Apply")}
 								</Button>
 							</div>
 						</div>
@@ -214,13 +220,14 @@ export function RangeFilterSkeleton({
 	period: RangeKey;
 	label?: string;
 }) {
+	const t = useT();
 	return (
 		<GhostSkeleton>
 			<Button className={TRIGGER} variant="secondary">
 				<IconCalendar aria-hidden className={ICON} />
 				{label ? <span className="font-normal">{label}</span> : null}
 				<span className="min-w-0 flex-1 truncate text-start">
-					{RANGES[period]}
+					{t(RANGES[period])}
 				</span>
 				<ChevronDown aria-hidden className={CHEVRON} />
 			</Button>

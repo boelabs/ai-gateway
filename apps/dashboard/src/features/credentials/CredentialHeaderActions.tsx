@@ -7,6 +7,7 @@ import { deleteCredentialAction } from "./actions.ts";
 import { Can } from "#/features/auth/session.tsx";
 import { Button } from "#/components/ui/button";
 import { useRouter } from "next/navigation";
+import { useT } from "#i18n";
 
 import {
 	DELETE_CREDENTIAL_DESCRIPTION,
@@ -27,15 +28,16 @@ export function CredentialHeaderActions({
 }
 
 function Actions({ credential }: { credential: SavedCredential }) {
+	const t = useT();
 	const router = useRouter();
 	const confirm = useConfirm();
 	const { pending, run } = useMutation();
 
 	async function remove() {
 		const confirmed = await confirm({
-			title: `Delete ${credential.name}?`,
-			description: DELETE_CREDENTIAL_DESCRIPTION,
-			confirmLabel: "Delete credential",
+			title: t("Delete {name}?", { name: credential.name }),
+			description: t(DELETE_CREDENTIAL_DESCRIPTION),
+			confirmLabel: t("Delete credential"),
 		});
 		if (!confirmed) {
 			return;
@@ -50,8 +52,8 @@ function Actions({ credential }: { credential: SavedCredential }) {
 				return result;
 			},
 			{
-				success: `${credential.name} deleted`,
-				failure: "The credential could not be deleted.",
+				success: t("{name} deleted", { name: credential.name }),
+				failure: t("The credential could not be deleted."),
 			},
 		);
 	}
@@ -63,7 +65,7 @@ function Actions({ credential }: { credential: SavedCredential }) {
 			variant="danger-outline"
 		>
 			<IconTrash aria-hidden className="size-4" />
-			Delete
+			{t("Delete")}
 		</Button>
 	);
 }

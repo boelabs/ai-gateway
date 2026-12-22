@@ -9,6 +9,7 @@ import { Toggle } from "#/components/ui/toggle";
 import { Input } from "#/components/ui/input";
 import type { VideoOptions } from "./models";
 import { useState } from "react";
+import { useT } from "#i18n";
 
 import {
 	DialogDescription,
@@ -62,6 +63,7 @@ function Optional({
 	values: readonly string[];
 	onChange: (value: string | undefined) => void;
 }) {
+	const t = useT();
 	return (
 		<Select
 			label={label}
@@ -71,7 +73,7 @@ function Optional({
 			}
 			value={value ?? DEFAULT}
 		>
-			<SelectItem value={DEFAULT}>Default</SelectItem>
+			<SelectItem value={DEFAULT}>{t("Default")}</SelectItem>
 			{values.map((entry) => (
 				<SelectItem key={entry} value={entry}>
 					{entry}
@@ -95,6 +97,7 @@ export function VideoSettingsDialog({
 	/** What the selected model takes; only those values are offered. */
 	options: VideoOptions | undefined;
 }) {
+	const t = useT();
 	const choices = videoChoices(options, settings);
 	/**
 	 * Which form is on screen is the operator's choice, not a reading of the settings: picking
@@ -136,17 +139,21 @@ export function VideoSettingsDialog({
 		<DialogRoot onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="md:w-xl" layout="sectioned">
 				<DialogHeader>
-					<DialogTitle>Video settings</DialogTitle>
+					<DialogTitle>{t("Video settings")}</DialogTitle>
 					<DialogDescription>
-						Anything left on Default is not sent, so the model applies its own.
+						{t(
+							"Anything left on Default is not sent, so the model applies its own.",
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<DialogBody>
 					<div className="grid gap-4 sm:grid-cols-2">
 						{choices.tasks.length ? (
 							<Optional
-								description="What kind of generation this is. Left out, the model decides from the attachments."
-								label="Task"
+								description={t(
+									"What kind of generation this is. Left out, the model decides from the attachments.",
+								)}
+								label={t("Task")}
 								onChange={(value) =>
 									set("task", value as VideoTask | undefined)
 								}
@@ -156,7 +163,7 @@ export function VideoSettingsDialog({
 						) : null}
 						{choices.qualities.length ? (
 							<Optional
-								label="Quality"
+								label={t("Quality")}
 								onChange={(value) => set("quality", value)}
 								value={settings.quality}
 								values={choices.qualities}
@@ -164,8 +171,8 @@ export function VideoSettingsDialog({
 						) : null}
 						{choices.durations?.length ? (
 							<Optional
-								description="Seconds."
-								label="Duration"
+								description={t("Seconds.")}
+								label={t("Duration")}
 								onChange={(value) =>
 									set(
 										"seconds",
@@ -193,19 +200,19 @@ export function VideoSettingsDialog({
 										className="text-sm font-medium"
 										htmlFor="playground-video-seconds"
 									>
-										Duration
+										{t("Duration")}
 									</label>
 								</NumberField.ScrubArea>
 								<NumberField.Group>
-									<NumberField.Decrement aria-label="Shorter video" />
+									<NumberField.Decrement aria-label={t("Shorter video")} />
 									<NumberField.Input
 										id="playground-video-seconds"
-										placeholder="Default"
+										placeholder={t("Default")}
 									/>
-									<NumberField.Increment aria-label="Longer video" />
+									<NumberField.Increment aria-label={t("Longer video")} />
 								</NumberField.Group>
 								<p className="text-xs text-fg-muted">
-									Seconds. Most models accept only a few fixed lengths.
+									{t("Seconds. Most models accept only a few fixed lengths.")}
 								</p>
 							</NumberField.Root>
 						)}
@@ -222,26 +229,28 @@ export function VideoSettingsDialog({
 										className="text-sm font-medium"
 										htmlFor="playground-video-seed"
 									>
-										Seed
+										{t("Seed")}
 									</label>
 								</NumberField.ScrubArea>
 								<NumberField.Group>
-									<NumberField.Decrement aria-label="Lower seed" />
+									<NumberField.Decrement aria-label={t("Lower seed")} />
 									<NumberField.Input
 										id="playground-video-seed"
-										placeholder="Default"
+										placeholder={t("Default")}
 									/>
-									<NumberField.Increment aria-label="Higher seed" />
+									<NumberField.Increment aria-label={t("Higher seed")} />
 								</NumberField.Group>
 								<p className="text-xs text-fg-muted">
-									The same seed and prompt should give the same video again.
+									{t(
+										"The same seed and prompt should give the same video again.",
+									)}
 								</p>
 							</NumberField.Root>
 						) : null}
 						{choices.generateAudio ? (
 							<Select
-								description="Whether the model should score the video."
-								label="Audio"
+								description={t("Whether the model should score the video.")}
+								label={t("Audio")}
 								onValueChange={(value) =>
 									set(
 										"generateAudio",
@@ -252,21 +261,22 @@ export function VideoSettingsDialog({
 								}
 								value={audioChoice(settings.generateAudio)}
 							>
-								<SelectItem value={DEFAULT}>Default</SelectItem>
-								<SelectItem value="on">Generate audio</SelectItem>
-								<SelectItem value="off">Silent</SelectItem>
+								<SelectItem value={DEFAULT}>{t("Default")}</SelectItem>
+								<SelectItem value="on">{t("Generate audio")}</SelectItem>
+								<SelectItem value="off">{t("Silent")}</SelectItem>
 							</Select>
 						) : null}
 					</div>
 					{choices.dimensions ? (
 						<fieldset className="flex flex-col gap-3">
-							<legend className="text-sm font-medium">Dimensions</legend>
+							<legend className="text-sm font-medium">{t("Dimensions")}</legend>
 							<p className="-mt-1 text-xs text-fg-muted">
-								A proportion or exact pixels — the two are the same setting said
-								two ways, and a model takes one of them.
+								{t(
+									"A proportion or exact pixels — the two are the same setting said two ways, and a model takes one of them.",
+								)}
 							</p>
 							<ToggleGroup
-								aria-label="How to give the dimensions"
+								aria-label={t("How to give the dimensions")}
 								onValueChange={(value) => {
 									const [next] = value;
 									if (next) {
@@ -276,27 +286,27 @@ export function VideoSettingsDialog({
 								value={[dimensions]}
 							>
 								<Toggle size="xs" value="default" variant="ghost">
-									Default
+									{t("Default")}
 								</Toggle>
 								{choices.proportions ? (
 									<Toggle size="xs" value="ratio" variant="ghost">
-										Proportion
+										{t("Proportion")}
 									</Toggle>
 								) : null}
 								<Toggle size="xs" value="size" variant="ghost">
-									Exact size
+									{t("Exact size")}
 								</Toggle>
 							</ToggleGroup>
 							{dimensions === "ratio" ? (
 								<div className="grid gap-4 sm:grid-cols-2">
 									<Optional
-										label="Aspect ratio"
+										label={t("Aspect ratio")}
 										onChange={(value) => set("aspectRatio", value)}
 										value={settings.aspectRatio}
 										values={choices.aspectRatios}
 									/>
 									<Optional
-										label="Resolution"
+										label={t("Resolution")}
 										onChange={(value) => set("resolution", value)}
 										value={settings.resolution}
 										values={choices.resolutions}
@@ -305,8 +315,8 @@ export function VideoSettingsDialog({
 							) : null}
 							{dimensions === "size" && choices.sizes ? (
 								<Optional
-									description="Width by height in pixels."
-									label="Size"
+									description={t("Width by height in pixels.")}
+									label={t("Size")}
 									onChange={(value) => set("size", value)}
 									value={settings.size}
 									values={choices.sizes}
@@ -314,8 +324,10 @@ export function VideoSettingsDialog({
 							) : null}
 							{dimensions === "size" && !choices.sizes ? (
 								<Input
-									description="Width by height in pixels, such as 1280x720."
-									label="Size"
+									description={t(
+										"Width by height in pixels, such as 1280x720.",
+									)}
+									label={t("Size")}
 									onChange={(event) => set("size", event.target.value.trim())}
 									placeholder="1280x720"
 									value={settings.size ?? ""}
@@ -328,7 +340,7 @@ export function VideoSettingsDialog({
 					<DialogClose
 						className={buttonStyles({ variant: "primary", size: "sm" })}
 					>
-						Done
+						{t("Done")}
 					</DialogClose>
 				</DialogFooter>
 			</DialogContent>

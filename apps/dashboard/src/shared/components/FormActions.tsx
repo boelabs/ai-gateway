@@ -1,5 +1,6 @@
 import { ErrorNote } from "#/components/ui/page";
 import { Button } from "#/components/ui/button";
+import { useT } from "#i18n";
 import Link from "next/link";
 
 /**
@@ -19,6 +20,7 @@ export function FormActions({
 	error: string | null;
 	disabled?: boolean;
 }) {
+	const t = useT();
 	return (
 		<div className="flex flex-col gap-3">
 			{error ? <ErrorNote>{error}</ErrorNote> : null}
@@ -28,7 +30,7 @@ export function FormActions({
 					render={<Link href={cancelHref} />}
 					variant="secondary"
 				>
-					Cancel
+					{t("Cancel")}
 				</Button>
 				<Button disabled={disabled} loading={pending} type="submit">
 					{submitLabel}

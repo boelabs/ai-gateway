@@ -9,6 +9,7 @@ import { Button } from "#/components/ui/button";
 import type { Deployment } from "./common.ts";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useT } from "#i18n";
 
 import {
 	TrashIcon as Trash2,
@@ -51,6 +52,7 @@ function Actions({
 	provider: string;
 	siblings: number;
 }) {
+	const t = useT();
 	const router = useRouter();
 	const confirm = useConfirm();
 	const { pending, run } = useMutation();
@@ -61,7 +63,7 @@ function Actions({
 			() => toggleDeploymentAction(deployment.id, !deployment.enabled),
 			{
 				success: `${deployment.upstreamModel} ${deployment.enabled ? "disabled" : "enabled"}`,
-				failure: "The deployment could not be updated.",
+				failure: t("The deployment could not be updated."),
 			},
 		);
 		if (result.ok) {
@@ -72,18 +74,27 @@ function Actions({
 	async function remove() {
 		const last = deployment.enabled && siblings === 0;
 		const confirmed = await confirm({
-			title: `Delete this ${provider} deployment?`,
+			title: t("Delete this {provider} deployment?", { provider }),
 			description: last
-				? `${deployment.publicModel} has no other enabled deployment, so deleting this one stops the model from routing at all.`
-				: `Requests for ${deployment.publicModel} will be spread across its remaining deployments. Credentials stored here are removed with it.`,
-			confirmLabel: "Delete deployment",
+				? t(
+						"{publicModel} has no other enabled deployment, so deleting this one stops the model from routing at all.",
+						{ publicModel: deployment.publicModel },
+					)
+				: t(
+						"Requests for {publicModel} will be spread across its remaining deployments. Credentials stored here are removed with it.",
+						{ publicModel: deployment.publicModel },
+					),
+			confirmLabel: t("Delete deployment"),
 		});
 		if (!confirmed) {
 			return;
 		}
 		const result = await run(() => deleteDeploymentAction(deployment.id), {
-			success: `${deployment.upstreamModel} removed from ${deployment.publicModel}`,
-			failure: "The deployment could not be deleted.",
+			success: t("{upstreamModel} removed from {publicModel}", {
+				upstreamModel: deployment.upstreamModel,
+				publicModel: deployment.publicModel,
+			}),
+			failure: t("The deployment could not be deleted."),
 		});
 		if (result.ok) {
 			router.push("/models");
@@ -98,14 +109,14 @@ function Actions({
 				variant="danger-outline"
 			>
 				<Trash2 aria-hidden className="size-4" />
-				Delete
+				{t("Delete")}
 			</Button>
 			<Button
 				disabled={pending}
 				onClick={() => void toggle()}
 				variant="secondary"
 			>
-				{deployment.enabled ? "Disable" : "Enable"}
+				{deployment.enabled ? t("Disable") : t("Enable")}
 			</Button>
 			<Button
 				disabled={pending}
@@ -113,7 +124,7 @@ function Actions({
 				variant="secondary"
 			>
 				<Vault aria-hidden className="size-4" />
-				Save credentials
+				{t("Save credentials")}
 			</Button>
 			<SaveCredentialDialog
 				deploymentId={deployment.id}

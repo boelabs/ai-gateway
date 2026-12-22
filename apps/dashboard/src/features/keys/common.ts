@@ -1,4 +1,5 @@
 import type { components } from "#/shared/api/schema";
+import { msg } from "#/shared/i18n/translate.ts";
 
 /**
  * The virtual-key vocabulary and the one formatter over it, in a module with no server import.
@@ -46,11 +47,11 @@ export function formatCents(value: string | number | null | undefined): string {
  * and the real table cannot drift apart.
  */
 export const KEY_HEADERS = [
-	"Name",
-	"Models",
-	"Spend",
-	"Limits",
-	"Expires",
-	"State",
+	msg("Name"),
+	msg("Models"),
+	msg("Spend"),
+	msg("Limits"),
+	msg("Expires"),
+	msg("State"),
 	"",
 ] as const;

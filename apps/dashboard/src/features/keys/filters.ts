@@ -1,12 +1,13 @@
+import { msg } from "#/shared/i18n/translate.ts";
 import { z } from "zod";
 
 export const PAGE_SIZE = 50;
 
 /** The list's segments, read by the gateway as `enabled`; the first is the whole list. */
 export const KEY_STATES = [
-	{ value: "all", label: "All keys" },
-	{ value: "enabled", label: "Enabled" },
-	{ value: "disabled", label: "Disabled" },
+	{ value: "all", label: msg("All keys") },
+	{ value: "enabled", label: msg("Enabled") },
+	{ value: "disabled", label: msg("Disabled") },
 ] as const;
 
 const schema = z.object({

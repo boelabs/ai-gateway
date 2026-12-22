@@ -5,6 +5,7 @@ import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Form } from "#/components/ui/form";
 import { useState } from "react";
+import { useT } from "#i18n";
 
 import {
 	DialogDescription,
@@ -34,13 +35,14 @@ export function PasswordDialog({
 	onClose: () => void;
 	onSubmit: (password: string) => Promise<boolean>;
 }) {
+	const t = useT();
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState<string | null>(null);
 
 	async function submit(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (password.length < 12) {
-			setError("At least 12 characters.");
+			setError(t("At least 12 characters."));
 			return;
 		}
 		setError(null);
@@ -52,20 +54,26 @@ export function PasswordDialog({
 
 	return (
 		<Modal isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
-			<Dialog aria-label={`Reset password for ${username}`} layout="sectioned">
+			<Dialog
+				aria-label={t("Reset password for {username}", { username })}
+				layout="sectioned"
+			>
 				<DialogHeader>
-					<DialogTitle>Reset password for {username}</DialogTitle>
+					<DialogTitle>
+						{t("Reset password for {username}", { username })}
+					</DialogTitle>
 					<DialogDescription>
-						They must change it the next time they sign in, and every session
-						they have open is revoked.
+						{t(
+							"They must change it the next time they sign in, and every session they have open is revoked.",
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<Form className="flex min-h-0 flex-1 flex-col" onSubmit={submit}>
 					<DialogBody>
 						<Input
 							autoFocus
-							description="At least 12 characters."
-							label="Temporary password"
+							description={t("At least 12 characters.")}
+							label={t("Temporary password")}
 							onValueChange={setPassword}
 							required
 							type="password"
@@ -75,10 +83,10 @@ export function PasswordDialog({
 					</DialogBody>
 					<DialogFooter>
 						<Button onClick={onClose} type="button" variant="secondary">
-							Cancel
+							{t("Cancel")}
 						</Button>
 						<Button disabled={pending} type="submit">
-							{pending ? "Saving…" : "Set password"}
+							{pending ? t("Saving…") : t("Set password")}
 						</Button>
 					</DialogFooter>
 				</Form>

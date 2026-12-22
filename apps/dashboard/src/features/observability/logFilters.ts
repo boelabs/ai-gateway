@@ -1,4 +1,5 @@
 import { type RangeKey, rangeSchema } from "#/shared/lib/range.ts";
+import { msg } from "#/shared/i18n/translate.ts";
 import { FAILURE_OWNERS } from "./trace.ts";
 import { z } from "zod";
 
@@ -73,13 +74,13 @@ export function isFiltered(filters: LogsFilters): boolean {
  * and the real table cannot drift apart.
  */
 export const LOG_HEADERS = [
-	"Time",
-	"Outcome",
-	"Public model",
-	"Status",
-	"Cause",
-	"Attempts",
-	"First output",
-	"Duration",
-	"Tokens",
+	msg("Time"),
+	msg("Outcome"),
+	msg("Public model"),
+	msg("Status"),
+	msg("Cause"),
+	msg("Attempts"),
+	msg("First output"),
+	msg("Duration"),
+	msg("Tokens"),
 ] as const;

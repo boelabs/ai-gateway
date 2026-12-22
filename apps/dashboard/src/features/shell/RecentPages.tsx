@@ -1,11 +1,12 @@
 "use client";
 
+import { usePagePathname } from "#/shared/i18n/usePagePathname.ts";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { useSession } from "#/features/auth/session.tsx";
 import { Button } from "#/components/ui/button";
-import { usePathname } from "next/navigation";
 import { cn } from "#/shared/lib/classes";
 import { NAV_ROW } from "./navigation.ts";
+import { useT } from "#i18n";
 import Link from "next/link";
 
 import {
@@ -44,7 +45,7 @@ export function useRecentPages() {
 
 /** Remembers the record open now under its name, for *Recent*. Rendered by the breadcrumbs. */
 export function RememberVisit({ title }: { title: string }) {
-	const pathname = usePathname();
+	const pathname = usePagePathname();
 	const { key } = useRecentPages();
 	useEffect(() => {
 		if (isRecordPath(pathname)) {
@@ -58,13 +59,14 @@ export function RememberVisit({ title }: { title: string }) {
 
 /** Pins the record open now to the sidebar's *Pinned*, or takes it out. */
 export function PinToggle({ title }: { title: string }) {
-	const pathname = usePathname();
+	const t = useT();
+	const pathname = usePagePathname();
 	const { key, pages } = useRecentPages();
 	if (!isRecordPath(pathname)) {
 		return null;
 	}
 	const pinned = isPinned(pages, pathname);
-	const label = pinned ? "Unpin" : "Pin to sidebar";
+	const label = pinned ? t("Unpin") : t("Pin to sidebar");
 	return (
 		<Button
 			aria-label={label}
@@ -93,16 +95,21 @@ export function PinToggle({ title }: { title: string }) {
  * at all until there is one.
  */
 export function PinnedPages({ onNavigate }: { onNavigate?: () => void }) {
-	const pathname = usePathname();
+	const t = useT();
+	const pathname = usePagePathname();
 	const { key, pages } = useRecentPages();
 	const pinned = pages.filter((page) => page.pinned);
+	const translatedArea = (href: string) => {
+		const area = areaOf(href);
+		return area && t(area);
+	};
 	if (pinned.length === 0) {
 		return null;
 	}
 	return (
 		<div className="flex flex-col gap-0.5">
 			<p className="px-2 pb-1 text-xs font-medium text-muted-foreground">
-				Pinned
+				{t("Pinned")}
 			</p>
 			{pinned.map((page) => (
 				<div className="group/pinned relative" key={page.href}>
@@ -114,18 +121,18 @@ export function PinnedPages({ onNavigate }: { onNavigate?: () => void }) {
 					>
 						<span className="min-w-0 flex-1 truncate">{page.title}</span>
 						<span className="shrink-0 text-xs text-muted-foreground/72 group-focus-within/pinned:opacity-0 group-hover/pinned:opacity-0 pointer-coarse:hidden">
-							{areaOf(page.href)}
+							{translatedArea(page.href)}
 						</span>
 					</Link>
 					<Button
-						aria-label={`Unpin ${page.title}`}
+						aria-label={t("Unpin {title}", { title: page.title })}
 						className="absolute end-1 top-1/2 -translate-y-1/2 text-muted-foreground opacity-0 group-focus-within/pinned:opacity-100 group-hover/pinned:opacity-100 pointer-coarse:opacity-100"
 						mode="icon"
 						onClick={() =>
 							updateRecent(key, (current) => togglePin(current, page))
 						}
 						size="xs"
-						title="Unpin"
+						title={t("Unpin")}
 						variant="ghost"
 					>
 						<PinOffIcon aria-hidden="true" />

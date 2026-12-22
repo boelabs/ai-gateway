@@ -2,6 +2,8 @@ import { RangeFilterSkeleton } from "#/shared/components/RangeFilter.tsx";
 import { ActivitySkeleton, BreakdownSkeleton } from "./ChartSkeleton";
 import { CacheUsageSkeleton } from "./OverviewSkeleton";
 import { Section } from "#/shared/components/Section";
+import { msg } from "#/shared/i18n/translate.ts";
+import { useT } from "#i18n";
 
 import {
 	StatGridSkeleton,
@@ -13,52 +15,64 @@ import {
 /** The tables `Metrics` renders, with the headings and headers it gives them. */
 const TABLES = [
 	{
-		title: "By deployment",
-		description: "Select one to inspect it. Error rates use finished attempts.",
+		title: msg("By deployment"),
+		description: msg(
+			"Select one to inspect it. Error rates use finished attempts.",
+		),
 		headers: [
-			"Deployment",
-			"Attempts",
-			"Tokens",
-			"Cache reuse",
-			"Error rate",
-			"Latency p95",
+			msg("Deployment"),
+			msg("Attempts"),
+			msg("Tokens"),
+			msg("Cache reuse"),
+			msg("Error rate"),
+			msg("Latency p95"),
 		],
 		toolbar: true,
 	},
 	{
-		title: "By public model",
-		description: "Each request counts once, however many attempts it took.",
+		title: msg("By public model"),
+		description: msg(
+			"Each request counts once, however many attempts it took.",
+		),
 		headers: [
-			"Public model",
-			"Requests",
-			"Tokens",
-			"Errors",
-			"Cost",
-			"Latency p95",
+			msg("Public model"),
+			msg("Requests"),
+			msg("Tokens"),
+			msg("Errors"),
+			msg("Cost"),
+			msg("Latency p95"),
 		],
 		toolbar: true,
 	},
 	{
-		title: "By API key",
-		description: "Spend per API key or operator, playground included.",
-		headers: ["Name", "Requests", "Tokens", "Cache reuse", "Cost"],
+		title: msg("By API key"),
+		description: msg("Spend per API key or operator, playground included."),
+		headers: [
+			msg("Name"),
+			msg("Requests"),
+			msg("Tokens"),
+			msg("Cache reuse"),
+			msg("Cost"),
+		],
 		toolbar: true,
 		action: true,
 	},
 	{
-		title: "Deployment failures",
-		description:
+		title: msg("Deployment failures"),
+		description: msg(
 			"Failed attempts, including failures recovered by retries or fallback.",
-		headers: ["Deployment", "Failure", "Phase", "Errors"],
+		),
+		headers: [msg("Deployment"), msg("Failure"), msg("Phase"), msg("Errors")],
 		toolbar: false,
 	},
 ];
 
 export function MetricsSkeleton() {
+	const t = useT();
 	return (
 		<div
 			aria-busy="true"
-			aria-label="Loading metrics"
+			aria-label={t("Loading metrics")}
 			className="flex flex-col gap-6"
 			role="status"
 		>
@@ -88,9 +102,9 @@ export function MetricsSkeleton() {
 			{TABLES.map(({ title, description, headers, toolbar, ...rest }) => (
 				<Section
 					action={"action" in rest ? <ButtonSkeleton label={6} /> : undefined}
-					description={description}
+					description={t(description)}
 					key={title}
-					title={title}
+					title={t(title)}
 				>
 					<TableSkeleton
 						headers={headers}

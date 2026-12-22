@@ -1,11 +1,14 @@
 "use client";
 
 import { ToggleGroup } from "#/components/ui/toggle-group";
+import { numberFormat } from "#/shared/i18n/format.ts";
 import { ChartTooltip } from "#/components/ui/chart";
 import { Panel } from "#/shared/components/Panel";
+import { msg } from "#/shared/i18n/translate.ts";
 import { Toggle } from "#/components/ui/toggle";
+import { compactFormat } from "./metrics-data";
+import { useT, useLocaleTag } from "#i18n";
 import { cn } from "#/shared/lib/classes";
-import { compact } from "./metrics-data";
 import { useState } from "react";
 
 import {
@@ -13,11 +16,6 @@ import {
 	cacheReuseRate,
 	tokenCount,
 } from "./cache-usage";
-
-const percent = new Intl.NumberFormat("en-US", {
-	style: "percent",
-	maximumFractionDigits: 1,
-});
 
 /** Input rows of one breakdown: a model, a key… with its own cache counts. */
 export interface CacheBreakdown {
@@ -33,11 +31,11 @@ const TOP = 6;
 
 /** The three disjoint parts of the input, in the order they stack from the left. */
 const PARTS = [
-	{ key: "cached", label: "Cached", color: "var(--chart-input-cached)" },
-	{ key: "uncached", label: "Uncached", color: "var(--chart-input)" },
+	{ key: "cached", label: msg("Cached"), color: "var(--chart-input-cached)" },
+	{ key: "uncached", label: msg("Uncached"), color: "var(--chart-input)" },
 	{
 		key: "unclassified",
-		label: "Unclassified",
+		label: msg("Unclassified"),
 		color: "var(--chart-input-unclassified)",
 	},
 ] as const;
@@ -84,11 +82,17 @@ export function CacheUsage({
 	/** Per-model / per-key views of the same input, switched from the panel's header. */
 	breakdowns?: readonly CacheBreakdown[];
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
+	const compact = compactFormat(tag);
+	const percent = numberFormat(tag, {
+		style: "percent",
+		maximumFractionDigits: 1,
+	});
 	const [view, setView] = useState(breakdowns[0]?.id);
 	const breakdown = breakdowns.find((entry) => entry.id === view);
 	const reuse = cacheReuseRate(usage);
-	const unit = upstream ? "attempts" : "requests";
-	const overall = toRow(usage, "All", "All input");
+	const overall = toRow(usage, t("All"), t("All input"));
 	const measured =
 		usage.cacheReadTokens != null || usage.uncachedInputTokens != null;
 	const name = breakdown?.name ?? ((key: string | null) => key ?? "—");
@@ -113,7 +117,7 @@ export function CacheUsage({
 			action={
 				breakdowns.length > 1 ? (
 					<ToggleGroup
-						aria-label="Break input down"
+						aria-label={t("Break input down")}
 						onValueChange={(values) => {
 							if (values[0]) {
 								setView(values[0]);
@@ -131,10 +135,10 @@ export function CacheUsage({
 			}
 			description={
 				upstream
-					? "Prompt cache across every deployment attempt, retries included."
-					: "Prompt cache across recorded requests."
+					? t("Prompt cache across every deployment attempt, retries included.")
+					: t("Prompt cache across recorded requests.")
 			}
-			title={<h2>{upstream ? "Provider cache" : "Input tokens"}</h2>}
+			title={<h2>{upstream ? t("Provider cache") : t("Input tokens")}</h2>}
 		>
 			<div className="flex flex-col gap-5">
 				<div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
@@ -143,14 +147,14 @@ export function CacheUsage({
 							{reuse === null ? "—" : percent.format(reuse)}
 						</span>
 						<span className="text-sm text-muted-foreground">
-							cache reuse of{" "}
+							{t("cache reuse of")}{" "}
 							<span
 								className="font-medium text-foreground tabular-nums"
-								title={tokenCount(overall.total)}
+								title={tokenCount(overall.total, tag)}
 							>
 								{measured ? compact.format(overall.total) : "—"}
 							</span>{" "}
-							input tokens
+							{t("input tokens")}
 						</span>
 					</p>
 					<ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
@@ -161,10 +165,10 @@ export function CacheUsage({
 									className="size-2.5 rounded-sm"
 									style={{ background: part.color }}
 								/>
-								<span className="text-muted-foreground">{part.label}</span>
+								<span className="text-muted-foreground">{t(part.label)}</span>
 								<span
 									className="font-medium tabular-nums"
-									title={tokenCount(overall[part.key])}
+									title={tokenCount(overall[part.key], tag)}
 								>
 									{measured ? compact.format(overall[part.key]) : "—"}
 								</span>
@@ -177,24 +181,32 @@ export function CacheUsage({
 					<BreakdownBars named={Boolean(breakdown)} parts={parts} rows={rows} />
 				) : (
 					<p className="py-6 text-center text-sm text-muted-foreground">
-						No input recorded in this period.
+						{t("No input recorded in this period.")}
 					</p>
 				)}
 
 				<p className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground tabular-nums">
-					{hidden > 0 ? <span>{hidden} more not shown</span> : null}
+					{hidden > 0 ? (
+						<span>{t("{hidden} more not shown", { hidden })}</span>
+					) : null}
 					<span>
-						Cache writes{" "}
+						{t("Cache writes")}{" "}
 						<span className="font-medium text-foreground">
-							{tokenCount(usage.cacheWriteTokens)}
+							{tokenCount(usage.cacheWriteTokens, tag)}
 						</span>
 					</span>
 					<span>
-						Reads reported by{" "}
+						{t("Reads reported by")}{" "}
 						<span className="font-medium text-foreground">
-							{tokenCount(usage.cacheReadReported)}
+							{tokenCount(usage.cacheReadReported, tag)}
 						</span>{" "}
-						of {tokenCount(records)} {unit}
+						{upstream
+							? t("of {records} attempts", {
+									records: tokenCount(records, tag),
+								})
+							: t("of {records} requests", {
+									records: tokenCount(records, tag),
+								})}
 					</span>
 				</p>
 			</div>
@@ -217,20 +229,31 @@ function BreakdownBars({
 	/** One overall bar names nothing: the label column would only reserve a gutter. */
 	named: boolean;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
+	const compact = compactFormat(tag);
+	const percent = numberFormat(tag, {
+		style: "percent",
+		maximumFractionDigits: 1,
+	});
 	const [active, setActive] = useState<{ index: number; at: number } | null>(
 		null,
 	);
 	const peak = Math.max(...rows.map((row) => row.total));
 	const shown = active ? rows[active.index] : undefined;
 	return (
-		<figure aria-label="Input tokens by cache status" className="relative">
+		<figure aria-label={t("Input tokens by cache status")} className="relative">
 			<ul className="flex flex-col">
 				{rows.map((row, index) => {
 					const width = (row.total / peak) * 100;
 					const rate = row.reuse === null ? "—" : percent.format(row.reuse);
 					return (
 						<li
-							aria-label={`${row.full}: ${tokenCount(row.total)} input tokens, ${rate} reuse`}
+							aria-label={t("{full}: {value} input tokens, {rate} reuse", {
+								full: row.full,
+								value: tokenCount(row.total, tag),
+								rate,
+							})}
 							className={cn(
 								"grid h-10 items-center gap-3 rounded-md outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
 								named ? "grid-cols-[8.25rem_minmax(0,1fr)]" : "grid-cols-1",
@@ -286,7 +309,7 @@ function BreakdownBars({
 									<span
 										className="absolute top-1/2 ms-2 -translate-y-1/2 text-sm font-medium tabular-nums"
 										style={{ left: `${width}%` }}
-										title={tokenCount(row.total)}
+										title={tokenCount(row.total, tag)}
 									>
 										{compact.format(row.total)}
 									</span>
@@ -297,12 +320,15 @@ function BreakdownBars({
 										className="top-[calc(100%+0.25rem)]"
 										rows={parts.map((part) => ({
 											key: part.key,
-											label: part.label,
+											label: t(part.label),
 											color: part.color,
-											value: tokenCount(shown[part.key]),
+											value: tokenCount(shown[part.key], tag),
 										}))}
-										title={`${shown.full} · ${rate} reuse`}
-										total={tokenCount(shown.total)}
+										title={t("{full} · {rate} reuse", {
+											full: shown.full,
+											rate,
+										})}
+										total={tokenCount(shown.total, tag)}
 									/>
 								) : null}
 							</div>

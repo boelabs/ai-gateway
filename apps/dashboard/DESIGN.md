@@ -430,7 +430,7 @@ times): say it once in the panel's description. Never show raw enum values (`sim
 `rate_limit`): give each option a human label. A paragraph that explains internals belongs in the
 docs, not the screen.
 
-English, second person, short and concrete: "Create a deployment to make its public model
+Written in English (see *Localization* in the README), second person, short and concrete: "Create a deployment to make its public model
 available", not "Here you can manage deployments". Buttons are verbs: *Create deployment*, *Save
 changes*, *Revoke key*. Domain words, used consistently: **public model**, **deployment**,
 **adapter**, **upstream model**, **API key** (virtual key), **operator**.

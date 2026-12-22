@@ -7,6 +7,7 @@ import { loadSessionsAction } from "./actions.ts";
 import { Button } from "#/components/ui/button";
 import { Status } from "#/components/ui/status";
 import { useEffect, useState } from "react";
+import { useLocaleTag, useT } from "#i18n";
 
 import {
 	DialogDescription,
@@ -34,6 +35,8 @@ export function SessionsDialog({
 	username: string;
 	onClose: () => void;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
 	const [sessions, setSessions] = useState<DashboardSession[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
 
@@ -62,34 +65,34 @@ export function SessionsDialog({
 	const columns: Column<DashboardSession>[] = [
 		{
 			key: "state",
-			header: "State",
+			header: t("State"),
 			render: (session) => {
 				const expired = Date.parse(session.expiresAt) < Date.now();
 				if (session.revokedAt) {
-					return <Status tone="muted">revoked</Status>;
+					return <Status tone="muted">{t("revoked")}</Status>;
 				}
 				return expired ? (
-					<Status tone="muted">expired</Status>
+					<Status tone="muted">{t("expired")}</Status>
 				) : (
-					<Status tone="success">live</Status>
+					<Status tone="success">{t("live")}</Status>
 				);
 			},
 		},
 		{
 			key: "lastSeen",
-			header: "Last seen",
+			header: t("Last seen"),
 			render: (session) => (
 				<span className="text-xs text-fg-muted">
-					{new Date(session.lastSeenAt).toLocaleString()}
+					{new Date(session.lastSeenAt).toLocaleString(tag)}
 				</span>
 			),
 		},
 		{
 			key: "expires",
-			header: "Expires",
+			header: t("Expires"),
 			render: (session) => (
 				<span className="text-xs text-fg-muted">
-					{new Date(session.expiresAt).toLocaleString()}
+					{new Date(session.expiresAt).toLocaleString(tag)}
 				</span>
 			),
 		},
@@ -101,7 +104,7 @@ export function SessionsDialog({
 		},
 		{
 			key: "agent",
-			header: "Client",
+			header: t("Client"),
 			render: (session) =>
 				session.userAgent ? (
 					<span
@@ -119,27 +122,32 @@ export function SessionsDialog({
 	return (
 		<Modal isOpen={userId !== null} onOpenChange={(open) => !open && onClose()}>
 			<Dialog
-				aria-label={`Sessions for ${username}`}
+				aria-label={t("Sessions for {username}", { username })}
 				layout="sectioned"
 				width="min(100%, 46rem)"
 			>
 				<DialogHeader>
-					<DialogTitle>Sessions for {username}</DialogTitle>
+					<DialogTitle>
+						{t("Sessions for {username}", { username })}
+					</DialogTitle>
 					<DialogDescription>
-						Disabling the account revokes all of them at once; there is no
-						per-session sign-out.
+						{t(
+							"Disabling the account revokes all of them at once; there is no per-session sign-out.",
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<DialogBody>
 					{error ? <ErrorNote>{error}</ErrorNote> : null}
 					{!error && sessions === null ? (
-						<Loading label="Loading sessions…" />
+						<Loading label={t("Loading sessions…")} />
 					) : null}
 					{sessions ? (
 						<DataTable
-							caption={`Sessions for ${username}`}
+							caption={t("Sessions for {username}", { username })}
 							columns={columns}
-							emptyMessage="No sessions on record. Nobody has signed in as this account."
+							emptyMessage={t(
+								"No sessions on record. Nobody has signed in as this account.",
+							)}
 							rowKey={(session) => session.id}
 							rows={sessions}
 						/>
@@ -147,7 +155,7 @@ export function SessionsDialog({
 				</DialogBody>
 				<DialogFooter>
 					<Button onClick={onClose} variant="secondary">
-						Close
+						{t("Close")}
 					</Button>
 				</DialogFooter>
 			</Dialog>

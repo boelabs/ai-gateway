@@ -3,6 +3,7 @@
 import { overlayButtonStyles, overlayArrowStyles } from "./dialog";
 import { Toast as BaseToast } from "@base-ui/react/toast";
 import type { ComponentProps } from "react";
+import { useT } from "#i18n";
 
 import {
 	type AppearanceProps,
@@ -146,9 +147,10 @@ export function ToastClose({
 	children = "×",
 	...props
 }: ToastCloseProps) {
+	const t = useT();
 	return (
 		<BaseToast.Close
-			aria-label="Dismiss notification"
+			aria-label={t("Dismiss notification")}
 			{...props}
 			className={mergeClassName(
 				`absolute top-2 right-2 inline-flex size-7 items-center justify-center rounded-(--ui-radius-control) text-fg-muted hover:bg-secondary hover:text-fg ${focusRing}`,

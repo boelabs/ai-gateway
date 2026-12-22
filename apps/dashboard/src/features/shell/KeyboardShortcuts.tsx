@@ -5,6 +5,7 @@ import { Kbd, KbdGroup } from "#/components/ui/kbd";
 import { Button } from "#/components/ui/button";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
+import { useT } from "#i18n";
 
 import {
 	DialogDescription,
@@ -64,6 +65,7 @@ export function useShowShortcuts() {
  * boundary; the shell around them never does.
  */
 export function KeyboardShortcuts({ children }: { children: ReactNode }) {
+	const t = useT();
 	const [open, setOpen] = useState(false);
 	return (
 		<ShowShortcuts value={() => setOpen(true)}>
@@ -72,11 +74,11 @@ export function KeyboardShortcuts({ children }: { children: ReactNode }) {
 				<ShortcutListener onHelp={() => setOpen(true)} />
 			</Suspense>
 			<Modal isOpen={open} onOpenChange={setOpen}>
-				<Dialog aria-label="Keyboard shortcuts" layout="sectioned">
+				<Dialog aria-label={t("Keyboard shortcuts")} layout="sectioned">
 					<DialogHeader>
-						<DialogTitle>Keyboard shortcuts</DialogTitle>
+						<DialogTitle>{t("Keyboard shortcuts")}</DialogTitle>
 						<DialogDescription>
-							Press the keys one after the other, outside text fields.
+							{t("Press the keys one after the other, outside text fields.")}
 						</DialogDescription>
 					</DialogHeader>
 					<DialogBody>
@@ -86,7 +88,7 @@ export function KeyboardShortcuts({ children }: { children: ReactNode }) {
 					</DialogBody>
 					<DialogFooter>
 						<DialogClose render={<Button variant="secondary" />}>
-							Close
+							{t("Close")}
 						</DialogClose>
 					</DialogFooter>
 				</Dialog>
@@ -142,9 +144,10 @@ function ShortcutListener({ onHelp }: { onHelp: () => void }) {
 }
 
 function ShortcutLists() {
+	const t = useT();
 	const { can } = useSession();
 	const create = visibleCreateActions(can).flatMap((action) =>
-		action.key ? [{ label: action.label, keys: ["C", action.key] }] : [],
+		action.key ? [{ label: t(action.label), keys: ["C", action.key] }] : [],
 	);
 	return (
 		<div className="grid gap-6 sm:grid-cols-2">
@@ -152,20 +155,20 @@ function ShortcutLists() {
 				rows={visibleNavigation(can)
 					.flatMap((group) => group.items)
 					.flatMap((item) =>
-						item.key ? [{ label: item.label, keys: ["G", item.key] }] : [],
+						item.key ? [{ label: t(item.label), keys: ["G", item.key] }] : [],
 					)}
-				title="Go to"
+				title={t("Go to")}
 			/>
 			<div className="flex flex-col gap-6">
 				{create.length > 0 ? (
-					<ShortcutList rows={create} title="Create" />
+					<ShortcutList rows={create} title={t("Create")} />
 				) : null}
 				<ShortcutList
 					rows={[
-						{ label: "Search", keys: ["Ctrl/⌘", "K"] },
-						{ label: "Show shortcuts", keys: ["?"] },
+						{ label: t("Search"), keys: ["Ctrl/⌘", "K"] },
+						{ label: t("Show shortcuts"), keys: ["?"] },
 					]}
-					title="General"
+					title={t("General")}
 				/>
 			</div>
 		</div>

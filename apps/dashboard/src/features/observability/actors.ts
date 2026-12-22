@@ -1,3 +1,4 @@
+import { english, type Translate } from "#/shared/i18n/translate.ts";
 /**
  * How an actor reads in a table or a chart. Usage is grouped by actor strings like
  * `key:3f2a9c1e-…` or `user:alice`; a key's name, when the page could load it, beats its id.
@@ -6,6 +7,7 @@
 export function actorName(
 	actor: string | null,
 	keyNames: Readonly<Record<string, string>> = {},
+	t: Translate = english,
 ): string {
 	if (!actor) {
 		return "—";
@@ -17,7 +19,7 @@ export function actorName(
 	const kind = actor.slice(0, separator);
 	const id = actor.slice(separator + 1);
 	if (kind === "key") {
-		return keyNames[id] ?? `key ${id.slice(0, 8)}`;
+		return keyNames[id] ?? t("key {id}", { id: id.slice(0, 8) });
 	}
 	return id || actor;
 }
