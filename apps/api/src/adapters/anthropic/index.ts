@@ -1051,7 +1051,10 @@ function serverToolCallsOf(
 }
 
 /** Stop reasons the canonical finish reason folds into another, kept for the native wire. */
-const FOLDED_STOP_REASONS = new Set(["pause_turn"]);
+const FOLDED_STOP_REASONS = new Set([
+	"pause_turn",
+	"schema_enforcement_failed",
+]);
 
 /**
  * Native Anthropic response/stream fields with no canonical equivalent (`safeguard_results`,
@@ -1119,6 +1122,8 @@ function mapFinishReason(
 			return "stop";
 		case "max_tokens":
 		case "model_context_window_exceeded":
+		// The output never matched its schema and may be cut short: unusable, like a truncation.
+		case "schema_enforcement_failed":
 			return "length";
 		case "tool_use":
 			return "tool_calls";

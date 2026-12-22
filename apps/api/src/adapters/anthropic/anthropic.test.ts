@@ -1,4 +1,3 @@
-import { messagesRequestToCanonical } from "#contracts/anthropic/messagesRender.ts";
 import { messagesRequestSchema } from "#contracts/anthropic/messages.ts";
 import { responsesRequestSchema } from "#contracts/openai/responses.ts";
 import { jsonBody, must, streamOf } from "#test-support/adapters.ts";
@@ -10,6 +9,11 @@ import { anthropicAdapter } from "./index.ts";
 import type { Usage } from "#core/usage.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+
+import {
+	canonicalToMessagesResponse,
+	messagesRequestToCanonical,
+} from "#contracts/anthropic/messagesRender.ts";
 
 import {
 	canonicalToResponsesResponse,
@@ -1621,4 +1625,32 @@ test("anthropic.buildRequest: consecutive assistant messages are one turn", () =
 			],
 		},
 	]);
+});
+
+test("anthropic: unmatched schema output is truncated, with the native reason kept", async () => {
+	const parsed = must(anthropicAdapter, "chat").parseResponse(
+		{
+			id: "msg_1",
+			model: "claude",
+			stop_reason: "schema_enforcement_failed",
+			content: [{ type: "text", text: '{"name":' }],
+			usage: { input_tokens: 1, output_tokens: 1 },
+		},
+		ctx,
+	);
+	assert.equal(parsed.choices[0]?.finishReason, "length");
+	assert.equal(
+		canonicalToMessagesResponse(parsed, { publicModel: "claude" }).stop_reason,
+		"schema_enforcement_failed",
+	);
+
+	// A strict tool call that never matched can leave its block open.
+	const { chunks, observation } = await observeAnthropic(
+		start +
+			`event: content_block_start\ndata: {"type":"content_block_start","index":0,"content_block":{"type":"tool_use","id":"toolu_1","name":"lookup","input":{}}}\n\n` +
+			`event: message_delta\ndata: {"type":"message_delta","delta":{"stop_reason":"schema_enforcement_failed"},"usage":{"output_tokens":4}}\n\n` +
+			stop,
+	);
+	assert.equal(observation.terminal?.reason, "length");
+	assert.ok(chunks.some((chunk) => chunk.choices[0]?.delta.providerFields));
 });

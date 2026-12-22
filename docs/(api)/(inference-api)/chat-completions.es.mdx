@@ -55,6 +55,10 @@ Algunos proveedores devuelven un estado de llamada de herramienta opaco que debe
 
 `response_format: { "type": "json_schema", "json_schema": { ..., "strict": true } }` solicita resultados compatibles con el esquema en modelos que declaran `structuredOutputs: true`; la estricta bandera se conserva en los transports nativos que la exponen. `{"type": "json_object"}` permanece disponible como modo JSON heredado (JSON válido, pero sin garantía de cumplimiento del esquema) y no implica soporte de salida estructurada. Anthropic no tiene modo JSON sin esquema, así que en los modelos Claude `json_object` pasa por la [política de parámetros](/docs/parameter-policy) como no admitido; usa `json_schema` allí.
 
+Los modelos Claude posteriores a 5.5 pueden rendirse ante un esquema. La respuesta termina entonces
+con `finish_reason: "length"` y su JSON o sus llamadas a tools pueden llegar cortados o faltar:
+descártala y reintenta. `/v1/messages` conserva el `stop_reason: "schema_enforcement_failed"` nativo.
+
 ## Reasoning [#reasoning]
 
 `reasoning_effort` (`none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`) en los modelos que lo admiten. Las solicitudes se **ajustan, nunca se rechazan**; consulta [Reasoning](/docs/reasoning) para conocer la escalera completa, las reglas de ajuste y la traducción del protocolo por proveedor.

@@ -97,6 +97,10 @@ JSON mode — valid JSON, but no schema adherence guarantee — and does not imp
 support. Anthropic has no JSON mode without a schema, so on Claude models `json_object` goes through
 the [parameter policy](/docs/parameter-policy) as unsupported; use `json_schema` there.
 
+Claude models later than 5.5 can give up on a schema. The response then ends with
+`finish_reason: "length"` and its JSON or tool calls may be cut short or missing: discard it and
+retry. `/v1/messages` keeps the native `stop_reason: "schema_enforcement_failed"`.
+
 ## Reasoning
 
 `reasoning_effort` (`none`, `minimal`, `low`, `medium`, `high`, `xhigh`, `max`) on models that support it.
