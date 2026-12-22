@@ -83,7 +83,7 @@
 			},
 			"deprecated": true,
 			"retiresOn": "2026-09-10",
-			"notes": "DeepSeek retired deepseek-v4-flash on 2026-09-10; the name is still accepted, served by DeepSeek-V4.1-Flash-1017 and billed at the Flash price (replacement: deepseek-flash)."
+			"notes": "DeepSeek retired deepseek-v4-flash on 2026-09-10; the name is still accepted, served by DeepSeek-V4.1-Flash-1214 and billed at the Flash price (replacement: deepseek-flash)."
 		},
 		"deepseek-v4-pro": {
 			"operations": {
@@ -120,7 +120,7 @@
 						},
 						"reasoning_effort": {
 							"mode": "mapped",
-							"values": ["high", "max"]
+							"values": ["low", "high", "max"]
 						},
 						"temperature": {
 							"mode": "ignored",
@@ -292,7 +292,7 @@
 				"outputCentsPerMTokens": 120,
 				"cacheReadCentsPerMTokens": 0.6
 			},
-			"notes": "Published alias for DeepSeek-V4.1-Flash-1017 (upgraded 2026-10-17; same API and price)."
+			"notes": "Published alias for DeepSeek-V4.1-Flash-1214 (upgraded 2026-12-14; same API and price)."
 		},
 		"deepseek-v4-flash-vision-exp": {
 			"operations": {
@@ -339,7 +339,7 @@
 			},
 			"deprecated": true,
 			"retiresOn": "2026-09-10",
-			"notes": "DeepSeek retired deepseek-v4-flash-vision-exp on 2026-09-10; the name is still accepted, served by DeepSeek-V4.1-Flash-1017 and billed at the Flash price (replacement: deepseek-flash)."
+			"notes": "DeepSeek retired deepseek-v4-flash-vision-exp on 2026-09-10; the name is still accepted, served by DeepSeek-V4.1-Flash-1214 and billed at the Flash price (replacement: deepseek-flash)."
 		}
 	}
 }

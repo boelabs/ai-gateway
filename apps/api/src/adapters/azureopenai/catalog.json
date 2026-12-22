@@ -64,6 +64,142 @@
 				"outputCentsPerMTokens": 0
 			}
 		},
+		"gpt-image-2.6-sunburst": {
+			"operations": {
+				"image.generate": {
+					"maxPromptChars": 4000,
+					"maxInputImages": 16,
+					"maxImageBytes": 50000000,
+					"maxN": 10,
+					"supportsMask": true,
+					"supportsInputFidelity": true,
+					"supportsModeration": true,
+					"supportsTransparentBackground": true,
+					"supportsNativeStreaming": true,
+					"outputFormats": ["png", "jpeg", "webp"],
+					"qualities": ["low", "medium", "high", "xhigh", "max"],
+					"responseFormats": ["b64_json"],
+					"autoSize": {},
+					"sizes": {
+						"1024x1024": {},
+						"1024x1536": {},
+						"1536x1024": {}
+					},
+					"arbitrarySize": {
+						"divisibleBy": 16,
+						"minAspectRatio": 0.3333333333333333,
+						"maxAspectRatio": 3,
+						"maxWidth": 3840,
+						"maxHeight": 3840,
+						"maxPixels": 8294400
+					},
+					"nativeResponseFormat": false
+				},
+				"image.edit": {
+					"maxPromptChars": 4000,
+					"maxInputImages": 16,
+					"maxImageBytes": 50000000,
+					"maxN": 10,
+					"supportsMask": true,
+					"supportsInputFidelity": true,
+					"supportsModeration": true,
+					"supportsTransparentBackground": true,
+					"supportsNativeStreaming": true,
+					"outputFormats": ["png", "jpeg", "webp"],
+					"qualities": ["low", "medium", "high", "xhigh", "max"],
+					"responseFormats": ["b64_json"],
+					"autoSize": {},
+					"sizes": {
+						"1024x1024": {},
+						"1024x1536": {},
+						"1536x1024": {}
+					},
+					"arbitrarySize": {
+						"divisibleBy": 16,
+						"minAspectRatio": 0.3333333333333333,
+						"maxAspectRatio": 3,
+						"maxWidth": 3840,
+						"maxHeight": 3840,
+						"maxPixels": 8294400
+					},
+					"nativeResponseFormat": false
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 500,
+				"cacheReadCentsPerMTokens": 125,
+				"imageInputCentsPerMTokens": 800,
+				"imageOutputCentsPerMTokens": 3000
+			}
+		},
+		"gpt-image-2.6-flare": {
+			"operations": {
+				"image.generate": {
+					"maxPromptChars": 4000,
+					"maxInputImages": 16,
+					"maxImageBytes": 50000000,
+					"maxN": 10,
+					"supportsMask": true,
+					"supportsInputFidelity": true,
+					"supportsModeration": true,
+					"supportsTransparentBackground": true,
+					"supportsNativeStreaming": true,
+					"outputFormats": ["png", "jpeg", "webp"],
+					"qualities": ["low", "medium", "high", "xhigh", "max"],
+					"responseFormats": ["b64_json"],
+					"autoSize": {},
+					"sizes": {
+						"1024x1024": {},
+						"1024x1536": {},
+						"1536x1024": {}
+					},
+					"arbitrarySize": {
+						"divisibleBy": 16,
+						"minAspectRatio": 0.3333333333333333,
+						"maxAspectRatio": 3,
+						"maxWidth": 3840,
+						"maxHeight": 3840,
+						"maxPixels": 8294400
+					},
+					"nativeResponseFormat": false
+				},
+				"image.edit": {
+					"maxPromptChars": 4000,
+					"maxInputImages": 16,
+					"maxImageBytes": 50000000,
+					"maxN": 10,
+					"supportsMask": true,
+					"supportsInputFidelity": true,
+					"supportsModeration": true,
+					"supportsTransparentBackground": true,
+					"supportsNativeStreaming": true,
+					"outputFormats": ["png", "jpeg", "webp"],
+					"qualities": ["low", "medium", "high", "xhigh", "max"],
+					"responseFormats": ["b64_json"],
+					"autoSize": {},
+					"sizes": {
+						"1024x1024": {},
+						"1024x1536": {},
+						"1536x1024": {}
+					},
+					"arbitrarySize": {
+						"divisibleBy": 16,
+						"minAspectRatio": 0.3333333333333333,
+						"maxAspectRatio": 3,
+						"maxWidth": 3840,
+						"maxHeight": 3840,
+						"maxPixels": 8294400
+					},
+					"nativeResponseFormat": false
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 500,
+				"cacheReadCentsPerMTokens": 125,
+				"imageInputCentsPerMTokens": 800,
+				"imageOutputCentsPerMTokens": 3000
+			}
+		},
 		"gpt-image-2.5-sunburst": {
 			"operations": {
 				"image.generate": {
@@ -264,7 +400,10 @@
 				"cacheReadCentsPerMTokens": 125,
 				"imageInputCentsPerMTokens": 800,
 				"imageOutputCentsPerMTokens": 3000
-			}
+			},
+			"deprecated": true,
+			"retiresOn": "2027-03-01",
+			"notes": "Microsoft retires Azure OpenAI gpt-image-2 (version 2026-04-21) on 2027-03-01 (replacement: gpt-image-2.6-flare or gpt-image-2.6-sunburst)."
 		},
 		"gpt-image-1.5": {
 			"operations": {
@@ -319,8 +458,8 @@
 				"imageOutputCentsPerMTokens": 3200
 			},
 			"deprecated": true,
-			"retiresOn": "2027-06-16",
-			"notes": "Microsoft retires Azure OpenAI gpt-image-1.5 (version 2025-12-16, GA) on 2027-06-16 and names no replacement yet."
+			"retiresOn": "2027-03-01",
+			"notes": "Microsoft retires Azure OpenAI gpt-image-1.5 (version 2025-12-16) on 2027-03-01 (replacement: gpt-image-2.6-flare)."
 		},
 		"gpt-image-1-mini": {
 			"operations": {
@@ -372,7 +511,10 @@
 				"cacheReadCentsPerMTokens": 20,
 				"imageInputCentsPerMTokens": 250,
 				"imageOutputCentsPerMTokens": 800
-			}
+			},
+			"deprecated": true,
+			"retiresOn": "2027-03-01",
+			"notes": "Microsoft retires Azure OpenAI gpt-image-1-mini (version 2025-10-06) on 2027-03-01 (replacement: gpt-image-2.6-flare)."
 		},
 		"gpt-image-1": {
 			"operations": {
@@ -479,6 +621,17 @@
 				"audioInputCentsPerSecond": 0.083333
 			},
 			"notes": "GPT-Live (wss /openai/v1/live/sessions, or POST for WebRTC; Bearer key; deployment name as the model). Azure documents no SIP transport. Azure Global meter 'Live 1 Gl': $3.00 per hour of session ($0.05 per minute), the same as OpenAI's; the backend model's tokens are billed at its own rates. Each WebRTC session bills at least 15 seconds."
+		},
+		"gpt-live-1.1": {
+			"operations": {
+				"audio.live": {
+					"transports": ["websocket", "webrtc"]
+				}
+			},
+			"pricing": {
+				"audioInputCentsPerSecond": 0.083333
+			},
+			"notes": "GPT-Live 1.1 (wss /openai/v1/live/sessions, or POST for WebRTC; deployment name as the model). Azure Global meter 'gpt-live-1.1 Gl': $3.00 per hour of session ($0.05 per minute); the backend model's tokens are billed at its own rates."
 		},
 		"gpt-realtime-2.1": {
 			"operations": {
@@ -659,7 +812,7 @@
 			},
 			"deprecated": true,
 			"retiresOn": "2027-02-26",
-			"notes": "Microsoft retires Azure OpenAI gpt-4o-transcribe (version 2025-03-20, GA) on 2027-02-26 and names no replacement; gpt-4o-mini-transcribe 2025-12-15 stays available until 2027-06-15."
+			"notes": "Microsoft retires Azure OpenAI gpt-4o-transcribe (version 2025-03-20, GA) on 2027-02-26 (replacement: gpt-transcribe or gpt-live-transcribe); gpt-4o-mini-transcribe 2025-12-15 stays available until 2027-06-15."
 		},
 		"gpt-4o-transcribe-diarize": {
 			"operations": {
@@ -699,15 +852,15 @@
 				}
 			},
 			"deprecated": true,
-			"retiresOn": "2026-12-15",
-			"notes": "Microsoft retires Azure OpenAI whisper (version 001) on 2026-12-15 and names no replacement yet. Azure bills it per audio hour, which the catalog cannot express, so it is unpriced."
+			"retiresOn": "2027-02-26",
+			"notes": "Microsoft retires Azure OpenAI whisper (version 001) on 2027-02-26 (replacement: gpt-transcribe). For live audio use gpt-live-transcribe, and for translation gpt-realtime-translate. Azure bills it per audio hour, which the catalog cannot express, so it is unpriced."
 		},
 		"gpt-chat-latest": {
 			"operations": {
 				"text.generate": {
 					"capabilities": {
 						"tools": true,
-						"vision": false,
+						"vision": true,
 						"reasoning": true,
 						"structuredOutputs": true,
 						"strictTools": true
@@ -1638,7 +1791,10 @@
 				"outputCentsPerMTokens": 1000,
 				"cacheReadCentsPerMTokens": 12.5,
 				"cacheWriteCentsPerMTokens": 0
-			}
+			},
+			"deprecated": true,
+			"retiresOn": "2027-03-17",
+			"notes": "Microsoft retires Azure OpenAI gpt-5-codex (version 2025-09-15) on 2027-03-17 with no replacement listed."
 		},
 		"gpt-5-pro": {
 			"operations": {
@@ -1767,7 +1923,7 @@
 			},
 			"deprecated": true,
 			"retiresOn": "2027-04-14",
-			"notes": "Microsoft lists Azure OpenAI gpt-4.1-mini (version 2025-04-14) as deprecated (closed to new customers); it retires on 2027-04-14 with no replacement listed yet."
+			"notes": "Microsoft lists Azure OpenAI gpt-4.1-mini (version 2025-04-14) as deprecated (closed to new customers); it retires on 2027-04-14 (replacement: gpt-6-luna for Global and Data Zone, gpt-5-mini for Regional)."
 		},
 		"gpt-4.1-nano": {
 			"operations": {
@@ -2052,7 +2208,7 @@
 			},
 			"deprecated": true,
 			"retiresOn": "2027-04-14",
-			"notes": "Microsoft lists Azure OpenAI gpt-4o as deprecated (version 2024-05-13 retires on 2027-01-14, replacement gpt-5.1; version 2024-08-06 retires on 2027-04-14, replacement gpt-5.1; version 2024-11-20 is legacy and retires on 2027-04-14)."
+			"notes": "Microsoft lists Azure OpenAI gpt-4o as deprecated (version 2024-05-13 retires on 2027-01-14, replacement gpt-5.1; version 2024-08-06 retires on 2027-04-14, replacement gpt-6-luna for Global and Data Zone, gpt-5.1 for Regional; version 2024-11-20 is legacy and retires on 2027-04-14)."
 		},
 		"gpt-4o-mini": {
 			"operations": {
@@ -2094,7 +2250,7 @@
 			},
 			"deprecated": true,
 			"retiresOn": "2027-04-14",
-			"notes": "Microsoft lists Azure OpenAI gpt-4o-mini (version 2024-07-18) as deprecated (closed to new customers); it retires on 2027-04-14 with no replacement listed yet."
+			"notes": "Microsoft lists Azure OpenAI gpt-4o-mini (version 2024-07-18) as deprecated (closed to new customers); it retires on 2027-04-14 (replacement: gpt-6-luna for Global and Data Zone, gpt-5-mini for Regional)."
 		},
 		"gpt-4": {
 			"operations": {
@@ -2170,7 +2326,7 @@
 			},
 			"deprecated": true,
 			"retiresOn": "2027-04-14",
-			"notes": "Microsoft lists Azure OpenAI gpt-4o version 2024-08-06 as deprecated (closed to new customers); it retires on 2027-04-14 (replacement: gpt-5.1)."
+			"notes": "Microsoft lists Azure OpenAI gpt-4o version 2024-08-06 as deprecated (closed to new customers); it retires on 2027-04-14 (replacement: gpt-6-luna for Global and Data Zone, gpt-5.1 for Regional)."
 		},
 		"gpt-4o-2024-05-13": {
 			"operations": {
@@ -2430,6 +2586,55 @@
 			"notes": "Prices are Azure's Global meters. Reasoning effort 'none' is rejected."
 		},
 		"gpt-6.2-astra": {
+			"operations": {
+				"text.generate": {
+					"maxInputTokens": 1050000,
+					"maxOutputTokens": 128000,
+					"parameters": {
+						"max_tokens": true,
+						"stop": true,
+						"tools": true,
+						"tool_choice": true,
+						"reasoning": true,
+						"include_reasoning": true,
+						"max_completion_tokens": true,
+						"seed": true,
+						"response_format": true,
+						"structured_outputs": true,
+						"reasoning_effort": true,
+						"verbosity": true
+					},
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"structuredOutputs": true,
+						"reasoning": true,
+						"strictTools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["low", "medium", "high", "xhigh", "max"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 800,
+				"outputCentsPerMTokens": 4000,
+				"cacheReadCentsPerMTokens": 40,
+				"cacheWriteCentsPerMTokens": 1000,
+				"tiers": [
+					{
+						"aboveInputTokens": 272000,
+						"inputCentsPerMTokens": 1600,
+						"outputCentsPerMTokens": 6000,
+						"cacheReadCentsPerMTokens": 80,
+						"cacheWriteCentsPerMTokens": 2000
+					}
+				]
+			},
+			"notes": "Prices are Azure's Global meters. Reasoning effort 'none' is rejected."
+		},
+		"gpt-6.3-astra": {
 			"operations": {
 				"text.generate": {
 					"maxInputTokens": 1050000,

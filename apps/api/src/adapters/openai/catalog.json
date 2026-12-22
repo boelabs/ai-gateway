@@ -816,7 +816,7 @@
 			"pricing": {
 				"inputCentsPerMTokens": 250,
 				"outputCentsPerMTokens": 1000,
-				"audioInputCentsPerMTokens": 250
+				"audioInputCentsPerMTokens": 600
 			},
 			"deprecated": true,
 			"retiresOn": "2027-02-26",
@@ -833,7 +833,7 @@
 			"pricing": {
 				"inputCentsPerMTokens": 125,
 				"outputCentsPerMTokens": 500,
-				"audioInputCentsPerMTokens": 125
+				"audioInputCentsPerMTokens": 300
 			},
 			"deprecated": true,
 			"retiresOn": "2027-02-26",
@@ -871,7 +871,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 500,
 				"outputCentsPerMTokens": 3000,
 				"cacheReadCentsPerMTokens": 50,
@@ -920,7 +922,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 500,
 				"outputCentsPerMTokens": 3000,
 				"cacheReadCentsPerMTokens": 50,
@@ -1016,7 +1020,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 200,
 				"outputCentsPerMTokens": 1200,
 				"cacheReadCentsPerMTokens": 20,
@@ -1112,7 +1118,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 20,
 				"outputCentsPerMTokens": 120,
 				"cacheReadCentsPerMTokens": 2,
@@ -1208,7 +1216,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 500,
 				"outputCentsPerMTokens": 3000,
 				"cacheReadCentsPerMTokens": 50,
@@ -1280,7 +1290,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 3000,
 				"outputCentsPerMTokens": 18000,
 				"tiers": [
@@ -1331,7 +1343,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 250,
 				"outputCentsPerMTokens": 1500,
 				"cacheReadCentsPerMTokens": 25,
@@ -1404,7 +1418,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 3000,
 				"outputCentsPerMTokens": 18000,
 				"tiers": [
@@ -1462,7 +1478,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 75,
 				"outputCentsPerMTokens": 450,
 				"cacheReadCentsPerMTokens": 7.5,
@@ -1619,7 +1637,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 175,
 				"outputCentsPerMTokens": 1400,
 				"cacheReadCentsPerMTokens": 17.5,
@@ -1676,7 +1696,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 2100,
 				"outputCentsPerMTokens": 16800
 			}
@@ -2429,7 +2451,7 @@
 						"strictTools": true
 					},
 					"maxInputTokens": 128000,
-					"maxOutputTokens": 32000,
+					"maxOutputTokens": 16384,
 					"parameters": {
 						"max_tokens": true,
 						"response_format": true,
@@ -2553,7 +2575,7 @@
 			"pricing": {
 				"inputCentsPerMTokens": 125,
 				"outputCentsPerMTokens": 1000,
-				"cacheReadCentsPerMTokens": 13
+				"cacheReadCentsPerMTokens": 12.5
 			},
 			"deprecated": true,
 			"retiresOn": "2026-07-23",
@@ -2591,7 +2613,7 @@
 			"pricing": {
 				"inputCentsPerMTokens": 25,
 				"outputCentsPerMTokens": 200,
-				"cacheReadCentsPerMTokens": 3
+				"cacheReadCentsPerMTokens": 2.5
 			},
 			"deprecated": true,
 			"retiresOn": "2026-07-23",
@@ -2711,7 +2733,7 @@
 			"pricing": {
 				"inputCentsPerMTokens": 125,
 				"outputCentsPerMTokens": 1000,
-				"cacheReadCentsPerMTokens": 13,
+				"cacheReadCentsPerMTokens": 12.5,
 				"cacheWriteCentsPerMTokens": 0
 			},
 			"deprecated": true,
@@ -3480,7 +3502,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 1000,
 				"outputCentsPerMTokens": 5000,
 				"cacheReadCentsPerMTokens": 100,
@@ -3590,7 +3614,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 200,
 				"outputCentsPerMTokens": 1000,
 				"cacheReadCentsPerMTokens": 10,
@@ -3700,7 +3726,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 200,
 				"outputCentsPerMTokens": 1000,
 				"cacheReadCentsPerMTokens": 10,
@@ -3863,7 +3891,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 800,
 				"outputCentsPerMTokens": 4000,
 				"cacheReadCentsPerMTokens": 40,
@@ -3994,6 +4024,42 @@
 			},
 			"notes": "Ultrafast is billed at 3x Standard through 2027-02-28 and 6x from 2027-03-01 Pacific time; the scheduled entry starts 2027-03-02 UTC so it never bills the higher rate early. Flex is not listed for this model. Reasoning effort 'none' is rejected."
 		},
+		"gpt-6.2-cyber": {
+			"operations": {
+				"text.generate": {
+					"maxInputTokens": 1050000,
+					"maxOutputTokens": 128000,
+					"parameters": {
+						"max_tokens": true,
+						"response_format": true,
+						"structured_outputs": true
+					},
+					"capabilities": {
+						"tools": false,
+						"vision": false,
+						"structuredOutputs": true,
+						"reasoning": true
+					},
+					"transport": "responses"
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 4000,
+				"outputCentsPerMTokens": 20000,
+				"cacheReadCentsPerMTokens": 200,
+				"cacheWriteCentsPerMTokens": 5000,
+				"tiers": [
+					{
+						"aboveInputTokens": 272000,
+						"inputCentsPerMTokens": 8000,
+						"outputCentsPerMTokens": 30000,
+						"cacheReadCentsPerMTokens": 400,
+						"cacheWriteCentsPerMTokens": 10000
+					}
+				]
+			},
+			"notes": "Requires Daybreak Red and model approval. Responses API only. OpenAI publishes no reasoning effort values for it."
+		},
 		"gpt-6.3-astra": {
 			"operations": {
 				"text.generate": {
@@ -4020,7 +4086,9 @@
 					"reasoning": {
 						"kind": "openai_effort",
 						"levels": ["low", "medium", "high", "xhigh", "max"]
-					}
+					},
+					"maxInputTokens": 1050000,
+					"maxOutputTokens": 128000
 				}
 			},
 			"pricing": {
@@ -4073,7 +4141,7 @@
 					}
 				}
 			},
-			"notes": "Prices from OpenAI's pricing page (Standard, Fast and long-context rates; Fast is also billed as priority). Ultrafast and Flex are not offered. Context limits are not published yet and are left out."
+			"notes": "Prices from OpenAI's pricing page (Standard, Fast and long-context rates; Fast is also billed as priority). Ultrafast and Flex are not offered."
 		},
 		"gpt-6.1-terra": {
 			"operations": {
@@ -4091,7 +4159,11 @@
 						"response_format": true,
 						"structured_outputs": true,
 						"reasoning_effort": true,
-						"verbosity": true
+						"verbosity": true,
+						"temperature": {
+							"mode": "supported",
+							"notes": "OpenAI accepts temperature only when reasoning effort is `none`; any other effort rejects it."
+						}
 					},
 					"capabilities": {
 						"tools": true,
@@ -4107,7 +4179,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 100,
 				"outputCentsPerMTokens": 500,
 				"cacheReadCentsPerMTokens": 5,
@@ -4206,7 +4280,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 200,
 				"outputCentsPerMTokens": 1000,
 				"cacheReadCentsPerMTokens": 20,
@@ -4313,7 +4389,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 10,
 				"outputCentsPerMTokens": 50,
 				"cacheReadCentsPerMTokens": 1,
@@ -4436,6 +4514,66 @@
 				"audioInputCentsPerSecond": 0.083333
 			},
 			"notes": "GPT-Live 1.1 (/v1/live/sessions): full-duplex voice with more accurate transcription and a more consistent accent across languages. $0.05 per minute of active session, billed per second; WebRTC standby ($0.02 per minute) is not priced here. The backend model's tokens are billed at its own rates. OpenAI documents no voice list for this model, so none is declared."
+		},
+		"gpt-live-1.2": {
+			"operations": {
+				"audio.live": {
+					"voices": [
+						"alloy",
+						"ash",
+						"ballad",
+						"beacon",
+						"bossa",
+						"brise",
+						"calandria",
+						"cedar",
+						"cinder",
+						"compas",
+						"coral",
+						"delta",
+						"destello",
+						"echo",
+						"flitz",
+						"gleam",
+						"halo",
+						"harema",
+						"hornero",
+						"juni",
+						"luciernaga",
+						"marin",
+						"meridian",
+						"nira",
+						"noeul",
+						"nuri",
+						"pearl",
+						"quartz",
+						"ripple",
+						"sage",
+						"shida",
+						"shimmer",
+						"sillage",
+						"stone",
+						"tempo",
+						"verse",
+						"vesper",
+						"willow",
+						"aabha",
+						"bailin",
+						"lino",
+						"nader",
+						"orkun",
+						"sandeul",
+						"senda",
+						"tanyang",
+						"yaz",
+						"yomna"
+					]
+				}
+			},
+			"pricing": {
+				"audioInputCentsPerSecond": 0.083333
+			},
+			"notes": "GPT-Live 1.2 (/v1/live/sessions): full-duplex voice that also accepts live video over WebRTC. $0.05 per minute of active session, billed per second. OpenAI charges $0.07 per minute while video is shared and $0.02 for WebRTC standby; neither is priced here. The backend model's tokens are billed at its own rates."
 		},
 		"gpt-realtime-translate": {
 			"operations": {

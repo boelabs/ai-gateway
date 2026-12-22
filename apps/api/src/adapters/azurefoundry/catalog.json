@@ -101,8 +101,8 @@
 				"cacheReadCentsPerMTokens": 0.6
 			},
 			"deprecated": true,
-			"retiresOn": "2026-12-15",
-			"notes": "Microsoft lists DeepSeek-V4.1-Flash (preview) for retirement on 2026-12-15 in its model retirement schedule, with no replacement listed."
+			"retiresOn": "2027-03-06",
+			"notes": "Microsoft lists DeepSeek-V4.1-Flash (preview) for retirement on 2027-03-06 in its model retirement schedule, with no replacement listed."
 		},
 		"DeepSeek-V4-Flash": {
 			"operations": {
@@ -150,8 +150,8 @@
 				"cacheReadCentsPerMTokens": 1.4
 			},
 			"deprecated": true,
-			"retiresOn": "2026-12-03",
-			"notes": "Microsoft lists DeepSeek-V4-Flash-0731 for retirement on 2026-12-03 in its model retirement schedule, with no replacement listed."
+			"retiresOn": "2027-03-06",
+			"notes": "Microsoft lists DeepSeek-V4-Flash-0731 for retirement on 2027-03-06 in its model retirement schedule, with no replacement listed."
 		},
 		"DeepSeek-V3.2-Speciale": {
 			"operations": {
