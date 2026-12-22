@@ -12,6 +12,7 @@ import { resolveAdapterReasoning } from "#adapters/reasoning.ts";
 import { toGeminiSchema, toGeminiJsonSchema } from "./schema.ts";
 import type { ReasoningControlKind } from "#core/reasoning.ts";
 import type { ServiceMode } from "#core/serviceMode.ts";
+import { pricingAt } from "#catalog/pricing.ts";
 import { GatewayError } from "#core/errors.ts";
 import { readFile } from "node:fs/promises";
 import type { Usage } from "#core/usage.ts";
@@ -488,13 +489,50 @@ function midInstructionPart(
 	};
 }
 
+/** Google writes no prefix shorter than this to the cache of a model that charges for writes. */
+const CACHE_WRITE_MIN_TOKENS = 4096;
+
+/** Requests that turned cache writes off, remembered from the body until their usage is read. */
+const cacheWritesOff = new WeakSet<AdapterContext>();
+
+/** Whether the model charges cache writes, today or from a scheduled date. */
+function chargesCacheWrites(ctx: AdapterContext): boolean {
+	const { pricing } = ctx.meta;
+	return [pricing, ...(pricing?.scheduled ?? []).map((e) => e.pricing)].some(
+		(rates) => rates?.cacheWriteCentsPerMTokens !== undefined,
+	);
+}
+
+/**
+ * Where writes are charged, `prompt_cache_options.mode` maps to Gemini: `explicit` with no
+ * breakpoint writes nothing, and `implicit` is Google's default. Any other cache policy cannot be
+ * carried and is refused.
+ */
+function geminiCacheControl(
+	req: CanonicalChatRequest,
+	ctx: AdapterContext,
+): { cacheControl?: { mode: "OFF" } } {
+	const policy = req.promptCachePolicy;
+	if (
+		policy?.mode === undefined ||
+		policy.minimumTtlSeconds !== undefined ||
+		!chargesCacheWrites(ctx)
+	) {
+		assertNoPrefixCachePolicy(req);
+		return {};
+	}
+	const { promptCachePolicy: _mapped, ...rest } = req;
+	assertNoPrefixCachePolicy(rest);
+	return policy.mode === "explicit" ? { cacheControl: { mode: "OFF" } } : {};
+}
+
 function buildGeminiBody(
 	req: CanonicalChatRequest,
 	ctx: AdapterContext,
 ): GeminiBody {
-	assertNoPrefixCachePolicy(req);
 	const body: GeminiBody = {
 		contents: [],
+		...geminiCacheControl(req, ctx),
 		...(ctx.serviceMode ? { service_tier: ctx.serviceMode } : {}),
 	};
 	const strictToolsRequested =
@@ -780,7 +818,14 @@ function buildGeminiBody(
 	if (extraBody !== undefined) {
 		delete extraBody.top_k;
 	}
-	return mergeExtraBody(body, extraBody, GEMINI_BODY_MANAGED_KEYS);
+	const merged = mergeExtraBody(body, extraBody, GEMINI_BODY_MANAGED_KEYS);
+	const sent = (merged as { cacheControl?: { mode?: unknown } }).cacheControl;
+	if (sent?.mode === "OFF") {
+		cacheWritesOff.add(ctx);
+	} else {
+		cacheWritesOff.delete(ctx);
+	}
+	return merged;
 }
 
 /* --------------------------------------------------- Gemini -> canonical parse */
@@ -1235,8 +1280,25 @@ function mapGoogleError(err: unknown, ctx: AdapterContext): GatewayError {
  */
 const SERVICE_MODES: ReadonlySet<ServiceMode> = new Set(["flex", "priority"]);
 
+/**
+ * Google reports cache reads but not cache writes. Where writes are charged, every token of an
+ * eligible prompt that was not read from the cache is written to it, unless the request said not to.
+ */
+function withCacheWrites(usage: Usage, ctx: AdapterContext): Usage {
+	const written = usage.promptTokens - (usage.cacheReadTokens ?? 0);
+	if (
+		written <= 0 ||
+		usage.promptTokens < CACHE_WRITE_MIN_TOKENS ||
+		cacheWritesOff.has(ctx) ||
+		pricingAt(ctx.meta.pricing)?.cacheWriteCentsPerMTokens === undefined
+	) {
+		return usage;
+	}
+	return { ...usage, cacheWriteTokens: written };
+}
+
 function chatUsage(u: GeminiUsage | undefined, ctx: AdapterContext): Usage {
-	const usage = mapGeminiUsage(u);
+	const usage = withCacheWrites(mapGeminiUsage(u), ctx);
 	if (ctx.serviceMode === "flex") {
 		return { ...usage, serviceTier: "flex" };
 	}

@@ -89,7 +89,8 @@ Rules learned the hard way:
 - **Cache prices exist only where the provider charges them.** A model page that marks context
   caching unsupported has no `cacheReadCentsPerMTokens`. Google charges cached reads and hourly
   storage but no per-token write, so Google entries carry no `cacheWriteCentsPerMTokens`; an
-  aggregator's `input_cache_write` for Gemini is derived from storage and is never copied.
+  aggregator's `input_cache_write` for Gemini is derived from storage and is never copied. The
+  exception is Gemini 4: from 2027-01-12 its cache writes cost 1.25x the tier's input rate.
 
 ### When a provider's docs refuse automated requests
 

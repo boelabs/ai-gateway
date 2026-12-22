@@ -2396,9 +2396,37 @@
 						"outputCentsPerMTokens": 3600,
 						"cacheReadCentsPerMTokens": 36
 					}
-				}
+				},
+				"scheduled": [
+					{
+						"effectiveFrom": "2027-01-12",
+						"pricing": {
+							"serverToolCallCents": {
+								"web_search": 1.4
+							},
+							"inputCentsPerMTokens": 400,
+							"outputCentsPerMTokens": 2000,
+							"cacheReadCentsPerMTokens": 20,
+							"cacheWriteCentsPerMTokens": 500,
+							"serviceTiers": {
+								"flex": {
+									"inputCentsPerMTokens": 200,
+									"outputCentsPerMTokens": 1000,
+									"cacheReadCentsPerMTokens": 10,
+									"cacheWriteCentsPerMTokens": 250
+								},
+								"priority": {
+									"inputCentsPerMTokens": 720,
+									"outputCentsPerMTokens": 3600,
+									"cacheReadCentsPerMTokens": 36,
+									"cacheWriteCentsPerMTokens": 900
+								}
+							}
+						}
+					}
+				]
 			},
-			"notes": "Implicit caching only (no explicit cache or storage price). Non-streaming generateContent caps output at 32,768 tokens (a higher max_output_tokens without a continuation token returns 400); streaming caps at 65,536. Long decode up to 1,048,576 needs continuation hops the adapter does not run. temperature/top_p/top_k are ignored by Gemini 4. Google deprecated gemini-4-argon on 2026-12-01; from 2026-12-15 requests route to gemini-4-carbon and bill at its rates, which match (replacement: gemini-4-carbon).",
+			"notes": "Implicit caching only (no explicit cache or storage price). Non-streaming generateContent caps output at 32,768 tokens (a higher max_output_tokens without a continuation token returns 400); streaming caps at 65,536. Long decode up to 1,048,576 needs continuation hops the adapter does not run. temperature/top_p/top_k are ignored by Gemini 4. Google deprecated gemini-4-argon on 2026-12-01; from 2026-12-15 requests route to gemini-4-carbon and bill at its rates, which match (replacement: gemini-4-carbon). From 2027-01-12 Google charges cache writes at 1.25x the input rate.",
 			"deprecated": true,
 			"retiresOn": "2026-12-15"
 		},
@@ -2448,9 +2476,37 @@
 						"outputCentsPerMTokens": 3600,
 						"cacheReadCentsPerMTokens": 36
 					}
-				}
+				},
+				"scheduled": [
+					{
+						"effectiveFrom": "2027-01-12",
+						"pricing": {
+							"serverToolCallCents": {
+								"web_search": 1.4
+							},
+							"inputCentsPerMTokens": 400,
+							"outputCentsPerMTokens": 2000,
+							"cacheReadCentsPerMTokens": 20,
+							"cacheWriteCentsPerMTokens": 500,
+							"serviceTiers": {
+								"flex": {
+									"inputCentsPerMTokens": 200,
+									"outputCentsPerMTokens": 1000,
+									"cacheReadCentsPerMTokens": 10,
+									"cacheWriteCentsPerMTokens": 250
+								},
+								"priority": {
+									"inputCentsPerMTokens": 720,
+									"outputCentsPerMTokens": 3600,
+									"cacheReadCentsPerMTokens": 36,
+									"cacheWriteCentsPerMTokens": 900
+								}
+							}
+						}
+					}
+				]
 			},
-			"notes": "Implicit caching only (no explicit cache or storage price). temperature/top_p/top_k are ignored by Gemini 4."
+			"notes": "Implicit caching only (no explicit cache or storage price). temperature/top_p/top_k are ignored by Gemini 4. From 2027-01-12 Google charges cache writes at 1.25x the input rate."
 		},
 		"gemini-4-hydrogen": {
 			"operations": {
@@ -2498,9 +2554,37 @@
 						"outputCentsPerMTokens": 1350,
 						"cacheReadCentsPerMTokens": 13.5
 					}
-				}
+				},
+				"scheduled": [
+					{
+						"effectiveFrom": "2027-01-12",
+						"pricing": {
+							"serverToolCallCents": {
+								"web_search": 1.4
+							},
+							"inputCentsPerMTokens": 150,
+							"outputCentsPerMTokens": 750,
+							"cacheReadCentsPerMTokens": 7.5,
+							"cacheWriteCentsPerMTokens": 187.5,
+							"serviceTiers": {
+								"flex": {
+									"inputCentsPerMTokens": 75,
+									"outputCentsPerMTokens": 375,
+									"cacheReadCentsPerMTokens": 3.75,
+									"cacheWriteCentsPerMTokens": 93.75
+								},
+								"priority": {
+									"inputCentsPerMTokens": 270,
+									"outputCentsPerMTokens": 1350,
+									"cacheReadCentsPerMTokens": 13.5,
+									"cacheWriteCentsPerMTokens": 337.5
+								}
+							}
+						}
+					}
+				]
 			},
-			"notes": "Implicit caching only (no explicit cache or storage price). Output above 65,536 tokens needs long decode continuation hops the adapter does not run."
+			"notes": "Implicit caching only (no explicit cache or storage price). Output above 65,536 tokens needs long decode continuation hops the adapter does not run. From 2027-01-12 Google charges cache writes at 1.25x the input rate."
 		},
 		"gemini-helium": {
 			"operations": {
@@ -2548,9 +2632,37 @@
 						"outputCentsPerMTokens": 1350,
 						"cacheReadCentsPerMTokens": 13.5
 					}
-				}
+				},
+				"scheduled": [
+					{
+						"effectiveFrom": "2027-01-12",
+						"pricing": {
+							"serverToolCallCents": {
+								"web_search": 1.4
+							},
+							"inputCentsPerMTokens": 150,
+							"outputCentsPerMTokens": 750,
+							"cacheReadCentsPerMTokens": 7.5,
+							"cacheWriteCentsPerMTokens": 187.5,
+							"serviceTiers": {
+								"flex": {
+									"inputCentsPerMTokens": 75,
+									"outputCentsPerMTokens": 375,
+									"cacheReadCentsPerMTokens": 3.75,
+									"cacheWriteCentsPerMTokens": 93.75
+								},
+								"priority": {
+									"inputCentsPerMTokens": 270,
+									"outputCentsPerMTokens": 1350,
+									"cacheReadCentsPerMTokens": 13.5,
+									"cacheWriteCentsPerMTokens": 337.5
+								}
+							}
+						}
+					}
+				]
 			},
-			"notes": "Implicit caching only (no explicit cache or storage price). Output above 65,536 tokens needs long decode continuation hops the adapter does not run. temperature and top_p are ignored; top_k is not supported."
+			"notes": "Implicit caching only (no explicit cache or storage price). Output above 65,536 tokens needs long decode continuation hops the adapter does not run. temperature and top_p are ignored; top_k is not supported. From 2027-01-12 Google charges cache writes at 1.25x the input rate."
 		},
 		"gemini-4-neon": {
 			"operations": {
@@ -2598,9 +2710,37 @@
 						"outputCentsPerMTokens": 2700,
 						"cacheReadCentsPerMTokens": 27
 					}
-				}
+				},
+				"scheduled": [
+					{
+						"effectiveFrom": "2027-01-12",
+						"pricing": {
+							"serverToolCallCents": {
+								"web_search": 1.4
+							},
+							"inputCentsPerMTokens": 300,
+							"outputCentsPerMTokens": 1500,
+							"cacheReadCentsPerMTokens": 15,
+							"cacheWriteCentsPerMTokens": 375,
+							"serviceTiers": {
+								"flex": {
+									"inputCentsPerMTokens": 150,
+									"outputCentsPerMTokens": 750,
+									"cacheReadCentsPerMTokens": 7.5,
+									"cacheWriteCentsPerMTokens": 187.5
+								},
+								"priority": {
+									"inputCentsPerMTokens": 540,
+									"outputCentsPerMTokens": 2700,
+									"cacheReadCentsPerMTokens": 27,
+									"cacheWriteCentsPerMTokens": 675
+								}
+							}
+						}
+					}
+				]
 			},
-			"notes": "Implicit caching only (no explicit cache or storage price). Output above 65,536 tokens needs long decode continuation hops the adapter does not run."
+			"notes": "Implicit caching only (no explicit cache or storage price). Output above 65,536 tokens needs long decode continuation hops the adapter does not run. From 2027-01-12 Google charges cache writes at 1.25x the input rate."
 		},
 		"gemini-3.1-pro-preview": {
 			"operations": {
@@ -2794,6 +2934,9 @@
 					{
 						"effectiveFrom": "2027-01-01",
 						"pricing": {
+							"serverToolCallCents": {
+								"web_search": 1.4
+							},
 							"inputCentsPerMTokens": 150,
 							"outputCentsPerMTokens": 750,
 							"cacheReadCentsPerMTokens": 15,
@@ -3122,6 +3265,9 @@
 					{
 						"effectiveFrom": "2027-01-01",
 						"pricing": {
+							"serverToolCallCents": {
+								"web_search": 1.4
+							},
 							"inputCentsPerMTokens": 150,
 							"outputCentsPerMTokens": 750,
 							"cacheReadCentsPerMTokens": 15,
@@ -4316,6 +4462,9 @@
 					{
 						"effectiveFrom": "2027-01-01",
 						"pricing": {
+							"serverToolCallCents": {
+								"web_search": 1.4
+							},
 							"inputCentsPerMTokens": 150,
 							"outputCentsPerMTokens": 750,
 							"cacheReadCentsPerMTokens": 15,

@@ -15,7 +15,7 @@ El endpoint público y el transport upstream son independientes. Por ejemplo, un
 | `azurefoundry` | Chat Completions | Campos de cache con formato de OpenAI; el soporte depende del modelo implementado |
 | `openaicompatible` | Chat Completions | Campos estándar y alias de uso documentados; el soporte de backend varía |
 | `anthropic` | Messages | Automático y a nivel de bloque `cache_control`; uso disjunto y duración de escritura |
-| `googleaistudio` | generar contenido | `cachedContentTokenCount`; referencias externas `extra_body.cachedContent` |
+| `googleaistudio` | generar contenido | `cachedContentTokenCount`, escrituras calculadas; `prompt_cache_options.mode`; referencias externas `extra_body.cachedContent` |
 | `deepseek` | Chat Completions, Responses | Contadores de cache anidados; el chat también acepta `prompt_cache_hit_tokens` |
 | `moonshot` | Chat Completions | `usage.cached_tokens` de nivel superior asignado a lecturas de cache |
 | `minimax` | Chat Completions | Uso de tokens en cache anidados |
@@ -76,6 +76,13 @@ La forma anterior `extra_body` de los dos campos de política de OpenAI sigue si
 Para Anthropic, `/v1/messages` acepta `cache_control` automático de nivel superior y marcadores explícitos en bloques de sistema/contenido/herramientas, incluidos `tool_use` y `tool_result`. Solo un upstream de Messages conserva los marcadores; en otro proveedor se descartan como `cache_control` según la [política de parámetros](/docs/parameter-policy). Los clientes con forma de OpenAI dirigidos a Anthropic pueden solicitar el caching automático a través de `extra_body: { cache_control: { type: "ephemeral" } }`. Los TTL de `5m` y `1h` tienen diferentes precios de escritura. AI Gateway fusiona el uso de flujo inicial/final acumulativo, agrega los tres depósitos de entrada separados y conserva los detalles nativos `cache_creation`. Consulta [prompt caching de Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching).
 
 Para Vercel, se reenvían REST `providerOptions: { gateway: { caching: "auto" } }` de nivel superior y su equivalente `extra_body`. AI Gateway no habilita silenciosamente una política de escritura paga. El adapter implementa Chat y Responses, no el endpoint Messages de Vercel. Consulta [caching automático de Vercel](https://vercel.com/docs/ai-gateway/models-and-providers/automatic-caching).
+
+Desde el 2027-01-12 Google cobra las escrituras de caché de Gemini 4 a 1,25 veces la tarifa de
+entrada. Google informa las lecturas de caché pero no las escrituras, así que en los modelos con
+precio de escritura el gateway cuenta como escrito todo token no cacheado de un prompt de 4.096
+tokens o más. Para no pagar escrituras, envía `prompt_cache_options: { "mode": "explicit" }` (o
+`extra_body: { "cacheControl": { "mode": "OFF" } }`); las lecturas cacheadas siguen aplicando. Ver
+[caché de contexto de Gemini](https://ai.google.dev/gemini-api/docs/caching).
 
 Las referencias de recursos de Google ya deben existir en el proyecto del proveedor seleccionado. La creación, ampliación y eliminación de esos recursos está fuera de la API de inferencia del gateway. Consulta [generar contenido](https://ai.google.dev/api/generate-content). DeepSeek, Moonshot, MiniMax y Z.AI conservan su comportamiento de caching administrado por el proveedor; consulta [DeepSeek](https://api-docs.deepseek.com/guides/kv_cache/), [Uso de Moonshot](https://platform.kimi.ai/docs/api/chat), [MiniMax](https://platform.minimax.io/docs/api-reference/text-prompt-caching) y [Z.AI](https://docs.z.ai/guides/capabilities/cache).
 
