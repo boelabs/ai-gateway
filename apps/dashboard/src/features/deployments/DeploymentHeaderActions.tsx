@@ -4,9 +4,9 @@ import { SaveCredentialDialog } from "#/features/credentials/SaveCredentialDialo
 import { deleteDeploymentAction, toggleDeploymentAction } from "./actions.ts";
 import { useConfirm } from "#/shared/feedback/confirm.tsx";
 import { useMutation } from "#/shared/lib/mutation.ts";
+import type { DeploymentDetail } from "./common.ts";
 import { Can } from "#/features/auth/session.tsx";
 import { Button } from "#/components/ui/button";
-import type { Deployment } from "./common.ts";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useT } from "#i18n";
@@ -26,7 +26,7 @@ export function DeploymentHeaderActions({
 	provider,
 	siblings,
 }: {
-	deployment: Deployment;
+	deployment: DeploymentDetail;
 	/** The adapter's provider name, as the page header shows it. */
 	provider: string;
 	/** Other enabled deployments of the same public model, to say what deleting this one does. */
@@ -48,7 +48,7 @@ function Actions({
 	provider,
 	siblings,
 }: {
-	deployment: Deployment;
+	deployment: DeploymentDetail;
 	provider: string;
 	siblings: number;
 }) {
@@ -118,14 +118,17 @@ function Actions({
 			>
 				{deployment.enabled ? t("Disable") : t("Enable")}
 			</Button>
-			<Button
-				disabled={pending}
-				onClick={() => setSaving(true)}
-				variant="secondary"
-			>
-				<Vault aria-hidden className="size-4" />
-				{t("Save credentials")}
-			</Button>
+			{/* Already saved: the form below names it, and a second copy would be refused. */}
+			{deployment.credentialSummary?.saved ? null : (
+				<Button
+					disabled={pending}
+					onClick={() => setSaving(true)}
+					variant="secondary"
+				>
+					<Vault aria-hidden className="size-4" />
+					{t("Save credentials")}
+				</Button>
+			)}
 			<SaveCredentialDialog
 				deploymentId={deployment.id}
 				isOpen={saving}

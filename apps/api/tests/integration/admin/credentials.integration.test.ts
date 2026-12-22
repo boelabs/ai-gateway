@@ -50,6 +50,15 @@ interface CredentialView {
 	hint: { apiKey?: string; baseUrl?: string };
 }
 
+interface DeploymentDetail {
+	credentialSummary: {
+		fields: string[];
+		hint: { apiKey?: string };
+		values: { baseUrl?: string };
+		saved: { id: string; name: string } | null;
+	};
+}
+
 async function data<T>(response: Response): Promise<T> {
 	return ((await response.json()) as { data: T }).data;
 }
@@ -120,12 +129,44 @@ test("saved credentials fill deployments without becoming a dependency", {
 		deploymentIds.push(deploymentId);
 		assert.deepEqual(await getDeploymentCredentials(deploymentId), { apiKey });
 
+		// The deployment says which saved credential it holds, without the secret.
+		const detail = await call("GET", `/deployments/${deploymentId}`);
+		const detailText = await detail.clone().text();
+		assert.ok(!detailText.includes(apiKey));
+		assert.deepEqual((await data<DeploymentDetail>(detail)).credentialSummary, {
+			fields: ["apiKey"],
+			hint: { apiKey: apiKey.slice(-4) },
+			values: {},
+			saved: { id: credential.id, name },
+		});
+
+		// What is not a secret comes back in full, for the editor to show.
+		const proxy = await call("POST", "/credentials", {
+			name: `${name} proxy`,
+			adapterKey: "anthropic",
+			credentials: {
+				apiKey: `${apiKey}-proxy`,
+				baseUrl: "https://proxy.example.com/v1",
+			},
+		});
+		const { id: proxyId } = await data<CredentialView>(proxy);
+		credentialIds.push(proxyId);
+		const proxyText = await (
+			await call("GET", `/credentials/${proxyId}`)
+		).text();
+		assert.ok(proxyText.includes("https://proxy.example.com/v1"));
+		assert.ok(!proxyText.includes(apiKey));
+
 		// Replacing the saved key does not reach the deployment filled earlier.
 		const rotated = await call("PATCH", `/credentials/${credential.id}`, {
 			credentials: { apiKey: `${apiKey}-rotated` },
 		});
 		assert.equal(rotated.status, 200);
 		assert.deepEqual(await getDeploymentCredentials(deploymentId), { apiKey });
+		const unmatched = await data<DeploymentDetail>(
+			await call("GET", `/deployments/${deploymentId}`),
+		);
+		assert.equal(unmatched.credentialSummary.saved, null);
 
 		// Deleting it does not either.
 		assert.equal(

@@ -1296,7 +1296,7 @@ export function buildOpenApiDocument() {
 					operationId: "retrieveDeployment",
 					summary: "Retrieve a deployment (without credentials)",
 					responses: {
-						"200": dataResponse(c.Deployment, "Deployment"),
+						"200": dataResponse(c.DeploymentDetail, "Deployment"),
 						"404": errorResponse,
 					},
 				},
@@ -1395,7 +1395,7 @@ export function buildOpenApiDocument() {
 					operationId: "retrieveProviderCredential",
 					summary: "Retrieve a saved credential (without its secret)",
 					responses: {
-						"200": dataResponse(c.ProviderCredential, "Credential"),
+						"200": dataResponse(c.ProviderCredentialDetail, "Credential"),
 						"404": errorResponse,
 					},
 				},

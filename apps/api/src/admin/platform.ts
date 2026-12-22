@@ -1,4 +1,5 @@
 import { ADAPTER_KEY_PATTERN, ADAPTER_KEY_RULE } from "#adapters/key.ts";
+import { summarizeDeploymentCredentials } from "#credentials/service.ts";
 import { getAdapter, listAdapters } from "#adapters/registry.ts";
 import type { RuntimeModelMetadata } from "#db/schema.ts";
 import type { CatalogEntry } from "#catalog/types.ts";
@@ -352,7 +353,10 @@ platformAdminApp.get("/deployments/:id", async (c) => {
 			message: "Deployment not found",
 		});
 	}
-	return ok(c, deploymentView(row));
+	return ok(c, {
+		...deploymentView(row),
+		credentialSummary: await summarizeDeploymentCredentials(row),
+	});
 });
 
 platformAdminApp.patch("/deployments/:id", async (c) => {
