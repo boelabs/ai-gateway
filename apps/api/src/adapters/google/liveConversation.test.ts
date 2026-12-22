@@ -556,3 +556,51 @@ test("gemini live conversation: the recorded history flattens function calls for
 	});
 	assert.ok(pcmLevel(Buffer.alloc(480)) < 1);
 });
+
+test("gemini live conversation: thinking efforts that require non-blocking calls", () => {
+	const base = profile();
+	assert.ok(base);
+	const withNonBlockingEfforts = {
+		...base,
+		nonBlockingEfforts: ["low" as const, "medium" as const, "high" as const],
+	};
+	const behavior = (reasoningEffort: "minimal" | "high" | undefined) => {
+		const setup = geminiConversationSetup(
+			config({
+				tools: [{ name: "x" }],
+				...(reasoningEffort === undefined ? {} : { reasoningEffort }),
+			}),
+			"gemini-live-1",
+			withNonBlockingEfforts,
+			null,
+		).setup as Record<string, any>;
+		return setup.tools[0].functionDeclarations[0].behavior;
+	};
+	assert.equal(behavior(undefined), "BLOCKING");
+	assert.equal(behavior("minimal"), "BLOCKING");
+	assert.equal(behavior("high"), "NON_BLOCKING");
+});
+
+test("gemini live conversation: assistant turns become user text where the model role is rejected", () => {
+	const turns = [
+		{ role: "user" as const, parts: [{ type: "text" as const, text: "Hi" }] },
+		{
+			role: "model" as const,
+			parts: [{ type: "text" as const, text: "Hello" }],
+		},
+	];
+	const sent = geminiClientContent(turns, false, false).clientContent as {
+		turns: unknown;
+	};
+	assert.deepEqual(sent.turns, [
+		{ role: "user", parts: [{ text: "Hi" }] },
+		{
+			role: "user",
+			parts: [{ text: "<assistant_message>\nHello\n</assistant_message>" }],
+		},
+	]);
+	const kept = geminiClientContent(turns, false).clientContent as {
+		turns: { role: string }[];
+	};
+	assert.equal(kept.turns[1]?.role, "model");
+});

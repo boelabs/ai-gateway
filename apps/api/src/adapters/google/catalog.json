@@ -4544,7 +4544,9 @@
 					"supportsSessionResumption": true,
 					"supportsContextCompression": true,
 					"maxUpstreamSessionSeconds": 3600,
-					"reasoningEfforts": ["minimal", "low", "medium", "high"]
+					"reasoningEfforts": ["minimal", "low", "medium", "high"],
+					"nonBlockingEfforts": ["low", "medium", "high"],
+					"supportsModelTurns": false
 				}
 			},
 			"pricing": {
@@ -4554,7 +4556,7 @@
 				"audioOutputCentsPerMTokens": 1200,
 				"imageInputCentsPerMTokens": 100
 			},
-			"notes": "Live API (BidiGenerateContent), native audio. Thinking omitted or minimal for fast dialogue; low, medium, high for background reasoning (no xhigh or thinking budget). The voice list is the classic preset set; Google's library has over 2,000. Answers in audio only; text sessions are served from the transcript."
+			"notes": "Live API (BidiGenerateContent), native audio. Thinking omitted or minimal for fast dialogue; low, medium, high for background reasoning (no xhigh or thinking budget). The voice list is the classic preset set; Google's library has over 2,000. Answers in audio only; text sessions are served from the transcript. Function calls are declared BLOCKING in the default mode to keep OpenAI's semantics, and NON_BLOCKING with effort low, medium or high, which Google requires. Google rejects model-role client content, so earlier assistant turns are sent as labeled user text."
 		},
 		"gemini-4-live": {
 			"operations": {
@@ -4604,7 +4606,8 @@
 					"supportsHistoryConfig": true,
 					"supportsContextCompression": true,
 					"maxUpstreamSessionSeconds": 3600,
-					"reasoningEfforts": ["minimal", "low", "medium", "high"]
+					"reasoningEfforts": ["minimal", "low", "medium", "high"],
+					"nonBlockingEfforts": ["low", "medium", "high"]
 				}
 			},
 			"pricing": {
@@ -4614,7 +4617,7 @@
 				"audioOutputCentsPerMTokens": 1200,
 				"imageInputCentsPerMTokens": 100
 			},
-			"notes": "Live API (BidiGenerateContent), native audio. One endpoint for fast dialogue (thinking level omitted or minimal) and background reasoning (low, medium, high; no xhigh or thinking budget). Function calls are declared BLOCKING in the default mode to keep OpenAI's semantics. The voice list is the classic preset set; Google's library has over 2,000. Gemini ends each connection after about 60 minutes; the gateway resumes the session on a new one. Answers in audio only; text sessions are served from the transcript."
+			"notes": "Live API (BidiGenerateContent), native audio. One endpoint for fast dialogue (thinking level omitted or minimal) and background reasoning (low, medium, high; no xhigh or thinking budget). The voice list is the classic preset set; Google's library has over 2,000. Gemini ends each connection after about 60 minutes; the gateway resumes the session on a new one. Answers in audio only; text sessions are served from the transcript. Function calls are declared BLOCKING in the default mode to keep OpenAI's semantics, and NON_BLOCKING with effort low, medium or high, which Google requires."
 		},
 		"gemini-3.8-live": {
 			"operations": {

@@ -447,6 +447,10 @@ const realtimeConversationOperationProfileSchema = z
 		supportsInstructions: z.boolean().optional(),
 		supportsTools: z.boolean().optional(),
 		functionCalling: z.enum(["blocking", "non_blocking"]).optional(),
+		nonBlockingEfforts: z
+			.array(z.enum(["minimal", "low", "medium", "high", "xhigh"]))
+			.min(1)
+			.optional(),
 		supportsGoogleSearch: z.boolean().optional(),
 		reasoningEfforts: z
 			.array(z.enum(["minimal", "low", "medium", "high", "xhigh"]))
@@ -468,6 +472,7 @@ const realtimeConversationOperationProfileSchema = z
 			.optional(),
 		supportsSessionResumption: z.boolean().optional(),
 		supportsHistoryConfig: z.boolean().optional(),
+		supportsModelTurns: z.boolean().optional(),
 		supportsContextCompression: z.boolean().optional(),
 		maxUpstreamSessionSeconds: z.int().positive().optional(),
 	})
