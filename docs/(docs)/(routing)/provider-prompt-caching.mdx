@@ -22,7 +22,7 @@ selected deployment's upstream model name.
 | `azurefoundry` | Chat Completions | OpenAI-shaped cache fields; support depends on the deployed model |
 | `openaicompatible` | Chat Completions | Standard fields and documented usage aliases; backend support varies |
 | `anthropic` | Messages | Automatic and block-level `cache_control`; disjoint usage and write lifetimes |
-| `googleaistudio` | generateContent | `cachedContentTokenCount`; external `extra_body.cachedContent` references |
+| `googleaistudio` | generateContent | `cachedContentTokenCount`, computed writes; `prompt_cache_options.mode`; external `extra_body.cachedContent` references |
 | `deepseek` | Chat Completions, Responses | Nested cache counters; Chat also accepts `prompt_cache_hit_tokens` |
 | `moonshot` | Chat Completions | Top-level `usage.cached_tokens` mapped to cache reads |
 | `minimax` | Chat Completions | Nested cached-token usage |
@@ -108,6 +108,13 @@ For Vercel, top-level REST `providerOptions: { gateway: { caching: "auto" } }` a
 equivalent are forwarded. AI Gateway does not silently enable a paid write policy. The adapter implements
 Chat and Responses, not Vercel's Messages endpoint. See
 [Vercel automatic caching](https://vercel.com/docs/ai-gateway/models-and-providers/automatic-caching).
+
+From 2027-01-12 Google charges Gemini 4 cache writes at 1.25x the input rate. Google reports cache
+reads but not writes, so on models with a write price the gateway counts every uncached token of a
+prompt of 4,096 tokens or more as written. To pay no write, send
+`prompt_cache_options: { "mode": "explicit" }` (or `extra_body: { "cacheControl": { "mode": "OFF" } }`);
+cached reads still apply. See
+[Gemini context caching](https://ai.google.dev/gemini-api/docs/caching).
 
 Google resource references must already exist in the selected provider project. Creating, extending,
 and deleting those resources is outside the gateway's inference API. See

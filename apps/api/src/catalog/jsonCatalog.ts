@@ -145,11 +145,7 @@ function validatePricing(value: unknown, path: string): void {
 		fail(path, "must be an object");
 	}
 	validateTokenPricing(value, path);
-	validateScheduledPricing(
-		value.scheduled,
-		`${path}.scheduled`,
-		isRecord(value.serviceTiers) ? Object.keys(value.serviceTiers).sort() : [],
-	);
+	validateScheduledPricing(value.scheduled, `${path}.scheduled`, value);
 	if (value.serviceTiers !== undefined) {
 		if (!isRecord(value.serviceTiers)) {
 			fail(`${path}.serviceTiers`, "must be an object");
@@ -176,11 +172,17 @@ function validatePricing(value: unknown, path: string): void {
 function validateScheduledPricing(
 	value: unknown,
 	path: string,
-	baseServiceTiers: readonly string[],
+	base: Record<string, unknown>,
 ): void {
 	if (value === undefined) {
 		return;
 	}
+	const baseServiceTiers = isRecord(base.serviceTiers)
+		? Object.keys(base.serviceTiers).sort()
+		: [];
+	const baseToolCalls = isRecord(base.serverToolCallCents)
+		? Object.keys(base.serverToolCallCents)
+		: [];
 	if (!Array.isArray(value) || value.length === 0) {
 		fail(path, "must be a non-empty array");
 	}
@@ -217,6 +219,15 @@ function validateScheduledPricing(
 				`${at}.pricing.serviceTiers`,
 				`must price the same service tiers as the current pricing (${baseServiceTiers.join(", ") || "none"})`,
 			);
+		}
+		for (const kind of baseToolCalls) {
+			const rates = pricing.serverToolCallCents;
+			if (!(isRecord(rates) && kind in rates)) {
+				fail(
+					`${at}.pricing.serverToolCallCents.${kind}`,
+					"must keep pricing the server tool calls of the current pricing",
+				);
+			}
 		}
 		validatePricing(pricing, `${at}.pricing`);
 	}

@@ -1614,3 +1614,87 @@ test("google: Flex and Priority go on the body and bill the tier actually served
 	);
 	assert.equal(handler.parseResponse(raw, ctx).usage.serviceTier, undefined);
 });
+
+const writePricedCtx = (writeCents: number | undefined): AdapterContext => ({
+	...ctx,
+	upstreamModel: "gemini-4-neon",
+	meta: {
+		...ctx.meta,
+		pricing: {
+			inputCentsPerMTokens: 300,
+			...(writeCents === undefined
+				? {}
+				: { cacheWriteCentsPerMTokens: writeCents }),
+		},
+	},
+});
+
+const cacheRequest = (extra: object = {}) =>
+	({
+		model: "gemini-4-neon",
+		stream: false,
+		messages: [{ role: "user", content: "hi" }],
+		...extra,
+	}) as CanonicalChatRequest;
+
+function usageAfter(
+	target: AdapterContext,
+	request: CanonicalChatRequest,
+	promptTokenCount = 10_000,
+) {
+	const handler = must(googleAdapter, "chat");
+	const body = jsonBody(handler.buildRequest(request, target));
+	const { usage } = handler.parseResponse(
+		{
+			candidates: [{ content: { parts: [{ text: "ok" }] } }],
+			usageMetadata: {
+				promptTokenCount,
+				candidatesTokenCount: 1,
+				cachedContentTokenCount: 1000,
+			},
+		},
+		target,
+	) as { usage: { cacheWriteTokens?: number } };
+	return { body, written: usage.cacheWriteTokens };
+}
+
+test("cache writes are counted where the model charges them", () => {
+	const charged = writePricedCtx(375);
+	assert.equal(usageAfter(charged, cacheRequest()).written, 9000);
+	// Below Google's minimum prefix nothing is written.
+	assert.equal(usageAfter(charged, cacheRequest(), 4000).written, undefined);
+	assert.equal(
+		usageAfter(writePricedCtx(undefined), cacheRequest()).written,
+		undefined,
+	);
+});
+
+test("explicit cache mode turns Gemini cache writes off", () => {
+	const charged = writePricedCtx(375);
+	const off = usageAfter(
+		charged,
+		cacheRequest({ promptCachePolicy: { mode: "explicit" } }),
+	);
+	assert.deepEqual(off.body.cacheControl, { mode: "OFF" });
+	assert.equal(off.written, undefined);
+	const native = usageAfter(
+		charged,
+		cacheRequest({ extraBody: { cacheControl: { mode: "OFF" } } }),
+	);
+	assert.equal(native.written, undefined);
+	const on = usageAfter(
+		charged,
+		cacheRequest({ promptCachePolicy: { mode: "implicit" } }),
+	);
+	assert.equal(on.body.cacheControl, undefined);
+	assert.equal(on.written, 9000);
+	// A model that charges no writes cannot turn implicit caching off.
+	assert.throws(
+		() =>
+			usageAfter(
+				writePricedCtx(undefined),
+				cacheRequest({ promptCachePolicy: { mode: "explicit" } }),
+			),
+		GatewayError,
+	);
+});

@@ -229,3 +229,26 @@ test("a retirement date is a real day on a deprecated model", () => {
 		rmSync(dir, { recursive: true, force: true });
 	}
 });
+
+test("a scheduled price change must keep pricing server tool calls", () => {
+	const source = new URL("../adapters/google/catalog.json", import.meta.url);
+	const doc = JSON.parse(readFileSync(source, "utf8"));
+	const dir = mkdtempSync(join(tmpdir(), "catalog-"));
+	const url = pathToFileURL(join(dir, "catalog.json"));
+	doc.models["gemini-3.8-flash"].pricing = {
+		serverToolCallCents: { web_search: 1.4 },
+		inputCentsPerMTokens: 75,
+		scheduled: [
+			{
+				effectiveFrom: "2027-01-01",
+				pricing: { inputCentsPerMTokens: 150 },
+			},
+		],
+	};
+	try {
+		writeFileSync(url, JSON.stringify(doc));
+		assert.throws(() => loadCatalogDocument(url), /server tool calls/u);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
+});

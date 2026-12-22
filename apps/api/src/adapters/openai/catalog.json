@@ -3793,6 +3793,9 @@
 					{
 						"effectiveFrom": "2027-03-02",
 						"pricing": {
+							"serverToolCallCents": {
+								"web_search": 1
+							},
 							"inputCentsPerMTokens": 200,
 							"outputCentsPerMTokens": 1000,
 							"cacheReadCentsPerMTokens": 10,
@@ -3958,6 +3961,9 @@
 					{
 						"effectiveFrom": "2027-03-02",
 						"pricing": {
+							"serverToolCallCents": {
+								"web_search": 1
+							},
 							"inputCentsPerMTokens": 800,
 							"outputCentsPerMTokens": 4000,
 							"cacheReadCentsPerMTokens": 40,
