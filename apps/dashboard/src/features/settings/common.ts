@@ -1,3 +1,4 @@
+import { type Message, msg } from "#/shared/i18n/translate.ts";
 import type { components } from "#/shared/api/schema";
 
 /**
@@ -18,20 +19,23 @@ export type ExecutionPolicies = NonNullable<
 
 /** Call types with their own deadlines, in the order an operator meets them. */
 export const EXECUTION_CALL_TYPES = [
-	{ key: "chat", label: "Text (chat, responses, messages)" },
-	{ key: "images.generations", label: "Image generation" },
-	{ key: "images.edits", label: "Image edits" },
-	{ key: "audio.transcriptions", label: "Transcription" },
-	{ key: "audio.speech", label: "Speech" },
-	{ key: "realtime.transcription", label: "Realtime transcription" },
-	{ key: "realtime.conversation", label: "Realtime conversation" },
-	{ key: "realtime.translation", label: "Realtime translation" },
-	{ key: "live.session", label: "Live voice sessions" },
-	{ key: "embeddings", label: "Embeddings" },
-	{ key: "rerank", label: "Rerank" },
-	{ key: "decisions", label: "Decisions" },
-	{ key: "videos.generations", label: "Video jobs" },
-] as const satisfies readonly { key: keyof ExecutionPolicies; label: string }[];
+	{ key: "chat", label: msg("Text (chat, responses, messages)") },
+	{ key: "images.generations", label: msg("Image generation") },
+	{ key: "images.edits", label: msg("Image edits") },
+	{ key: "audio.transcriptions", label: msg("Transcription") },
+	{ key: "audio.speech", label: msg("Speech") },
+	{ key: "realtime.transcription", label: msg("Realtime transcription") },
+	{ key: "realtime.conversation", label: msg("Realtime conversation") },
+	{ key: "realtime.translation", label: msg("Realtime translation") },
+	{ key: "live.session", label: msg("Live voice sessions") },
+	{ key: "embeddings", label: msg("Embeddings") },
+	{ key: "rerank", label: msg("Rerank") },
+	{ key: "decisions", label: msg("Decisions") },
+	{ key: "videos.generations", label: msg("Video jobs") },
+] as const satisfies readonly {
+	key: keyof ExecutionPolicies;
+	label: Message;
+}[];
 
 export const ROUTING_STRATEGIES = [
 	"simple-shuffle",
@@ -53,25 +57,25 @@ export const PARAMETER_STRATEGIES = ["drop", "error", "allow"] as const;
 /** What each strategy means, in the words an operator would choose it by. */
 export const ROUTING_STRATEGY_LABELS: Record<
 	(typeof ROUTING_STRATEGIES)[number],
-	string
+	Message
 > = {
-	"simple-shuffle": "Shuffle evenly",
-	"least-busy": "Least busy",
-	"usage-based-tpm": "Most token headroom",
-	"usage-based-rpm": "Most request headroom",
-	"latency-based": "Lowest latency",
-	"throughput-based": "Highest throughput",
-	"price-based": "Cheapest",
-	"health-aware": "Healthiest",
+	"simple-shuffle": msg("Shuffle evenly"),
+	"least-busy": msg("Least busy"),
+	"usage-based-tpm": msg("Most token headroom"),
+	"usage-based-rpm": msg("Most request headroom"),
+	"latency-based": msg("Lowest latency"),
+	"throughput-based": msg("Highest throughput"),
+	"price-based": msg("Cheapest"),
+	"health-aware": msg("Healthiest"),
 };
 
 export const PARAMETER_STRATEGY_LABELS: Record<
 	(typeof PARAMETER_STRATEGIES)[number],
-	string
+	Message
 > = {
-	drop: "Drop them silently",
-	error: "Reject the request",
-	allow: "Send them anyway",
+	drop: msg("Drop them silently"),
+	error: msg("Reject the request"),
+	allow: msg("Send them anyway"),
 };
 
 export const FALLBACK_REASONS = [
@@ -88,33 +92,39 @@ export const FALLBACK_REASONS = [
  */
 export const FALLBACK_KINDS: readonly {
 	reason: (typeof FALLBACK_REASONS)[number];
-	title: string;
-	description: string;
-	empty: string;
+	title: Message;
+	description: Message;
+	empty: Message;
 }[] = [
 	{
 		reason: "general",
-		title: "When the pool fails",
-		description:
+		title: msg("When the pool fails"),
+		description: msg(
 			"Used when every deployment of the primary model failed for ordinary reasons — upstream errors, timeouts, exhausted retries.",
-		empty:
+		),
+		empty: msg(
 			"Without this, a failing pool returns the error to the caller instead of trying another model.",
+		),
 	},
 	{
 		reason: "context_window",
-		title: "When the prompt is too long",
-		description:
+		title: msg("When the prompt is too long"),
+		description: msg(
 			"Used only when the pool rejected the request for exceeding the model's context window. Send it to a model with more room.",
-		empty:
+		),
+		empty: msg(
 			"Without this, an over-long prompt fails instead of moving to a larger model.",
+		),
 	},
 	{
 		reason: "content_policy",
-		title: "When the content filter blocks it",
-		description:
+		title: msg("When the content filter blocks it"),
+		description: msg(
 			"Used only when the pool refused the request on content policy grounds. Send it to a model with different moderation.",
-		empty:
+		),
+		empty: msg(
 			"Without this, a blocked request fails instead of trying a differently moderated model.",
+		),
 	},
 ];
 
@@ -152,8 +162,8 @@ export const ROUTER_NUMERIC_FIELDS: readonly {
 		| "retryAfterSeconds"
 	>;
 	group: RouterGroup;
-	label: string;
-	hint: string;
+	label: Message;
+	hint: Message;
 	min: number;
 	step?: number;
 	unit: string | null;
@@ -161,72 +171,72 @@ export const ROUTER_NUMERIC_FIELDS: readonly {
 	{
 		key: "allowedFails",
 		group: "opening",
-		label: "Allowed fails",
-		hint: "Failures that take it out regardless of the rate.",
+		label: msg("Allowed fails"),
+		hint: msg("Failures that take it out regardless of the rate."),
 		min: 0,
 		unit: null,
 	},
 	{
 		key: "minWindowRequests",
 		group: "opening",
-		label: "Minimum attempts",
-		hint: "Attempts needed before the rate counts.",
+		label: msg("Minimum attempts"),
+		hint: msg("Attempts needed before the rate counts."),
 		min: 1,
 		unit: null,
 	},
 	{
 		key: "failureWindowSeconds",
 		group: "opening",
-		label: "Failure window",
-		hint: "How far back failures are counted.",
+		label: msg("Failure window"),
+		hint: msg("How far back failures are counted."),
 		min: 1,
 		unit: "s",
 	},
 	{
 		key: "cooldownSeconds",
 		group: "cooldown",
-		label: "Cooldown",
-		hint: "Time out after it is taken out. 0 disables it.",
+		label: msg("Cooldown"),
+		hint: msg("Time out after it is taken out. 0 disables it."),
 		min: 0,
 		unit: "s",
 	},
 	{
 		key: "maxCooldownSeconds",
 		group: "cooldown",
-		label: "Max cooldown",
-		hint: "Longest a cooldown can grow to.",
+		label: msg("Max cooldown"),
+		hint: msg("Longest a cooldown can grow to."),
 		min: 1,
 		unit: "s",
 	},
 	{
 		key: "halfOpenProbeSeconds",
 		group: "cooldown",
-		label: "Half-open probe",
-		hint: "How long one recovery probe may run.",
+		label: msg("Half-open probe"),
+		hint: msg("How long one recovery probe may run."),
 		min: 1,
 		unit: "s",
 	},
 	{
 		key: "configurationCooldownSeconds",
 		group: "cooldown",
-		label: "Configuration cooldown",
-		hint: "After a 401, 403 or 404.",
+		label: msg("Configuration cooldown"),
+		hint: msg("After a 401, 403 or 404."),
 		min: 1,
 		unit: "s",
 	},
 	{
 		key: "throttleCooldownSeconds",
 		group: "cooldown",
-		label: "Throttle cooldown",
-		hint: "After a 429, shared across a shared quota.",
+		label: msg("Throttle cooldown"),
+		hint: msg("After a 429, shared across a shared quota."),
 		min: 1,
 		unit: "s",
 	},
 	{
 		key: "retryAfterSeconds",
 		group: "cooldown",
-		label: "Retry after",
-		hint: "Least wait before retrying the same upstream.",
+		label: msg("Retry after"),
+		hint: msg("Least wait before retrying the same upstream."),
 		min: 0,
 		unit: "s",
 	},

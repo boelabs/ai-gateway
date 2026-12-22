@@ -1,8 +1,10 @@
 "use client";
 
+import type { Message } from "#/shared/i18n/translate.ts";
 import { Textarea } from "#/components/ui/textarea";
 import { CREDENTIAL_LABELS } from "./common.ts";
 import { Input } from "#/components/ui/input";
+import { useT } from "#i18n";
 
 /**
  * The inputs for an adapter's credentials: one per field it requires, then a JSON object for any
@@ -19,6 +21,7 @@ export function CredentialFields({
 	/** Editing: a blank input keeps the stored value. */
 	optional: boolean;
 }) {
+	const t = useT();
 	return (
 		<div className="grid gap-4 sm:grid-cols-2">
 			{required.map((field, index) => (
@@ -33,7 +36,7 @@ export function CredentialFields({
 				>
 					<Input
 						autoComplete="off"
-						label={CREDENTIAL_LABELS[field] ?? field}
+						label={t((CREDENTIAL_LABELS[field] ?? field) as Message)}
 						name={`cred_${field}`}
 						required={!optional}
 						type={field === "baseUrl" ? "url" : "password"}
@@ -43,7 +46,7 @@ export function CredentialFields({
 			<div className="sm:col-span-2">
 				<Textarea
 					className="resize-y font-mono text-xs"
-					label="Extra credentials"
+					label={t("Extra credentials")}
 					name="credentialsExtra"
 					placeholder='{ "baseUrl": "https://…" }'
 					rows={2}

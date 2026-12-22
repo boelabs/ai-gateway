@@ -5,6 +5,7 @@ import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { Alert, AlertDescription } from "./primitives/alert";
 import type { CSSProperties, ReactNode } from "react";
 import { ContentPanel } from "./card";
+import { useT } from "#i18n";
 
 import {
 	EmptyDescription,
@@ -120,10 +121,11 @@ export function ErrorNote({
 }
 
 /** Neutral placeholder while a route loader resolves. */
-export function Loading({ label = "Loading…" }: { label?: string }) {
+export function Loading({ label }: { label?: string }) {
+	const t = useT();
 	return (
 		<div className="flex items-center justify-center py-16 text-sm text-fg-muted">
-			{label}
+			{label ?? t("Loading…")}
 		</div>
 	);
 }

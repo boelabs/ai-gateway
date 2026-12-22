@@ -5,6 +5,7 @@ import { copyPending } from "#/shared/lib/clipboard.ts";
 import type { VirtualKey } from "./common.ts";
 import { copyKeyAction } from "./actions.ts";
 import { useState } from "react";
+import { useT } from "#i18n";
 
 /**
  * Copies a key straight from the gateway to the clipboard.
@@ -15,6 +16,7 @@ import { useState } from "react";
  * Who may copy it is the gateway's decision, and every copy is in its audit trail.
  */
 export function useCopyKey() {
+	const t = useT();
 	const notify = useNotify();
 	const [copying, setCopying] = useState<string | null>(null);
 
@@ -30,16 +32,16 @@ export function useCopyKey() {
 				}
 				failure = result.message;
 			} catch (cause) {
-				failure = describeError(cause, "The key could not be copied.");
+				failure = describeError(cause, t("The key could not be copied."));
 			}
 			return null;
 		})
 			.then((copied) => {
 				if (copied) {
-					notify.success(`${key.name} copied`);
+					notify.success(t("{name} copied", { name: key.name }));
 				} else {
 					notify.error(
-						failure ?? "The browser did not allow copying to the clipboard.",
+						failure ?? t("The browser did not allow copying to the clipboard."),
 					);
 				}
 			})

@@ -3,6 +3,7 @@
 import { ScrollArea } from "#/components/ui/primitives/scroll-area";
 import { XIcon as IconX } from "@phosphor-icons/react/dist/ssr";
 import type { ModelChoice, PlaygroundModel } from "./models";
+import type { Translate } from "#/shared/i18n/translate.ts";
 import { Select, SelectItem } from "#/components/ui/select";
 import { VideoSettingsDialog } from "./VideoSettings";
 import { useEffect, useRef, useState } from "react";
@@ -11,6 +12,7 @@ import { VideoRunView } from "./VideoRunView";
 import { ModelSelect } from "./ModelSelect";
 import { Workspace } from "./Workspace";
 import { Composer } from "./Composer";
+import { useT } from "#i18n";
 
 import {
 	type VideoReference,
@@ -28,16 +30,21 @@ import {
 } from "./videos";
 
 /** A chosen file becomes a reference only once it is readable as the data URL the request carries. */
-function readReference(file: File): Promise<VideoReference> {
+function readReference(file: File, t: Translate): Promise<VideoReference> {
 	return new Promise((resolve, reject) => {
 		const reader = new FileReader();
 		reader.onerror = () =>
-			reject(reader.error ?? new Error(`Could not read ${file.name}.`));
+			reject(
+				reader.error ??
+					new Error(t("Could not read {name}.", { name: file.name })),
+			);
 		reader.onabort = () =>
-			reject(new Error(`Reading ${file.name} was cancelled.`));
+			reject(
+				new Error(t("Reading {name} was cancelled.", { name: file.name })),
+			);
 		reader.onload = () => {
 			if (typeof reader.result !== "string") {
-				reject(new Error(`Could not read ${file.name}.`));
+				reject(new Error(t("Could not read {name}.", { name: file.name })));
 				return;
 			}
 			resolve({
@@ -73,6 +80,7 @@ function References({
 	/** Whether the model can pin a first or last frame. */
 	frames: boolean;
 }) {
+	const t = useT();
 	return (
 		<ScrollArea
 			className="playground-composer mb-2 h-auto rounded-[26px] border border-border bg-surface-2 max-sm:rounded-2xl"
@@ -111,7 +119,9 @@ function References({
 								</span>
 								{image && (frames || reference.role !== "reference") ? (
 									<Select
-										aria-label={`What ${reference.filename} is for`}
+										aria-label={t("What {filename} is for", {
+											filename: reference.filename,
+										})}
 										disabled={disabled}
 										onValueChange={(value) => {
 											if (value) {
@@ -122,27 +132,33 @@ function References({
 										value={reference.role}
 										variant="ghost"
 									>
-										<SelectItem value="reference">Reference</SelectItem>
+										<SelectItem value="reference">{t("Reference")}</SelectItem>
 										{frames ? (
 											<>
-												<SelectItem value="first_frame">First frame</SelectItem>
-												<SelectItem value="last_frame">Last frame</SelectItem>
+												<SelectItem value="first_frame">
+													{t("First frame")}
+												</SelectItem>
+												<SelectItem value="last_frame">
+													{t("Last frame")}
+												</SelectItem>
 											</>
 										) : null}
 									</Select>
 								) : (
 									<span className="px-1 text-[11px] text-fg-muted">
-										Reference
+										{t("Reference")}
 									</span>
 								)}
 							</div>
 							<Button
-								aria-label={`Remove ${reference.filename}`}
+								aria-label={t("Remove {filename}", {
+									filename: reference.filename,
+								})}
 								disabled={disabled}
 								mode="icon"
 								onClick={() => onRemove(reference.id)}
 								size="sm"
-								title="Remove"
+								title={t("Remove")}
 								type="button"
 								variant="ghost"
 							>
@@ -174,6 +190,7 @@ export function VideoWorkspace({
 	models: PlaygroundModel[];
 	onSelect: (choice: ModelChoice) => void;
 }) {
+	const t = useT();
 	const [settings, setSettings] = useState<VideoSettings>(emptyVideoSettings);
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [prompt, setPrompt] = useState("");
@@ -227,14 +244,18 @@ export function VideoWorkspace({
 
 	async function addFiles(selected: File[]) {
 		setLocalError(undefined);
-		const rejection = selected.map(referenceRejection).find(Boolean);
+		const rejection = selected
+			.map((file) => referenceRejection(file, t))
+			.find(Boolean);
 		if (rejection) {
 			setLocalError(rejection);
 			return;
 		}
 		setReading(true);
 		try {
-			const added = await Promise.all(selected.map(readReference));
+			const added = await Promise.all(
+				selected.map((file) => readReference(file, t)),
+			);
 			if (!alive.current) {
 				return;
 			}
@@ -242,7 +263,9 @@ export function VideoWorkspace({
 		} catch (cause) {
 			if (alive.current) {
 				setLocalError(
-					cause instanceof Error ? cause.message : "Could not read the file.",
+					cause instanceof Error
+						? cause.message
+						: t("Could not read the file."),
 				);
 			}
 		} finally {
@@ -255,14 +278,14 @@ export function VideoWorkspace({
 	async function send(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (busy || reading) {
-			setLocalError("Wait for the current video before starting another.");
+			setLocalError(t("Wait for the current video before starting another."));
 			return;
 		}
 		if (!prompt.trim()) {
-			setLocalError("Describe the video you want.");
+			setLocalError(t("Describe the video you want."));
 			return;
 		}
-		const conflict = taskConflict(settings.task, references);
+		const conflict = taskConflict(settings.task, references, t);
 		if (conflict) {
 			setLocalError(conflict);
 			return;
@@ -329,6 +352,7 @@ export function VideoWorkspace({
 				update(id, { job });
 			}
 			const final = await pollVideo(job, {
+				t,
 				signal: controller.signal,
 				onUpdate: (next) => {
 					if (alive.current) {
@@ -344,7 +368,7 @@ export function VideoWorkspace({
 				job: final,
 				durationMs: performance.now() - started,
 				...(final.status === "failed"
-					? { error: final.error?.message ?? "The video generation failed." }
+					? { error: final.error?.message ?? t("The video generation failed.") }
 					: {}),
 			});
 		} catch (cause) {
@@ -361,7 +385,7 @@ export function VideoWorkspace({
 							error:
 								cause instanceof Error
 									? cause.message
-									: "The video request failed.",
+									: t("The video request failed."),
 						}),
 			});
 		} finally {
@@ -426,7 +450,9 @@ export function VideoWorkspace({
 						onSend={send}
 						onSettings={() => setSettingsOpen(true)}
 						onStop={stopAll}
-						placeholder="Describe a video, or attach an image to start from..."
+						placeholder={t(
+							"Describe a video, or attach an image to start from...",
+						)}
 						prompt={prompt}
 						reading={reading}
 					/>

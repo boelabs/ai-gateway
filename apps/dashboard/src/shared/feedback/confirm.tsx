@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "#/components/ui/button";
+import { useT } from "#i18n";
 
 import {
 	AlertDialogDescription,
@@ -40,6 +41,7 @@ const ConfirmContext = createContext<Confirm | null>(null);
  * page means no destructive action can be added later without one.
  */
 export function ConfirmProvider({ children }: { children: ReactNode }) {
+	const t = useT();
 	const [request, setRequest] = useState<ConfirmRequest | null>(null);
 	const settleRef = useRef<((confirmed: boolean) => void) | null>(null);
 
@@ -83,14 +85,14 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 					) : null}
 					<div className="flex justify-end gap-2">
 						<Button onClick={() => settle(false)} size="sm" variant="secondary">
-							{request?.cancelLabel ?? "Cancel"}
+							{request?.cancelLabel ?? t("Cancel")}
 						</Button>
 						<Button
 							onClick={() => settle(true)}
 							size="sm"
 							variant={request?.tone === "primary" ? "primary" : "danger"}
 						>
-							{request?.confirmLabel ?? "Delete"}
+							{request?.confirmLabel ?? t("Delete")}
 						</Button>
 					</div>
 				</AlertDialogContent>

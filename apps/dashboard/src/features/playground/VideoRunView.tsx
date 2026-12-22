@@ -5,6 +5,7 @@ import { ResponseLoader } from "./ResponseLoader";
 import { ErrorNote } from "#/components/ui/page";
 import { Button } from "#/components/ui/button";
 import { Status } from "#/components/ui/status";
+import { useT, useLocaleTag } from "#i18n";
 
 import {
 	ArrowCounterClockwiseIcon as IconRotate2,
@@ -22,24 +23,35 @@ import {
 } from "./videos";
 
 import {
+	type Translate,
+	type Message,
+	english,
+	msg,
+} from "#/shared/i18n/translate.ts";
+
+import {
 	MESSAGE_ACTION_ICON,
 	MESSAGE_ACTION,
 	UserBubble,
 } from "./MessageParts";
 
 /** The settings a run was made with, so two runs in the same transcript can be told apart. */
-export function summary(run: VideoRun): string {
+export function summary(run: VideoRun, t: Translate = english): string {
 	const settings: VideoSettings = run.settings;
+	const audio = AUDIO_SUMMARY[String(settings.generateAudio)];
 	return [
 		settings.task,
 		settings.seconds === undefined ? undefined : `${settings.seconds}s`,
 		settings.size ?? settings.aspectRatio,
 		settings.resolution,
 		settings.quality,
-		settings.seed === undefined ? undefined : `seed ${settings.seed}`,
-		AUDIO_SUMMARY[String(settings.generateAudio)],
-		run.references.length
-			? `${run.references.length} attachment${run.references.length > 1 ? "s" : ""}`
+		settings.seed === undefined
+			? undefined
+			: t("seed {seed}", { seed: settings.seed }),
+		audio ? t(audio) : undefined,
+		run.references.length === 1 ? t("1 attachment") : undefined,
+		run.references.length > 1
+			? t("{count} attachments", { count: run.references.length })
 			: undefined,
 	]
 		.filter(Boolean)
@@ -51,29 +63,36 @@ function duration(ms: number): string {
 }
 
 /** When the gateway will stop serving these bytes — a fact of this endpoint, worth saying once. */
-function expiry(job: VideoJob | undefined): string | undefined {
+function expiry(
+	job: VideoJob | undefined,
+	t: Translate,
+	tag: string,
+): string | undefined {
 	if (!job?.expires_at) {
 		return undefined;
 	}
-	return `available until ${new Date(job.expires_at * 1000).toLocaleTimeString(
-		undefined,
-		{ hour: "2-digit", minute: "2-digit" },
-	)}`;
+	return t("available until {time}", {
+		time: new Date(job.expires_at * 1000).toLocaleTimeString(tag, {
+			hour: "2-digit",
+			minute: "2-digit",
+		}),
+	});
 }
 
 /** Keyed by `String(generateAudio)`, so "undefined" means the model was not told either way. */
-const AUDIO_SUMMARY: Record<string, string | undefined> = {
-	true: "with audio",
-	false: "silent",
+const AUDIO_SUMMARY: Record<string, Message | undefined> = {
+	true: msg("with audio"),
+	false: msg("silent"),
 };
 
-const ROLE_LABEL: Record<VideoReference["role"], string> = {
-	reference: "Reference",
-	first_frame: "First frame",
-	last_frame: "Last frame",
+const ROLE_LABEL: Record<VideoReference["role"], Message> = {
+	reference: msg("Reference"),
+	first_frame: msg("First frame"),
+	last_frame: msg("Last frame"),
 };
 
 function Reference({ reference }: { reference: VideoReference }) {
+	const t = useT();
 	const image = reference.mediaType.startsWith("image/");
 	return (
 		<figure className="flex flex-col items-center gap-1">
@@ -90,7 +109,7 @@ function Reference({ reference }: { reference: VideoReference }) {
 				</span>
 			)}
 			<figcaption className="max-w-20 truncate text-[11px] text-fg-muted">
-				{ROLE_LABEL[reference.role]}
+				{t(ROLE_LABEL[reference.role])}
 			</figcaption>
 		</figure>
 	);
@@ -104,8 +123,9 @@ function Reference({ reference }: { reference: VideoReference }) {
  * than admitting there is none.
  */
 function Working({ job }: { job: VideoJob | undefined }) {
+	const t = useT();
 	const progress = job?.progress ?? 0;
-	const label = job?.status === "in_progress" ? "Generating" : "Queued";
+	const label = job?.status === "in_progress" ? t("Generating") : t("Queued");
 	if (!job || progress <= 0) {
 		return (
 			<div className="flex items-center gap-3">
@@ -142,16 +162,18 @@ export function VideoRunView({
 	onRetry: () => void;
 	onCheck: () => void;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
 	const ready = run.state === "completed" && run.job?.status === "completed";
 	const resumable = run.state === "stopped" && run.job !== undefined;
-	const detail = summary(run);
+	const detail = summary(run, t);
 	return (
 		<section
-			aria-label="Video run"
+			aria-label={t("Video run")}
 			className="flex w-full flex-col gap-4 px-4 last:min-h-[calc(var(--transcript-height,0px)-3.5rem)]"
 		>
 			<article
-				aria-label="You message"
+				aria-label={t("You message")}
 				className="group/message ml-auto flex w-full max-w-[90%] flex-col items-end gap-1"
 			>
 				{run.references.length ? (
@@ -167,15 +189,15 @@ export function VideoRunView({
 				/>
 			</article>
 			<article
-				aria-label="Assistant message"
+				aria-label={t("Assistant message")}
 				className="flex w-full min-w-0 flex-col gap-2"
 			>
 				{run.state === "running" ? <Working job={run.job} /> : null}
 				{run.state === "stopped" ? (
 					<div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
-						<Status tone="muted">Stopped watching</Status>
+						<Status tone="muted">{t("Stopped watching")}</Status>
 						{resumable ? (
-							<span>The job may still be running on the provider.</span>
+							<span>{t("The job may still be running on the provider.")}</span>
 						) : null}
 					</div>
 				) : null}
@@ -190,11 +212,11 @@ export function VideoRunView({
 							src={videoContentUrl(run.job.id)}
 						/>
 						<a
-							aria-label="Download video"
+							aria-label={t("Download video")}
 							className="absolute top-2 right-2 inline-flex size-9 items-center justify-center rounded-xl bg-surface/80 text-fg opacity-0 backdrop-blur transition-opacity group-hover/video:opacity-100 focus-visible:opacity-100"
 							download={`${run.job.id}.mp4`}
 							href={videoContentUrl(run.job.id)}
-							title="Download"
+							title={t("Download")}
 						>
 							<IconDownload aria-hidden className="size-4.5" />
 						</a>
@@ -205,13 +227,13 @@ export function VideoRunView({
 				) : null}
 				<div className="mt-1 -ml-2 flex h-10 shrink-0 items-center gap-0.5 lg:h-8">
 					<Button
-						aria-label="Generate again"
+						aria-label={t("Generate again")}
 						className={MESSAGE_ACTION}
 						disabled={run.state === "running"}
 						mode="icon"
 						onClick={onRetry}
 						size="sm"
-						title="Generate again"
+						title={t("Generate again")}
 						type="button"
 						variant="ghost"
 					>
@@ -219,12 +241,12 @@ export function VideoRunView({
 					</Button>
 					{resumable ? (
 						<Button
-							aria-label="Check this job again"
+							aria-label={t("Check this job again")}
 							className={MESSAGE_ACTION}
 							mode="icon"
 							onClick={onCheck}
 							size="sm"
-							title="Check again"
+							title={t("Check again")}
 							type="button"
 							variant="ghost"
 						>
@@ -238,7 +260,7 @@ export function VideoRunView({
 							run.durationMs === undefined
 								? undefined
 								: duration(run.durationMs),
-							ready ? expiry(run.job) : undefined,
+							ready ? expiry(run.job, t, tag) : undefined,
 						]
 							.filter(Boolean)
 							.join(" · ")}

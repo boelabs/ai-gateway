@@ -56,9 +56,10 @@ Feature-based. **`features/*` never import from each other**; anything two featu
 ```
 src/
   app/            the router; composition only
-    layout.tsx      <html>, fonts, theme, providers
-    auth/           the login screen
-    (dash)/         everything behind a session, under one shell
+    [locale]/       one prerendered shell per language; the segment never shows in the URL
+      layout.tsx      <html>, fonts, theme, providers
+      auth/           the login screen
+      (dash)/         everything behind a session, under one shell
   components/ui/  the Base UI component kit and its theme
   features/       auth · shell · keys · deployments · observability · audit · users · settings · playground
   shared/
@@ -66,8 +67,9 @@ src/
     config/       where the gateway is: server.ts (this process) and browser.ts (the page)
     components/   pickers, paging, search, skeletons and the route boundary
     feedback/     toasts and the confirmation dialog, provided once at the root
+    i18n/         locales, translation and the message catalogs
     lib/
-  proxy.ts        the network boundary: no session cookie, no render
+  proxy.ts        the network boundary: no session cookie, no render; picks the language
 ```
 
 Each feature is split by where its code runs, which is not a style choice — `api.ts` reads cookies
@@ -80,10 +82,24 @@ through `next/headers`, so importing it from a Client Component is a build error
 | `actions.ts` | server (`"use server"`) | anything, including Client Components |
 
 Authentication is decided twice, cheaply and then properly. `src/proxy.ts` turns away anyone without
-a session cookie before a single component renders; `app/(dash)/layout.tsx` then resolves the actual
+a session cookie before a single component renders; `app/[locale]/(dash)/layout.tsx` then resolves the actual
 identity and sends them back if the gateway rejects it. The layout starts that request but never
 awaits it — the promise travels down through context, so the shell stays static and only the parts
 that need an operator wait for one.
+
+## Localization
+
+English, Spanish, Portuguese and Chinese. `src/proxy.ts` takes the language from the
+`ai_gateway_locale` cookie, set only when an operator picks one, then from `Accept-Language`
+(regions are ignored), then falls back to English. Gateway error messages are shown as the gateway
+sends them, in English.
+
+- The English text is the key: `useT()` or `await getT()` from `#i18n`, as in
+  `t("{name} saved", { name })`.
+- A constant declared outside a component is marked with `msg("…")` and translated where it renders.
+- Every new text needs an entry in `shared/i18n/messages/es.ts`, `pt.ts` and `zh.ts`; the type
+  checker rejects a missing one.
+- Numbers and dates take the tag from `useLocaleTag()`.
 
 ## How pages behave
 

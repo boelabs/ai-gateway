@@ -2,6 +2,7 @@ import { Component, memo, type ComponentProps, type ReactNode } from "react";
 import { MarkdownCodeBlock } from "./MarkdownCodeBlock";
 import { Block, Streamdown } from "streamdown";
 import { math } from "@streamdown/math";
+import { useT } from "#i18n";
 
 import {
 	ArrowCounterClockwiseIcon as IconRotate2,
@@ -30,6 +31,15 @@ const icons: ComponentProps<typeof Streamdown>["icons"] = {
 	ZoomOutIcon: IconZoomOut,
 };
 
+function FallbackNote() {
+	const t = useT();
+	return (
+		<p className="mb-2 text-xs text-fg-muted" role="status">
+			{t("Formatting could not load. Showing the original text.")}
+		</p>
+	);
+}
+
 export class MarkdownBoundary extends Component<
 	{ children: ReactNode; text: string },
 	{ failed: boolean }
@@ -41,9 +51,7 @@ export class MarkdownBoundary extends Component<
 	render() {
 		return this.state.failed ? (
 			<div className="w-full min-w-0">
-				<p className="mb-2 text-xs text-fg-muted" role="status">
-					Formatting could not load. Showing the original text.
-				</p>
+				<FallbackNote />
 				<pre className="font-mono text-sm wrap-break-word whitespace-pre-wrap">
 					{this.props.text}
 				</pre>

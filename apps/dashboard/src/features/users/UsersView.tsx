@@ -13,8 +13,10 @@ import { useSession } from "#/features/auth/session.tsx";
 import { SessionsDialog } from "./SessionsDialog.tsx";
 import { PasswordDialog } from "./PasswordDialog.tsx";
 import { EmptyState } from "#/components/ui/page";
+import { msg } from "#/shared/i18n/translate.ts";
 import { Status } from "#/components/ui/status";
 import { Button } from "#/components/ui/button";
+import { useLocaleTag, useT } from "#i18n";
 import { useState } from "react";
 
 import {
@@ -32,6 +34,12 @@ import {
 	updateUserAction,
 } from "./actions.ts";
 
+const ROLE_QUESTIONS = {
+	owner: msg("Make {username} an owner?"),
+	admin: msg("Make {username} an admin?"),
+	viewer: msg("Make {username} a viewer?"),
+} as const;
+
 export function UsersTable({
 	users: loaded,
 	total,
@@ -41,6 +49,8 @@ export function UsersTable({
 	total: number;
 	filters: UsersFilters;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
 	const { set, clear } = useSearchWriter(filters);
 	const { identity } = useSession();
 	const confirm = useConfirm();
@@ -56,12 +66,16 @@ export function UsersTable({
 			return;
 		}
 		const confirmed = await confirm({
-			title: `Make ${user.username} ${role === "owner" ? "an owner" : `a ${role}`}?`,
+			title: t(ROLE_QUESTIONS[role], { username: user.username }),
 			description:
 				role === "owner"
-					? "An owner can manage users and load runtime extensions, which execute code inside the gateway."
-					: "Their open sessions are revoked, so the new role takes effect on their next sign in.",
-			confirmLabel: "Change role",
+					? t(
+							"An owner can manage users and load runtime extensions, which execute code inside the gateway.",
+						)
+					: t(
+							"Their open sessions are revoked, so the new role takes effect on their next sign in.",
+						),
+			confirmLabel: t("Change role"),
 			tone: "primary",
 		});
 		if (!confirmed) {
@@ -70,8 +84,11 @@ export function UsersTable({
 		await act(user.id, {
 			optimistic: { role },
 			action: () => updateUserAction(user.id, { role }),
-			success: `${user.username} is now ${role}`,
-			failure: "The role could not be changed.",
+			success: t("{username} is now {role}", {
+				username: user.username,
+				role: t(role),
+			}),
+			failure: t("The role could not be changed."),
 		});
 	}
 
@@ -79,17 +96,20 @@ export function UsersTable({
 		await act(user.id, {
 			optimistic: { enabled: !user.enabled },
 			action: () => updateUserAction(user.id, { enabled: !user.enabled }),
-			success: `${user.username} ${user.enabled ? "disabled" : "enabled"}`,
-			failure: "The account could not be updated.",
+			success: t(user.enabled ? "{username} disabled" : "{username} enabled", {
+				username: user.username,
+			}),
+			failure: t("The account could not be updated."),
 		});
 	}
 
 	async function remove(user: DashboardUser) {
 		const confirmed = await confirm({
-			title: `Delete ${user.username}?`,
-			description:
+			title: t("Delete {username}?", { username: user.username }),
+			description: t(
 				"Their sessions end immediately and the account is gone. Their past actions stay in the audit trail.",
-			confirmLabel: "Delete operator",
+			),
+			confirmLabel: t("Delete operator"),
 		});
 		if (!confirmed) {
 			return;
@@ -97,30 +117,30 @@ export function UsersTable({
 		await act(user.id, {
 			optimistic: "removed",
 			action: () => deleteUserAction(user.id),
-			success: `${user.username} deleted`,
-			failure: "The operator could not be deleted.",
+			success: t("{username} deleted", { username: user.username }),
+			failure: t("The operator could not be deleted."),
 		});
 	}
 
 	const columns: Column<DashboardUser>[] = [
 		{
 			key: "username",
-			header: "Username",
+			header: t("Username"),
 			render: (user) => <span className="font-medium">{user.username}</span>,
 		},
 		{
 			key: "role",
-			header: "Role",
+			header: t("Role"),
 			render: (user) => (
 				<Select
-					aria-label={`Role for ${user.username}`}
+					aria-label={t("Role for {username}", { username: user.username })}
 					disabled={user.id === identity.user.id}
 					onValueChange={(key) => void changeRole(user, key as Role)}
 					value={user.role}
 				>
 					{ROLES.map((role) => (
 						<SelectItem key={role} value={role}>
-							{ROLE_LABELS[role]}
+							{t(ROLE_LABELS[role])}
 						</SelectItem>
 					))}
 				</Select>
@@ -128,31 +148,31 @@ export function UsersTable({
 		},
 		{
 			key: "state",
-			header: "State",
+			header: t("State"),
 			render: (user) => (
 				<Status tone={user.enabled ? "success" : "neutral"}>
-					{user.enabled ? "Enabled" : "Disabled"}
+					{user.enabled ? t("Enabled") : t("Disabled")}
 				</Status>
 			),
 		},
 		{
 			key: "mustChange",
-			header: "Password",
+			header: t("Password"),
 			render: (user) =>
 				user.mustChangePassword ? (
-					<Status tone="warning">Must change</Status>
+					<Status tone="warning">{t("Must change")}</Status>
 				) : (
 					<Dash />
 				),
 		},
 		{
 			key: "lastLogin",
-			header: "Last login",
+			header: t("Last login"),
 			render: (user) =>
 				user.lastLoginAt ? (
 					// The operator's own timezone, which the server does not have.
 					<span className="text-xs text-fg-muted" suppressHydrationWarning>
-						{new Date(user.lastLoginAt).toLocaleString()}
+						{new Date(user.lastLoginAt).toLocaleString(tag)}
 					</span>
 				) : (
 					<Dash />
@@ -160,7 +180,7 @@ export function UsersTable({
 		},
 		{
 			key: "createdBy",
-			header: "Created by",
+			header: t("Created by"),
 			render: (user) =>
 				user.createdBy ? <Mono>{user.createdBy}</Mono> : <Dash />,
 		},
@@ -176,17 +196,17 @@ export function UsersTable({
 					<RowActions
 						actions={[
 							{
-								label: "Sessions",
+								label: t("Sessions"),
 								icon: <IconUsers aria-hidden className="size-4" />,
 								onSelect: () => setInspecting(user),
 							},
 							{
-								label: "Reset password",
+								label: t("Reset password"),
 								icon: <IconKey aria-hidden className="size-4" />,
 								onSelect: () => setResetting(user),
 							},
 							{
-								label: user.enabled ? "Disable" : "Enable",
+								label: user.enabled ? t("Disable") : t("Enable"),
 								icon: user.enabled ? (
 									<IconBan aria-hidden className="size-4" />
 								) : (
@@ -196,14 +216,14 @@ export function UsersTable({
 								onSelect: () => void toggle(user),
 							},
 							{
-								label: "Delete",
+								label: t("Delete"),
 								icon: <IconTrash aria-hidden className="size-4" />,
 								danger: true,
 								disabled: self,
 								onSelect: () => void remove(user),
 							},
 						]}
-						label={`Actions for ${user.username}`}
+						label={t("Actions for {username}", { username: user.username })}
 					/>
 				);
 			},
@@ -216,28 +236,30 @@ export function UsersTable({
 				<EmptyState
 					description={
 						searched
-							? "Nothing matches the search. Only usernames are searched."
-							: "Only the root operator can sign in. It lives in the environment, not here, so it never appears in this list."
+							? t("Nothing matches the search. Only usernames are searched.")
+							: t(
+									"Only the root operator can sign in. It lives in the environment, not here, so it never appears in this list.",
+								)
 					}
 					icon={searched ? IconSearchX : IconUsers}
-					title={searched ? "No operators match" : "No operators yet"}
+					title={searched ? t("No operators match") : t("No operators yet")}
 				>
 					{searched ? (
 						<Button onClick={() => clear()} variant="secondary">
-							Clear search
+							{t("Clear search")}
 						</Button>
 					) : null}
 				</EmptyState>
 			) : (
 				<>
 					<DataTable
-						caption="Dashboard users"
+						caption={t("Dashboard users")}
 						columns={columns}
 						rowKey={(user) => user.id}
 						rows={users}
 					/>
 					<Pagination
-						label="operators"
+						label={t("operators")}
 						limit={PAGE_SIZE}
 						offset={offset}
 						onOffsetChange={(next) =>
@@ -265,8 +287,10 @@ export function UsersTable({
 					const result = await run(
 						() => setPasswordAction(target.id, password),
 						{
-							success: `Password reset for ${target.username}`,
-							failure: "The password could not be set.",
+							success: t("Password reset for {username}", {
+								username: target.username,
+							}),
+							failure: t("The password could not be set."),
 						},
 					);
 					return result.ok;

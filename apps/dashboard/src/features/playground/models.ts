@@ -1,4 +1,5 @@
 import { type Capability, CAPABILITIES } from "./capabilities.ts";
+import { type Message, msg } from "#/shared/i18n/translate.ts";
 import { SERVICE_MODES, type ServiceMode } from "./api";
 import type { PublicEndpoint } from "./api.ts";
 import { z } from "zod";
@@ -373,7 +374,7 @@ export function parsePublicModels(body: unknown): PlaygroundModel[] {
 /** One entry per capability that has models, in the registry's order, for the picker's groups. */
 export interface CapabilityGroup {
 	capability: Capability;
-	label: string;
+	label: Message;
 	items: ModelChoice[];
 }
 
@@ -496,17 +497,31 @@ export function reasoningEffortsFor(
 export const TUNABLE = [
 	{
 		key: "temperature",
-		label: "Temperature",
+		label: msg("Temperature"),
 		min: 0,
 		max: 2,
 		step: 0.05,
 		fallback: 1,
 	},
-	{ key: "top_p", label: "Top P", min: 0, max: 1, step: 0.05, fallback: 1 },
-	{ key: "top_k", label: "Top K", min: 1, max: 100, step: 1, fallback: 40 },
+	{
+		key: "top_p",
+		label: msg("Top P"),
+		min: 0,
+		max: 1,
+		step: 0.05,
+		fallback: 1,
+	},
+	{
+		key: "top_k",
+		label: msg("Top K"),
+		min: 1,
+		max: 100,
+		step: 1,
+		fallback: 40,
+	},
 	{
 		key: "max_tokens",
-		label: "Max tokens",
+		label: msg("Max tokens"),
 		min: 1,
 		max: 8192,
 		step: 1,
@@ -514,7 +529,7 @@ export const TUNABLE = [
 	},
 	{
 		key: "presence_penalty",
-		label: "Presence penalty",
+		label: msg("Presence penalty"),
 		min: -2,
 		max: 2,
 		step: 0.05,
@@ -522,7 +537,7 @@ export const TUNABLE = [
 	},
 	{
 		key: "frequency_penalty",
-		label: "Frequency penalty",
+		label: msg("Frequency penalty"),
 		min: -2,
 		max: 2,
 		step: 0.05,
@@ -530,7 +545,7 @@ export const TUNABLE = [
 	},
 	{
 		key: "seed",
-		label: "Seed",
+		label: msg("Seed"),
 		min: 0,
 		max: 2_147_483_647,
 		step: 1,
@@ -558,7 +573,7 @@ export function parameterValues(
 }
 export interface Tunable {
 	key: TunableKey;
-	label: string;
+	label: Message;
 	min: number;
 	max: number;
 	step: number;

@@ -4,7 +4,9 @@ import { type DashboardSettings, readNumbers } from "./common.ts";
 import { FormSkeleton } from "#/shared/components/Skeleton";
 import { saveDashboardSettingsAction } from "./actions.ts";
 import { EmptyState } from "#/components/ui/page";
+import { msg } from "#/shared/i18n/translate.ts";
 import { Input } from "#/components/ui/input";
+import { useT } from "#i18n";
 
 import {
 	SettingsCardSkeleton,
@@ -15,50 +17,56 @@ import {
 const FIELDS = [
 	{
 		key: "sessionTtlMinutes",
-		label: "Session lifetime (min)",
-		help: "A session is destroyed at this age no matter how active it has been.",
+		label: msg("Session lifetime (min)"),
+		help: msg(
+			"A session is destroyed at this age no matter how active it has been.",
+		),
 		min: 5,
 		max: 43_200,
 	},
 	{
 		key: "sessionIdleMinutes",
-		label: "Idle window (min)",
-		help: "A session unused for this long stops authenticating.",
+		label: msg("Idle window (min)"),
+		help: msg("A session unused for this long stops authenticating."),
 		min: 5,
 		max: 43_200,
 	},
 	{
 		key: "loginMaxAttempts",
-		label: "Failed logins allowed",
-		help: "Per username and client address; a username or address alone gets ten times as many.",
+		label: msg("Failed logins allowed"),
+		help: msg(
+			"Per username and client address; a username or address alone gets ten times as many.",
+		),
 		min: 1,
 		max: 100,
 	},
 	{
 		key: "loginLockoutMinutes",
-		label: "Lockout (min)",
-		help: "How long that lockout lasts.",
+		label: msg("Lockout (min)"),
+		help: msg("How long that lockout lasts."),
 		min: 1,
 		max: 1440,
 	},
 ] as const;
 
 const SESSIONS: SettingsCopy = {
-	title: "Operator sessions",
-	description:
+	title: msg("Operator sessions"),
+	description: msg(
 		"How long a signed-in operator stays signed in, and what happens after repeated failed logins.",
-	note: "Applies to everyone, including you, within seconds.",
+	),
+	note: msg("Applies to everyone, including you, within seconds."),
 };
 
 function SessionFields({ settings }: { settings: DashboardSettings | null }) {
+	const t = useT();
 	return (
 		<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
 			{FIELDS.map((field) => (
 				<Input
 					defaultValue={settings ? String(settings[field.key]) : ""}
-					description={field.help}
+					description={t(field.help)}
 					key={field.key}
-					label={field.label}
+					label={t(field.label)}
 					max={field.max}
 					min={field.min}
 					name={field.key}
@@ -80,11 +88,14 @@ export function SessionSettings({
 }: {
 	settings: DashboardSettings | null;
 }) {
+	const t = useT();
 	if (!settings) {
 		return (
 			<EmptyState
-				description="Only owners can see and change how operator sessions work."
-				title="Session policy is owner-only"
+				description={t(
+					"Only owners can see and change how operator sessions work.",
+				)}
+				title={t("Session policy is owner-only")}
 			/>
 		);
 	}
@@ -100,7 +111,7 @@ export function SessionSettings({
 					),
 				)
 			}
-			success="Session policy saved"
+			success={t("Session policy saved")}
 		>
 			<SessionFields settings={settings} />
 		</SettingsCard>
@@ -108,8 +119,9 @@ export function SessionSettings({
 }
 
 export function SessionSettingsSkeleton() {
+	const t = useT();
 	return (
-		<div aria-busy="true" aria-label="Loading sessions" role="status">
+		<div aria-busy="true" aria-label={t("Loading sessions")} role="status">
 			<SettingsCardSkeleton copy={SESSIONS}>
 				<FormSkeleton>
 					<SessionFields settings={null} />

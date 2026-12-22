@@ -1,7 +1,8 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePagePathname } from "#/shared/i18n/usePagePathname.ts";
 import { useCallback, useTransition } from "react";
+import { useRouter } from "next/navigation";
 
 /** `undefined`, `null` and `""` all mean "drop this parameter", so "all" reads as absent. */
 export type Query = Record<string, string | number | undefined | null>;
@@ -20,7 +21,7 @@ export type Query = Record<string, string | number | undefined | null>;
  * re-renders — without it, every keystroke in a search field would drop the table to its skeleton.
  */
 export function useSearchWriter(current: Query) {
-	const pathname = usePathname();
+	const pathname = usePagePathname();
 	const router = useRouter();
 	const [pending, startTransition] = useTransition();
 

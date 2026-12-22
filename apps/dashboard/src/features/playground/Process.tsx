@@ -2,12 +2,14 @@
 
 import { ThinkingIndicator } from "#/components/ui/thinking-indicator";
 import { ScrollArea } from "#/components/ui/primitives/scroll-area";
+import { msg, type Translate } from "#/shared/i18n/translate.ts";
 import { SIDE_PANEL_SLOT } from "#/shared/lib/sidePanel";
 import type { PlaygroundMessage } from "./transport";
 import { Button } from "#/components/ui/button";
 import { cn } from "#/shared/lib/classes";
 import { createPortal } from "react-dom";
 import { Markdown } from "./Markdown";
+import { useT } from "#i18n";
 
 import {
 	TraceCollapsibleContent,
@@ -59,10 +61,14 @@ import {
 
 const STEP_ICONS = { reasoning: BrainIcon, tool: WrenchIcon } as const;
 
-const BLOCK_LABELS = { input: "Input", output: "Output", error: "Error" };
+const BLOCK_LABELS = {
+	input: msg("Input"),
+	output: msg("Output"),
+	error: msg("Error"),
+};
 
-function stepsCount(count: number): string {
-	return `${count} ${count === 1 ? "step" : "steps"}`;
+function stepsCount(count: number, t: Translate): string {
+	return count === 1 ? t("1 step") : t("{count} steps", { count });
 }
 
 /* ------------------------------------------------------------------ context */
@@ -114,17 +120,18 @@ function useProcess() {
  * The answer before anything of it arrives: the thinking glyph and phrases that take turns, on the
  * line where the steps will appear, so the first step takes over without anything moving.
  */
-export function MessageLoading({
-	words = WAITING_PHRASES,
-}: {
-	words?: readonly string[];
-}) {
+export function MessageLoading({ words }: { words?: readonly string[] }) {
+	const t = useT();
+	const waiting = useMemo(
+		() => WAITING_PHRASES.map((phrase) => t(phrase)),
+		[t],
+	);
 	return (
 		<div
 			className="flex w-full items-start py-1.5 text-base"
 			data-role="waiting"
 		>
-			<ThinkingIndicator words={words} />
+			<ThinkingIndicator words={words ?? waiting} />
 		</div>
 	);
 }
@@ -152,22 +159,23 @@ export function ProcessRow({
 	/** And what arrives now is the answer's text. */
 	isWriting: boolean;
 }) {
+	const t = useT();
 	const { target, openProcess, closeProcess } = useProcess();
 	const running = runningStep(steps);
 	const last = steps.at(-1);
 	let working: readonly string[] | null = null;
 	if (running) {
-		working = stepPhrases(running);
+		working = stepPhrases(running, t);
 	} else if (isWriting) {
-		working = ["Writing the answer"];
+		working = [t("Writing the answer")];
 	} else if (isLive && last) {
 		// Between two steps nothing runs yet; the last one keeps the line until the next arrives.
-		working = stepPhrases(last);
+		working = stepPhrases(last, t);
 	}
 	const isOpen = target?.messageId === messageId;
 	const doneLabel = interrupted
-		? `Stopped after ${stepsCount(steps.length)}`
-		: `Done in ${stepsCount(steps.length)}`;
+		? t("Stopped after {value}", { value: stepsCount(steps.length, t) })
+		: t("Done in {value}", { value: stepsCount(steps.length, t) });
 	if (!last) {
 		return null;
 	}
@@ -254,13 +262,14 @@ export function ProcessTrace({ steps }: { steps: readonly Step[] }) {
 }
 
 function StepLine({ step }: { step: Step }) {
+	const t = useT();
 	const StepIcon = STEP_ICONS[step.kind];
 	return (
 		<TraceLine status={step.status === "done" ? undefined : step.status}>
 			<TraceIcon>
 				<StepIcon />
 			</TraceIcon>
-			<TraceTitle>{stepTitle(step)}</TraceTitle>
+			<TraceTitle>{stepTitle(step, t)}</TraceTitle>
 		</TraceLine>
 	);
 }
@@ -272,6 +281,7 @@ function StepBlocks({
 	blocks: readonly StepBlock[];
 	streaming: boolean;
 }) {
+	const t = useT();
 	return (
 		<div className="flex min-w-0 flex-col gap-3 text-sm">
 			{blocks.map((block) =>
@@ -290,7 +300,7 @@ function StepBlocks({
 								block.label === "error" && "text-destructive-foreground",
 							)}
 						>
-							{BLOCK_LABELS[block.label]}
+							{t(BLOCK_LABELS[block.label])}
 						</figcaption>
 						{/* The box sits outside the fade, so only the text fades at its edges. */}
 						<ScrollArea
@@ -343,6 +353,7 @@ export function ProcessPanel({
 }: {
 	messages: readonly PlaygroundMessage[];
 }) {
+	const t = useT();
 	const { target, closeProcess } = useProcess();
 	const isSide = useMediaQuery(SIDE_PANEL_QUERY, true);
 	// The side panel keeps the answer it showed while it slides closed.
@@ -382,7 +393,7 @@ export function ProcessPanel({
 		}
 	}, [target]);
 
-	const description = stepsCount(steps.length);
+	const description = stepsCount(steps.length, t);
 	// Keyed by the answer: a step folded in one answer must not fold the step at the same place in
 	// the next one opened.
 	const trace = <ProcessTrace key={message?.id} steps={steps} />;
@@ -399,7 +410,7 @@ export function ProcessPanel({
 			>
 				<SheetPopup className="h-[85dvh] max-h-[85dvh]" side="bottom">
 					<SheetHeader>
-						<SheetTitle>Process</SheetTitle>
+						<SheetTitle>{t("Process")}</SheetTitle>
 						<SheetDescription>{description}</SheetDescription>
 					</SheetHeader>
 					<ScrollArea className="min-h-0 flex-1" scrollFade>
@@ -438,14 +449,14 @@ export function ProcessPanel({
 				<header className="flex shrink-0 items-center justify-between gap-2 border-b pb-3 *:h-10">
 					<div className="flex min-w-0 items-center gap-2 px-2">
 						<h2 className="text-sm font-medium" id="process-panel-title">
-							Process
+							{t("Process")}
 						</h2>
 						<span className="text-xs text-muted-foreground tabular-nums">
 							{description}
 						</span>
 					</div>
 					<Button
-						aria-label="Close the process"
+						aria-label={t("Close the process")}
 						className="size-10 shrink-0 text-muted-foreground hover:text-foreground"
 						mode="icon"
 						onClick={closeProcess}

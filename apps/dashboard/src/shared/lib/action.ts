@@ -1,4 +1,6 @@
 import { unstable_rethrow as rethrowFrameworkError } from "next/navigation";
+import type { Message } from "#/shared/i18n/translate.ts";
+import { requestT } from "#/shared/i18n/request.ts";
 import { ApiError } from "#/shared/api/errors.ts";
 
 /**
@@ -46,7 +48,12 @@ export async function attempt<T>(
 		if (cause instanceof Error && cause.message) {
 			return { ok: false, message: cause.message, status: null, code: null };
 		}
-		return { ok: false, message: fallback, status: null, code: null };
+		return {
+			ok: false,
+			message: (await requestT())(fallback as Message),
+			status: null,
+			code: null,
+		};
 	}
 }
 

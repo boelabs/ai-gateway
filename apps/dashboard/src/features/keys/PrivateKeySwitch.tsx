@@ -1,6 +1,7 @@
 "use client";
 
 import { RadioCard, RadioGroup } from "#/components/ui/radio";
+import { useT } from "#i18n";
 
 const STORED = "stored";
 const PRIVATE = "private";
@@ -19,22 +20,25 @@ export function PrivateKeySwitch({
 	disabled?: boolean;
 	onCheckedChange: (checked: boolean) => void;
 }) {
+	const t = useT();
 	return (
 		<RadioGroup
-			aria-label="Secret storage"
+			aria-label={t("Secret storage")}
 			className="grid gap-3 sm:grid-cols-2"
 			{...(disabled === undefined ? {} : { disabled })}
 			onValueChange={(value) => onCheckedChange(value === PRIVATE)}
 			value={checked ? PRIVATE : STORED}
 		>
 			<RadioCard
-				description="Stored encrypted, so you can copy it again later."
-				title="Copyable"
+				description={t("Stored encrypted, so you can copy it again later.")}
+				title={t("Copyable")}
 				value={STORED}
 			/>
 			<RadioCard
-				description="Shown once and never stored. Losing it means regenerating the key."
-				title="Show once"
+				description={t(
+					"Shown once and never stored. Losing it means regenerating the key.",
+				)}
+				title={t("Show once")}
 				value={PRIVATE}
 			/>
 		</RadioGroup>

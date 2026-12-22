@@ -14,10 +14,12 @@ import { useRefresh } from "#/shared/lib/useRefresh.ts";
 import { deleteToolProviderAction } from "./actions.ts";
 import { Panel } from "#/shared/components/Panel.tsx";
 import { EmptyState } from "#/components/ui/page";
+import { msg } from "#/shared/i18n/translate.ts";
 import { Button } from "#/components/ui/button";
 import { Badge } from "#/components/ui/badge";
 import { Input } from "#/components/ui/input";
 import { useState } from "react";
+import { useT } from "#i18n";
 
 import {
 	type ServerToolSettings,
@@ -53,13 +55,20 @@ import {
 } from "#/shared/components/Skeleton";
 
 const SERVING: SettingsCopy = {
-	title: "Server tools",
-	description:
+	title: msg("Server tools"),
+	description: msg(
 		"Web search, web fetch and code execution for any model: the model's provider runs them when it can, the gateway otherwise.",
+	),
 	note: "",
 };
 
-const HEADERS = ["Name", "Runs", "Key", "Cost per call", ""] as const;
+const HEADERS = [
+	msg("Name"),
+	msg("Runs"),
+	msg("Key"),
+	msg("Cost per call"),
+	"",
+] as const;
 const NONE = "none";
 
 function KindFields({
@@ -73,30 +82,31 @@ function KindFields({
 	providers: readonly ToolProvider[];
 	editable: boolean;
 }) {
+	const t = useT();
 	const current = settings[kind];
 	const options = providers.filter((provider) => provider.kind === kind);
 	return (
 		<div className="grid gap-4 sm:grid-cols-[1fr_1fr]">
 			<Select
 				defaultValue={current?.mode ?? "native_first"}
-				description={KIND_DESCRIPTIONS[kind]}
+				description={t(KIND_DESCRIPTIONS[kind])}
 				disabled={!editable}
-				label={KIND_LABELS[kind]}
+				label={t(KIND_LABELS[kind])}
 				name={`${kind}:mode`}
 			>
 				{SERVER_TOOL_MODES.map((mode) => (
 					<SelectItem key={mode} value={mode}>
-						{MODE_LABELS[mode]}
+						{t(MODE_LABELS[mode])}
 					</SelectItem>
 				))}
 			</Select>
 			<Select
 				defaultValue={current?.providerId ?? NONE}
 				disabled={!editable}
-				label="Run in the gateway with"
+				label={t("Run in the gateway with")}
 				name={`${kind}:provider`}
 			>
-				<SelectItem value={NONE}>{NO_PROVIDER_LABEL[kind]}</SelectItem>
+				<SelectItem value={NONE}>{t(NO_PROVIDER_LABEL[kind])}</SelectItem>
 				{options.map((provider) => (
 					<SelectItem key={provider.id} value={provider.id}>
 						{provider.name}
@@ -112,6 +122,7 @@ function ServingFields(props: {
 	providers: readonly ToolProvider[];
 	editable: boolean;
 }) {
+	const t = useT();
 	return (
 		<div className="flex flex-col gap-5">
 			{SERVER_TOOL_KINDS.map((kind) => (
@@ -120,9 +131,9 @@ function ServingFields(props: {
 			<Input
 				className="sm:max-w-60"
 				defaultValue={String(props.settings.maxRounds ?? DEFAULT_ROUNDS)}
-				description="Model calls one request may spend on gateway tools."
+				description={t("Model calls one request may spend on gateway tools.")}
 				disabled={!props.editable}
-				label="Rounds per request"
+				label={t("Rounds per request")}
 				max={20}
 				min={1}
 				name="maxRounds"
@@ -161,6 +172,7 @@ export function ServerToolsSettings({
 	providers: ToolProvider[];
 	types: ToolProviderType[];
 }) {
+	const t = useT();
 	const { can } = useSession();
 	const { refresh } = useRefresh();
 	const confirm = useConfirm();
@@ -179,10 +191,11 @@ export function ServerToolsSettings({
 
 	async function remove(row: ToolProvider) {
 		const confirmed = await confirm({
-			title: `Remove ${row.name}?`,
-			description:
+			title: t("Remove {name}?", { name: row.name }),
+			description: t(
 				"Requests that it served are then served by the model's provider only, or by the built-in fetcher for web fetch.",
-			confirmLabel: "Remove provider",
+			),
+			confirmLabel: t("Remove provider"),
 		});
 		if (!confirmed) {
 			return;
@@ -190,8 +203,8 @@ export function ServerToolsSettings({
 		await act(row.id, {
 			optimistic: "removed",
 			action: () => deleteToolProviderAction(row.id),
-			success: `${row.name} removed`,
-			failure: "The tool provider could not be removed.",
+			success: t("{name} removed", { name: row.name }),
+			failure: t("The tool provider could not be removed."),
 		});
 	}
 
@@ -202,7 +215,9 @@ export function ServerToolsSettings({
 			render: (row) => (
 				<span className="flex items-center gap-2 font-medium">
 					{row.name}
-					{row.enabled ? null : <Badge variant="outlined">Disabled</Badge>}
+					{row.enabled ? null : (
+						<Badge variant="outlined">{t("Disabled")}</Badge>
+					)}
 				</span>
 			),
 		},
@@ -210,13 +225,13 @@ export function ServerToolsSettings({
 			key: "runs",
 			header: HEADERS[1],
 			render: (row) =>
-				`${typeLabel(row.providerKey)} · ${row.kind ? KIND_LABELS[row.kind] : "Unknown"}`,
+				`${typeLabel(row.providerKey)} · ${t(row.kind ? KIND_LABELS[row.kind] : "Unknown")}`,
 		},
 		{
 			key: "key",
 			header: HEADERS[2],
 			render: (row) => (
-				<Mono>{row.hint.apiKey ? `…${row.hint.apiKey}` : "Saved"}</Mono>
+				<Mono>{row.hint.apiKey ? `…${row.hint.apiKey}` : t("Saved")}</Mono>
 			),
 		},
 		{
@@ -224,7 +239,7 @@ export function ServerToolsSettings({
 			header: HEADERS[3],
 			render: (row) =>
 				row.centsPerCall == null ? (
-					<span className="text-muted-foreground">Not priced</span>
+					<span className="text-muted-foreground">{t("Not priced")}</span>
 				) : (
 					`${row.centsPerCall}¢`
 				),
@@ -238,18 +253,18 @@ export function ServerToolsSettings({
 					<RowActions
 						actions={[
 							{
-								label: "Edit",
+								label: t("Edit"),
 								icon: <IconEdit aria-hidden className="size-4" />,
 								onSelect: () => setDialog({ editing: row }),
 							},
 							{
-								label: "Delete",
+								label: t("Delete"),
 								icon: <IconTrash aria-hidden className="size-4" />,
 								danger: true,
 								onSelect: () => void remove(row),
 							},
 						]}
-						label={`Actions for ${row.name}`}
+						label={t("Actions for {name}", { name: row.name })}
 					/>
 				) : null,
 		},
@@ -263,7 +278,7 @@ export function ServerToolsSettings({
 				onSave={(form) =>
 					saveRouterSettingsAction({ serverTools: readServing(form) })
 				}
-				success="Server tools saved"
+				success={t("Server tools saved")}
 			>
 				{/* Remounted when the stored settings change, so each select starts from them. */}
 				<ServingFields
@@ -283,23 +298,27 @@ export function ServerToolsSettings({
 							variant="secondary"
 						>
 							<IconPlus aria-hidden className="size-4" />
-							New provider
+							{t("New provider")}
 						</Button>
 					) : null
 				}
-				description="Search APIs, page readers and code sandboxes the gateway calls."
+				description={t(
+					"Search APIs, page readers and code sandboxes the gateway calls.",
+				)}
 				flush={rows.length > 0}
-				title="Tool providers"
+				title={t("Tool providers")}
 			>
 				{rows.length === 0 ? (
 					<EmptyState
-						description="Add Exa, Tavily, Brave or Perplexity to give every model web search."
+						description={t(
+							"Add Exa, Tavily, Brave or Perplexity to give every model web search.",
+						)}
 						framed={false}
-						title="No tool providers"
+						title={t("No tool providers")}
 					/>
 				) : (
 					<DataTable
-						caption="Tool providers"
+						caption={t("Tool providers")}
 						columns={columns}
 						rowKey={(row) => row.id}
 						rows={rows}
@@ -313,7 +332,7 @@ export function ServerToolsSettings({
 				onClose={() => setDialog(null)}
 				onSaved={() => {
 					refresh();
-					notify.success("Tool provider saved");
+					notify.success(t("Tool provider saved"));
 				}}
 				open={dialog !== null}
 				types={types.filter(
@@ -325,10 +344,11 @@ export function ServerToolsSettings({
 }
 
 export function ServerToolsSettingsSkeleton() {
+	const t = useT();
 	return (
 		<div
 			aria-busy="true"
-			aria-label="Loading server tools"
+			aria-label={t("Loading server tools")}
 			className="flex flex-col gap-6"
 			role="status"
 		>

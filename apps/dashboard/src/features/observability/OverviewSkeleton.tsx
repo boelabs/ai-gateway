@@ -2,6 +2,7 @@ import { TextSkeleton } from "#/shared/components/TextSkeleton";
 import { ToggleGroup } from "#/components/ui/toggle-group";
 import { Panel } from "#/shared/components/Panel";
 import { Toggle } from "#/components/ui/toggle";
+import { useT } from "#i18n";
 
 import {
 	StatGridSkeleton,
@@ -23,10 +24,11 @@ import {
  * of the boxes change, and nothing on the page moves.
  */
 export function OverviewSkeleton() {
+	const t = useT();
 	return (
 		<div
 			aria-busy="true"
-			aria-label="Loading overview"
+			aria-label={t("Loading overview")}
 			className="flex flex-col gap-6"
 			role="status"
 		>
@@ -50,13 +52,14 @@ export function CacheUsageSkeleton({
 }: {
 	upstream?: boolean;
 }) {
+	const t = useT();
 	return (
 		<Panel
 			action={
 				upstream ? null : (
 					<GhostSkeleton>
 						<ToggleGroup value={[]}>
-							{["By model", "By key"].map((option) => (
+							{[t("By model"), t("By key")].map((option) => (
 								<Toggle
 									disabled
 									key={option}
@@ -73,10 +76,10 @@ export function CacheUsageSkeleton({
 			}
 			description={
 				upstream
-					? "Prompt cache across every deployment attempt, retries included."
-					: "Prompt cache across recorded requests."
+					? t("Prompt cache across every deployment attempt, retries included.")
+					: t("Prompt cache across recorded requests.")
 			}
-			title={<h2>{upstream ? "Provider cache" : "Input tokens"}</h2>}
+			title={<h2>{upstream ? t("Provider cache") : t("Input tokens")}</h2>}
 		>
 			<div className="flex flex-col gap-5">
 				<div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">

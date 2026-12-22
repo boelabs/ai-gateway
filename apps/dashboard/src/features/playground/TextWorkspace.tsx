@@ -1,5 +1,6 @@
 "use client";
 
+import { type Message, msg } from "#/shared/i18n/translate.ts";
 import { Select, SelectItem } from "#/components/ui/select";
 import { NumberField } from "#/components/ui/number-field";
 import { defaultEffort, ModelSelect } from "./ModelSelect";
@@ -7,6 +8,7 @@ import { buttonStyles } from "#/components/ui/button";
 import { Textarea } from "#/components/ui/textarea";
 import { ChatSession } from "./ChatSession";
 import { Tabs } from "#/components/ui/tabs";
+import { useT, useLocaleTag } from "#i18n";
 
 import {
 	type PlaygroundModel,
@@ -48,11 +50,11 @@ import {
 } from "react";
 
 /** How each service mode reads in the picker; the gateway docs hold the per-provider detail. */
-const SERVICE_MODE_LABELS: Record<ServiceMode | "standard", string> = {
-	standard: "Standard",
-	fast: "Fast — faster output, premium price",
-	priority: "Priority — reserved capacity, premium price",
-	flex: "Flex — cheaper and slower, may be unavailable",
+const SERVICE_MODE_LABELS: Record<ServiceMode | "standard", Message> = {
+	standard: msg("Standard"),
+	fast: msg("Fast — faster output, premium price"),
+	priority: msg("Priority — reserved capacity, premium price"),
+	flex: msg("Flex — cheaper and slower, may be unavailable"),
 };
 
 /**
@@ -213,6 +215,8 @@ function SettingsDialog({
 	setParameter: (key: string, value: number | null) => void;
 	tunables: ReturnType<typeof tunablesFor>;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
 	const advancedControls = TUNABLE.filter(
 		(control) =>
 			supports(model, control.key, endpoint) &&
@@ -224,9 +228,9 @@ function SettingsDialog({
 		<DialogRoot onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="md:w-xl" layout="sectioned">
 				<DialogHeader>
-					<DialogTitle>Settings</DialogTitle>
+					<DialogTitle>{t("Settings")}</DialogTitle>
 					<DialogDescription>
-						Only what this model supports over this transport.
+						{t("Only what this model supports over this transport.")}
 					</DialogDescription>
 				</DialogHeader>
 				<DialogBody>
@@ -237,7 +241,7 @@ function SettingsDialog({
 					 * the composer.
 					 */}
 					<Select
-						label="Transport"
+						label={t("Transport")}
 						onValueChange={(value) => {
 							if (isPublicEndpoint(value)) {
 								onEndpoint(value);
@@ -257,7 +261,7 @@ function SettingsDialog({
 					 */}
 					{model.serviceModes.length > 0 ? (
 						<Select
-							label="Service tier"
+							label={t("Service tier")}
 							onValueChange={(value) => {
 								const mode = model.serviceModes.find(
 									(entry) => entry === value,
@@ -271,7 +275,7 @@ function SettingsDialog({
 						>
 							{(["standard", ...model.serviceModes] as const).map((mode) => (
 								<SelectItem key={mode} value={mode}>
-									{SERVICE_MODE_LABELS[mode]}
+									{t(SERVICE_MODE_LABELS[mode])}
 								</SelectItem>
 							))}
 						</Select>
@@ -279,14 +283,14 @@ function SettingsDialog({
 					<Tabs.Root defaultValue="generation">
 						<Tabs.List className="w-full">
 							<Tabs.Tab className="flex-1" value="generation">
-								Generation
+								{t("Generation")}
 							</Tabs.Tab>
 							<Tabs.Tab className="flex-1" value="instructions">
-								Instructions
+								{t("Instructions")}
 							</Tabs.Tab>
 							{hasAdvanced ? (
 								<Tabs.Tab className="flex-1" value="advanced">
-									Advanced
+									{t("Advanced")}
 								</Tabs.Tab>
 							) : null}
 						</Tabs.List>
@@ -308,28 +312,32 @@ function SettingsDialog({
 											className="text-sm font-medium"
 											htmlFor={`playground-${control.key}`}
 										>
-											{control.label}
+											{t(control.label)}
 										</label>
 									</NumberField.ScrubArea>
 									<NumberField.Group>
 										<NumberField.Decrement
-											aria-label={`Decrease ${control.label}`}
+											aria-label={t("Decrease {label}", {
+												label: t(control.label),
+											})}
 										/>
 										<NumberField.Input
 											id={`playground-${control.key}`}
 											placeholder={
 												endpoint === "messages" && control.key === "max_tokens"
 													? String(control.fallback)
-													: "Default"
+													: t("Default")
 											}
 										/>
 										<NumberField.Increment
-											aria-label={`Increase ${control.label}`}
+											aria-label={t("Increase {label}", {
+												label: t(control.label),
+											})}
 										/>
 									</NumberField.Group>
 									<p className="text-xs text-fg-muted">
-										{control.min.toLocaleString()} -{" "}
-										{control.max.toLocaleString()}
+										{control.min.toLocaleString(tag)} -{" "}
+										{control.max.toLocaleString(tag)}
 									</p>
 								</NumberField.Root>
 							))}
@@ -339,14 +347,14 @@ function SettingsDialog({
 							value="instructions"
 						>
 							<Textarea
-								label="System prompt"
+								label={t("System prompt")}
 								onChange={(event) =>
 									setSettings((current) => ({
 										...current,
 										systemPrompt: event.target.value,
 									}))
 								}
-								placeholder="Optional instructions"
+								placeholder={t("Optional instructions")}
 								rows={6}
 								value={settings.systemPrompt}
 							/>
@@ -358,7 +366,7 @@ function SettingsDialog({
 									return values.length ? (
 										<Select
 											key={control.key}
-											label={control.label}
+											label={t(control.label)}
 											onValueChange={(value) =>
 												setParameter(
 													control.key,
@@ -372,7 +380,7 @@ function SettingsDialog({
 												"default"
 											}
 										>
-											<SelectItem value="default">Default</SelectItem>
+											<SelectItem value="default">{t("Default")}</SelectItem>
 											{values.map((value) => (
 												<SelectItem key={value} value={String(value)}>
 													{value}
@@ -383,14 +391,14 @@ function SettingsDialog({
 								})}
 								{hasStop ? (
 									<Textarea
-										label="Stop sequences"
+										label={t("Stop sequences")}
 										onChange={(event) =>
 											setSettings((current) => ({
 												...current,
 												stopSequences: event.target.value.split("\n"),
 											}))
 										}
-										placeholder="One sequence per line"
+										placeholder={t("One sequence per line")}
 										rows={3}
 										value={settings.stopSequences.join("\n")}
 									/>
@@ -403,7 +411,7 @@ function SettingsDialog({
 					<DialogClose
 						className={buttonStyles({ variant: "primary", size: "sm" })}
 					>
-						Done
+						{t("Done")}
 					</DialogClose>
 				</DialogFooter>
 			</DialogContent>

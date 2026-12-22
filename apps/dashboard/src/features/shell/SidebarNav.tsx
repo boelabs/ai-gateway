@@ -1,10 +1,11 @@
 "use client";
 
+import { usePagePathname } from "#/shared/i18n/usePagePathname.ts";
 import { useSession } from "#/features/auth/session.tsx";
-import { usePathname } from "next/navigation";
 import { PinnedPages } from "./RecentPages";
 import type { ReactNode } from "react";
 import { Fragment } from "react";
+import { useT } from "#i18n";
 import Link from "next/link";
 
 import {
@@ -19,7 +20,7 @@ import {
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 	// Suspends here, inside the shell's own boundary, until the gateway answers with the identity.
 	const { can } = useSession();
-	const pathname = usePathname();
+	const pathname = usePagePathname();
 	return (
 		<NavGroups
 			groups={visibleNavigation(can)}
@@ -59,12 +60,13 @@ function NavGroups({
 	pinned?: ReactNode;
 	onNavigate?: (() => void) | undefined;
 }) {
+	const t = useT();
 	return groups.map((group, index) => (
 		<Fragment key={group.label ?? "main"}>
 			<div className="flex flex-col gap-0.5">
 				{group.label ? (
 					<p className="px-2 pb-1 text-xs font-medium text-muted-foreground">
-						{group.label}
+						{t(group.label)}
 					</p>
 				) : null}
 				{group.items.map((item) => (
@@ -91,6 +93,7 @@ function NavLink({
 	current: boolean;
 	onNavigate?: (() => void) | undefined;
 }) {
+	const t = useT();
 	const Icon = item.icon;
 	return (
 		<Link
@@ -100,7 +103,7 @@ function NavLink({
 			onClick={onNavigate}
 		>
 			<Icon aria-hidden="true" />
-			<span className="min-w-0 truncate">{item.label}</span>
+			<span className="min-w-0 truncate">{t(item.label)}</span>
 		</Link>
 	);
 }

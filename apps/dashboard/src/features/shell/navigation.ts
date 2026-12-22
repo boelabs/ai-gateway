@@ -1,5 +1,7 @@
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { Permission } from "#/features/auth/common.ts";
+import type { Message } from "#/shared/i18n/translate.ts";
+import { msg } from "#/shared/i18n/translate.ts";
 
 import {
 	SlidersHorizontalIcon as SlidersHorizontal,
@@ -21,7 +23,7 @@ export const NAV_ROW =
 
 export interface NavItem {
 	href: string;
-	label: string;
+	label: Message;
 	icon: PhosphorIcon;
 	/** Every permission listed must be granted for the item to appear. */
 	requires: Permission[];
@@ -32,7 +34,7 @@ export interface NavItem {
 }
 
 export interface NavGroup {
-	label: string | null;
+	label: Message | null;
 	items: NavItem[];
 }
 
@@ -48,7 +50,7 @@ export const NAVIGATION: NavGroup[] = [
 		items: [
 			{
 				href: "/",
-				label: "Overview",
+				label: msg("Overview"),
 				icon: ChartLine,
 				requires: ["usage:read"],
 				exact: true,
@@ -56,7 +58,7 @@ export const NAVIGATION: NavGroup[] = [
 			},
 			{
 				href: "/metrics",
-				label: "Metrics",
+				label: msg("Metrics"),
 				icon: ChartColumn,
 				requires: ["usage:read"],
 				key: "x",
@@ -64,39 +66,39 @@ export const NAVIGATION: NavGroup[] = [
 		],
 	},
 	{
-		label: "Gateway",
+		label: msg("Gateway"),
 		items: [
 			{
 				href: "/models",
-				label: "Models",
+				label: msg("Models"),
 				icon: Boxes,
 				requires: ["deployments:read"],
 				key: "m",
 			},
 			{
 				href: "/keys",
-				label: "API keys",
+				label: msg("API keys"),
 				icon: KeyRound,
 				requires: ["keys:read"],
 				key: "k",
 			},
 			{
 				href: "/credentials",
-				label: "Credentials",
+				label: msg("Credentials"),
 				icon: Vault,
 				requires: ["deployments:read"],
 				key: "c",
 			},
 			{
 				href: "/playground",
-				label: "Playground",
+				label: msg("Playground"),
 				icon: MessagesSquare,
 				requires: ["inference:use"],
 				key: "p",
 			},
 			{
 				href: "/logs",
-				label: "Logs",
+				label: msg("Logs"),
 				icon: ScrollText,
 				requires: ["logs:read"],
 				key: "l",
@@ -104,32 +106,32 @@ export const NAVIGATION: NavGroup[] = [
 		],
 	},
 	{
-		label: "Administration",
+		label: msg("Administration"),
 		items: [
 			{
 				href: "/extensions",
-				label: "Extensions",
+				label: msg("Extensions"),
 				icon: Plug,
 				requires: ["settings:read"],
 				key: "e",
 			},
 			{
 				href: "/settings",
-				label: "Settings",
+				label: msg("Settings"),
 				icon: SlidersHorizontal,
 				requires: ["settings:read"],
 				key: ",",
 			},
 			{
 				href: "/users",
-				label: "Users",
+				label: msg("Users"),
 				icon: Users,
 				requires: ["users:manage"],
 				key: "u",
 			},
 			{
 				href: "/audit",
-				label: "Audit",
+				label: msg("Audit"),
 				icon: ShieldCheck,
 				requires: ["audit:read"],
 				key: "a",
@@ -140,30 +142,30 @@ export const NAVIGATION: NavGroup[] = [
 
 /** What the command palette and `c` then a letter create, for the roles that may. */
 export interface CreateAction extends NavItem {
-	command: string;
+	command: Message;
 }
 
 export const CREATE_ACTIONS: CreateAction[] = [
 	{
 		href: "/models/new",
-		label: "Deployment",
-		command: "Create deployment",
+		label: msg("Deployment"),
+		command: msg("Create deployment"),
 		icon: Boxes,
 		requires: ["deployments:write"],
 		key: "d",
 	},
 	{
 		href: "/keys/new",
-		label: "API key",
-		command: "Create API key",
+		label: msg("API key"),
+		command: msg("Create API key"),
 		icon: KeyRound,
 		requires: ["keys:write"],
 		key: "k",
 	},
 	{
 		href: "/credentials/new",
-		label: "Credential",
-		command: "Create credential",
+		label: msg("Credential"),
+		command: msg("Create credential"),
 		icon: Vault,
 		requires: ["deployments:write"],
 		key: "c",

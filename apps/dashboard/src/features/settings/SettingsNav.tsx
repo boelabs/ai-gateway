@@ -1,10 +1,13 @@
 "use client";
 
+import { usePagePathname } from "#/shared/i18n/usePagePathname.ts";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { Permission } from "#/features/auth/common.ts";
+import type { Message } from "#/shared/i18n/translate.ts";
 import { useSession } from "#/features/auth/session.tsx";
-import { usePathname } from "next/navigation";
+import { msg } from "#/shared/i18n/translate.ts";
 import { useEffect, useRef } from "react";
+import { useT } from "#i18n";
 import Link from "next/link";
 
 import {
@@ -18,7 +21,7 @@ import {
 
 interface SettingsSection {
 	href: string;
-	label: string;
+	label: Message;
 	icon: PhosphorIcon;
 	/** Every permission listed must be granted for the section to appear. */
 	requires: Permission[];
@@ -28,43 +31,43 @@ interface SettingsSection {
  * Sections by what they configure: the gateway every request goes through, or this dashboard.
  * Settings itself needs `settings:read`, so a section listing only that needs nothing more.
  */
-const SETTINGS_GROUPS: { label: string; sections: SettingsSection[] }[] = [
+const SETTINGS_GROUPS: { label: Message; sections: SettingsSection[] }[] = [
 	{
-		label: "Gateway",
+		label: msg("Gateway"),
 		sections: [
-			{ href: "/settings", label: "Routing", icon: Route, requires: [] },
+			{ href: "/settings", label: msg("Routing"), icon: Route, requires: [] },
 			{
 				href: "/settings/timeouts",
-				label: "Timeouts",
+				label: msg("Timeouts"),
 				icon: TimerReset,
 				requires: [],
 			},
 			{
 				href: "/settings/fallbacks",
-				label: "Fallbacks",
+				label: msg("Fallbacks"),
 				icon: GitFork,
 				requires: [],
 			},
 			{
 				href: "/settings/server-tools",
-				label: "Server tools",
+				label: msg("Server tools"),
 				icon: Wrench,
 				requires: [],
 			},
 			{
 				href: "/settings/cache",
-				label: "Response cache",
+				label: msg("Response cache"),
 				icon: DatabaseZap,
 				requires: ["settings:write"],
 			},
 		],
 	},
 	{
-		label: "Dashboard",
+		label: msg("Dashboard"),
 		sections: [
 			{
 				href: "/settings/sessions",
-				label: "Sessions",
+				label: msg("Sessions"),
 				icon: LockKeyhole,
 				requires: ["users:manage"],
 			},
@@ -96,10 +99,11 @@ export function SettingsNavFallback() {
 }
 
 function SectionList({ groups }: { groups: ReturnType<typeof visibleGroups> }) {
-	const pathname = usePathname();
+	const t = useT();
+	const pathname = usePagePathname();
 	return (
 		<nav
-			aria-label="Settings sections"
+			aria-label={t("Settings sections")}
 			className="-mx-4 [scrollbar-width:none] overflow-x-auto px-4 sm:-mx-6 sm:px-6 lg:sticky lg:top-6 lg:mx-0 lg:self-start lg:overflow-visible lg:px-0"
 		>
 			{/* Phones: one row, groups apart by a hairline. Wide screens: a column of titled groups. */}
@@ -110,7 +114,7 @@ function SectionList({ groups }: { groups: ReturnType<typeof visibleGroups> }) {
 						key={group.label}
 					>
 						<h2 className="hidden px-2.5 pb-1 text-xs font-medium text-muted-foreground lg:block">
-							{group.label}
+							{t(group.label)}
 						</h2>
 						<ul className="flex gap-1 lg:flex-col">
 							{group.sections.map((section) => (
@@ -137,6 +141,7 @@ function SectionLink({
 	section: SettingsSection;
 	active: boolean;
 }) {
+	const t = useT();
 	const ref = useRef<HTMLAnchorElement>(null);
 	// In a row that scrolls sideways (phones), the open section is brought into view, not cut off.
 	useEffect(() => {
@@ -153,7 +158,7 @@ function SectionLink({
 			ref={ref}
 		>
 			<Icon aria-hidden="true" />
-			{section.label}
+			{t(section.label)}
 		</Link>
 	);
 }

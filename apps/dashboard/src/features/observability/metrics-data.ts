@@ -1,4 +1,5 @@
 import { resolveRange, DAY } from "#/shared/lib/range.ts";
+import { numberFormat } from "#/shared/i18n/format.ts";
 import type { DetailedMetrics } from "./api";
 import { z } from "zod/v4";
 
@@ -45,13 +46,11 @@ export function metricsWindow(search: MetricsSearch, now = new Date()) {
 	return { start, end, bucket };
 }
 
-export const count = new Intl.NumberFormat("en-US");
-export const compact = new Intl.NumberFormat("en-US", {
-	notation: "compact",
-	maximumFractionDigits: 1,
-});
-export const money = (cents: number) =>
-	new Intl.NumberFormat("en-US", {
+export const countFormat = (tag = "en-US") => numberFormat(tag);
+export const compactFormat = (tag = "en-US") =>
+	numberFormat(tag, { notation: "compact", maximumFractionDigits: 1 });
+export const money = (cents: number, tag = "en-US") =>
+	numberFormat(tag, {
 		style: "currency",
 		currency: "USD",
 		maximumFractionDigits: 4,
@@ -62,13 +61,22 @@ export function duration(ms: number | null): string {
 	}
 	return ms < 1000 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(2)} s`;
 }
-export const rate = (n: number, total: number) =>
-	total ? `${((n / total) * 100).toFixed(1)}%` : "—";
+export const rate = (n: number, total: number, tag = "en-US") =>
+	total
+		? numberFormat(tag, {
+				style: "percent",
+				minimumFractionDigits: 1,
+				maximumFractionDigits: 1,
+			}).format(n / total)
+		: "—";
 export const reportedTokens = (
 	row: { totalTokens: number; usageReported: number },
 	short = false,
+	tag = "en-US",
 ) =>
-	row.usageReported ? (short ? compact : count).format(row.totalTokens) : "—";
+	row.usageReported
+		? (short ? compactFormat(tag) : countFormat(tag)).format(row.totalTokens)
+		: "—";
 
 /**
  * One point of a series, where `null` means "no measurement" and `0` means "measured zero".

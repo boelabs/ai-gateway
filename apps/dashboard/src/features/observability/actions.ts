@@ -1,5 +1,6 @@
 "use server";
 
+import { msg } from "#/shared/i18n/translate.ts";
 import { attempt } from "#/shared/lib/action.ts";
 import { payloadSample } from "./api.ts";
 
@@ -15,6 +16,6 @@ import { payloadSample } from "./api.ts";
 export async function loadPayloadSample(id: string) {
 	return attempt(
 		() => payloadSample(id),
-		"No retained payload for this operation.",
+		msg("No retained payload for this operation."),
 	);
 }

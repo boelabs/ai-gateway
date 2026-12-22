@@ -7,6 +7,7 @@ import { Button } from "#/components/ui/button";
 import { rotateKeyAction } from "./actions.ts";
 import { Form } from "#/components/ui/form";
 import { useState } from "react";
+import { useT } from "#i18n";
 
 import {
 	DialogDescription,
@@ -40,6 +41,7 @@ export function RotateKeyDialog({
 	onClose: () => void;
 	onRotated: (issued: CreatedVirtualKey) => void;
 }) {
+	const t = useT();
 	const { pending, run } = useMutation();
 	const [keepPrivate, setKeepPrivate] = useState(apiKey.private);
 
@@ -52,7 +54,7 @@ export function RotateKeyDialog({
 		event.preventDefault();
 		const result = await run(
 			() => rotateKeyAction(apiKey.id, { private: keepPrivate }),
-			{ failure: "The key could not be regenerated." },
+			{ failure: t("The key could not be regenerated.") },
 		);
 		if (result.ok) {
 			close();
@@ -69,12 +71,16 @@ export function RotateKeyDialog({
 				}
 			}}
 		>
-			<Dialog aria-label={`Regenerate ${apiKey.name}`} layout="sectioned">
+			<Dialog
+				aria-label={t("Regenerate {name}", { name: apiKey.name })}
+				layout="sectioned"
+			>
 				<DialogHeader>
 					<DialogTitle>Regenerate {apiKey.name}?</DialogTitle>
 					<DialogDescription>
-						Clients still sending the current secret start failing immediately.
-						Limits, spend and logs stay with the key.
+						{t(
+							"Clients still sending the current secret start failing immediately. Limits, spend and logs stay with the key.",
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<Form className="flex min-h-0 flex-1 flex-col" onSubmit={submit}>
@@ -86,10 +92,10 @@ export function RotateKeyDialog({
 					</DialogBody>
 					<DialogFooter>
 						<Button onClick={close} type="button" variant="secondary">
-							Cancel
+							{t("Cancel")}
 						</Button>
 						<Button disabled={pending} type="submit" variant="danger">
-							{pending ? "Regenerating…" : "Regenerate key"}
+							{pending ? t("Regenerating…") : t("Regenerate key")}
 						</Button>
 					</DialogFooter>
 				</Form>

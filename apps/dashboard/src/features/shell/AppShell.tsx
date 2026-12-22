@@ -14,6 +14,7 @@ import { UserMenu, UserMenuFallback } from "./UserMenu";
 import { Button } from "#/components/ui/button";
 import { Suspense, useState } from "react";
 import { CreateMenu } from "./CreateMenu";
+import { useT } from "#i18n";
 import Link from "next/link";
 
 import {
@@ -37,6 +38,7 @@ export function AppShell({
 	docs: Promise<string | null>;
 	children: React.ReactNode;
 }) {
+	const t = useT();
 	return (
 		<SessionProvider identity={identity}>
 			<DocsProvider docs={docs}>
@@ -47,7 +49,7 @@ export function AppShell({
 								className="sr-only fixed top-2 left-2 z-50 rounded-lg bg-primary p-3 text-primary-foreground focus:not-sr-only"
 								href="#main-content"
 							>
-								Skip to content
+								{t("Skip to content")}
 							</a>
 							<aside className="hidden w-(--app-sidebar-width) shrink-0 border-r bg-background md:block">
 								<SidebarContent />
@@ -87,6 +89,7 @@ export function AppShell({
 }
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+	const t = useT();
 	return (
 		<div className="flex h-full flex-col gap-3 px-2 py-3">
 			<div className="flex shrink-0 items-center justify-between gap-2 border-b pb-3">
@@ -113,7 +116,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 				scrollbar="edge"
 				scrollFade
 			>
-				<nav aria-label="Main" className="flex flex-col gap-4 px-2">
+				<nav aria-label={t("Main")} className="flex flex-col gap-4 px-2">
 					<Suspense fallback={<SidebarNavFallback onNavigate={onNavigate} />}>
 						<SidebarNav onNavigate={onNavigate} />
 					</Suspense>
@@ -133,17 +136,20 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
 /** Phones have no room for the sidebar: this bar opens it as a sheet. */
 function MobileBar() {
+	const t = useT();
 	const [open, setOpen] = useState(false);
 	return (
 		<header className="flex h-12 shrink-0 items-center gap-2 border-b px-2 md:hidden">
 			<Sheet onOpenChange={setOpen} open={open}>
 				<SheetTrigger
-					render={<Button aria-label="Open menu" mode="icon" variant="ghost" />}
+					render={
+						<Button aria-label={t("Open menu")} mode="icon" variant="ghost" />
+					}
 				>
 					<MenuIcon aria-hidden="true" />
 				</SheetTrigger>
 				<SheetPopup className="w-64 p-0" showCloseButton={false} side="left">
-					<SheetTitle className="sr-only">Menu</SheetTitle>
+					<SheetTitle className="sr-only">{t("Menu")}</SheetTitle>
 					<SidebarContent onNavigate={() => setOpen(false)} />
 				</SheetPopup>
 			</Sheet>

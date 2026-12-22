@@ -2,9 +2,11 @@
 
 import { MoonIcon, SunIcon, CheckIcon } from "@phosphor-icons/react/dist/ssr";
 import { Select, SelectItem } from "#/components/ui/select";
+import { msg } from "#/shared/i18n/translate.ts";
 import { Button } from "#/components/ui/button";
 import type { ThemePreference } from "./theme";
 import { useTheme } from "./ThemeProvider";
+import { useT } from "#i18n";
 
 import {
 	MenuRadioItemIndicator,
@@ -17,14 +19,21 @@ import {
 	MenuRoot,
 } from "#/components/ui/menu";
 
+const THEME_NAMES = {
+	system: msg("System"),
+	light: msg("Light"),
+	dark: msg("Dark"),
+} as const;
+
 export function ThemeSelect({ compact = false }: { compact?: boolean }) {
+	const t = useT();
 	const { preference, setPreference } = useTheme();
 	if (compact) {
 		return (
 			<MenuRoot>
 				<MenuTrigger
 					render={
-						<Button aria-label="Color theme" mode="icon" variant="ghost" />
+						<Button aria-label={t("Color theme")} mode="icon" variant="ghost" />
 					}
 				>
 					<SunIcon aria-hidden className="hidden dark:inline" />
@@ -47,7 +56,7 @@ export function ThemeSelect({ compact = false }: { compact?: boolean }) {
 							>
 								{(["system", "light", "dark"] as const).map((value) => (
 									<MenuRadioItem key={value} value={value}>
-										{value[0].toUpperCase() + value.slice(1)}
+										{t(THEME_NAMES[value])}
 										<MenuRadioItemIndicator>
 											<CheckIcon aria-hidden className="size-4" />
 										</MenuRadioItemIndicator>
@@ -62,7 +71,7 @@ export function ThemeSelect({ compact = false }: { compact?: boolean }) {
 	}
 	return (
 		<Select<ThemePreference>
-			aria-label="Color theme"
+			aria-label={t("Color theme")}
 			onValueChange={(value) => {
 				if (value !== null) {
 					setPreference(value);
@@ -72,9 +81,9 @@ export function ThemeSelect({ compact = false }: { compact?: boolean }) {
 			value={preference}
 			width="full"
 		>
-			<SelectItem value="system">System</SelectItem>
-			<SelectItem value="light">Light</SelectItem>
-			<SelectItem value="dark">Dark</SelectItem>
+			<SelectItem value="system">{t("System")}</SelectItem>
+			<SelectItem value="light">{t("Light")}</SelectItem>
+			<SelectItem value="dark">{t("Dark")}</SelectItem>
 		</Select>
 	);
 }

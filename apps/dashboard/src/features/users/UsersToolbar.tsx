@@ -16,6 +16,7 @@ import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Form } from "#/components/ui/form";
 import { useState } from "react";
+import { useT } from "#i18n";
 
 import {
 	DialogHeader,
@@ -37,12 +38,13 @@ export function UsersToolbar({
 	filters: UsersFilters;
 	loading?: boolean;
 }) {
+	const t = useT();
 	const { filter } = useSearchWriter(filters);
 	const search = (
 		<SearchField
-			label="Search users"
+			label={t("Search users")}
 			onSearch={(value) => filter({ q: value })}
-			placeholder="Username"
+			placeholder={t("Username")}
 			value={filters.q ?? ""}
 		/>
 	);
@@ -64,12 +66,13 @@ export function UsersToolbar({
  * than in a shared provider: creating an operator needs nothing from the table it will appear in.
  */
 export function NewUserButton() {
+	const t = useT();
 	const [creating, setCreating] = useState(false);
 	return (
 		<>
 			<Button onClick={() => setCreating(true)}>
 				<IconPlus aria-hidden className="size-4" />
-				New user
+				{t("New user")}
 			</Button>
 			<CreateUserDialog isOpen={creating} onClose={() => setCreating(false)} />
 		</>
@@ -83,6 +86,7 @@ function CreateUserDialog({
 	isOpen: boolean;
 	onClose: () => void;
 }) {
+	const t = useT();
 	const { pending, run } = useMutation();
 	const created = useIdempotencyKey();
 	const [role, setRole] = useState<Role | null>(null);
@@ -92,7 +96,7 @@ function CreateUserDialog({
 		event.preventDefault();
 		setError(null);
 		if (!role) {
-			setError("Choose a role.");
+			setError(t("Choose a role."));
 			return;
 		}
 		const form = new FormData(event.currentTarget);
@@ -109,8 +113,8 @@ function CreateUserDialog({
 					created.key(),
 				),
 			{
-				success: `${username} created`,
-				failure: "The operator could not be created.",
+				success: t("{username} created", { username }),
+				failure: t("The operator could not be created."),
 			},
 		);
 		if (!result.ok) {
@@ -123,38 +127,42 @@ function CreateUserDialog({
 
 	return (
 		<Modal isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
-			<Dialog aria-label="New operator" layout="sectioned">
+			<Dialog aria-label={t("New operator")} layout="sectioned">
 				<DialogHeader>
-					<DialogTitle>New operator</DialogTitle>
+					<DialogTitle>{t("New operator")}</DialogTitle>
 				</DialogHeader>
 				<Form className="flex min-h-0 flex-1 flex-col" onSubmit={onSubmit}>
 					<DialogBody>
 						<Input
 							autoFocus
-							description="Letters, digits, dot, dash or underscore. 3–64 characters."
-							label="Username"
+							description={t(
+								"Letters, digits, dot, dash or underscore. 3–64 characters.",
+							)}
+							label={t("Username")}
 							name="username"
 							required
 						/>
 						<Input
-							description="At least 12 characters. They must change it on first sign in."
-							label="Temporary password"
+							description={t(
+								"At least 12 characters. They must change it on first sign in.",
+							)}
+							label={t("Temporary password")}
 							name="password"
 							required
 							type="password"
 						/>
 						<Select
-							description={role ? ROLE_SUMMARY[role] : undefined}
-							label="Role"
+							description={role ? t(ROLE_SUMMARY[role]) : undefined}
+							label={t("Role")}
 							name="role"
 							onValueChange={(key) => setRole(key as Role)}
-							placeholder="Choose a role"
+							placeholder={t("Choose a role")}
 							required
 							value={role}
 						>
 							{ROLES.map((value) => (
 								<SelectItem key={value} value={value}>
-									{ROLE_LABELS[value]}
+									{t(ROLE_LABELS[value])}
 								</SelectItem>
 							))}
 						</Select>
@@ -162,10 +170,10 @@ function CreateUserDialog({
 					</DialogBody>
 					<DialogFooter>
 						<Button onClick={onClose} type="button" variant="secondary">
-							Cancel
+							{t("Cancel")}
 						</Button>
 						<Button disabled={pending} type="submit">
-							{pending ? "Creating…" : "Create user"}
+							{pending ? t("Creating…") : t("Create user")}
 						</Button>
 					</DialogFooter>
 				</Form>

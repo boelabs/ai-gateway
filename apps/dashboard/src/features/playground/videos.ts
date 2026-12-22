@@ -1,4 +1,5 @@
 import { type GatewayRequest, gatewayJson, gatewayGet } from "./gateway";
+import { english, type Translate } from "#/shared/i18n/translate.ts";
 import type { VideoOptions } from "./models";
 import { z } from "zod";
 
@@ -374,6 +375,7 @@ export function videoBody(
 export function taskConflict(
 	task: VideoTask | undefined,
 	references: VideoReference[],
+	t: Translate = english,
 ): string | undefined {
 	const first = references.filter(
 		(reference) => reference.role === "first_frame",
@@ -382,10 +384,10 @@ export function taskConflict(
 		(reference) => reference.role === "last_frame",
 	).length;
 	if (first > 1 || last > 1) {
-		return "Mark at most one first frame and one last frame.";
+		return t("Mark at most one first frame and one last frame.");
 	}
 	if (last === 1 && first === 0) {
-		return "A last frame requires a first frame.";
+		return t("A last frame requires a first frame.");
 	}
 	if (task === undefined) {
 		return undefined;
@@ -397,35 +399,43 @@ export function taskConflict(
 	const videos = guiding.filter((reference) => !isImage(reference)).length;
 	const images = guiding.length - videos + first + last;
 	if (task === "text_to_video" && references.length) {
-		return "text_to_video cannot be combined with attachments.";
+		return t("text_to_video cannot be combined with attachments.");
 	}
 	if (task === "image_to_video" && (images === 0 || videos > 0)) {
-		return "image_to_video needs image attachments and no video.";
+		return t("image_to_video needs image attachments and no video.");
 	}
 	if (task === "reference_to_video" && (guiding.length === 0 || first + last)) {
-		return "reference_to_video needs references and cannot use frames.";
+		return t("reference_to_video needs references and cannot use frames.");
 	}
 	if (
 		(task === "edit" || task === "extend") &&
 		(videos !== 1 || first + last)
 	) {
-		return `${task} needs exactly one video attachment and no frames.`;
+		return t("{task} needs exactly one video attachment and no frames.", {
+			task,
+		});
 	}
 	return undefined;
 }
 
 /** What this file cannot be attached as, said before it is read into memory. */
-export function referenceRejection(file: File): string | undefined {
+export function referenceRejection(
+	file: File,
+	t: Translate = english,
+): string | undefined {
 	if (!REFERENCE_TYPES.includes(file.type)) {
-		return `${file.name}: this file type cannot be used as a reference.`;
+		return t("{name}: this file type cannot be used as a reference.", {
+			name: file.name,
+		});
 	}
 	if (!file.size) {
-		return `${file.name}: the file is empty.`;
+		return t("{name}: the file is empty.", { name: file.name });
 	}
 	if (file.size > MAX_REFERENCE_BYTES) {
-		return `${file.name}: references are limited to ${Math.round(
-			MAX_REFERENCE_BYTES / (1024 * 1024),
-		)} MB here.`;
+		return t("{name}: references are limited to {size} MB here.", {
+			name: file.name,
+			size: Math.round(MAX_REFERENCE_BYTES / (1024 * 1024)),
+		});
 	}
 	return undefined;
 }
@@ -501,6 +511,8 @@ export interface PollOptions extends GatewayRequest {
 	maxIntervalMs?: number;
 	timeoutMs?: number;
 	now?: () => number;
+	/** Words the deadline error. */
+	t?: Translate;
 	/** Injectable, so the loop can be tested without waiting for it. */
 	sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
 }
@@ -524,6 +536,7 @@ export async function pollVideo(
 		timeoutMs = 20 * 60_000,
 		now = Date.now,
 		sleep = delay,
+		t = english,
 	} = options;
 	const deadline = now() + timeoutMs;
 	let job = initial;
@@ -531,7 +544,7 @@ export async function pollVideo(
 	while (!isTerminal(job)) {
 		if (now() >= deadline) {
 			throw new Error(
-				"The video is still being generated. Check again in a moment.",
+				t("The video is still being generated. Check again in a moment."),
 			);
 		}
 		await sleep(interval, options.signal);

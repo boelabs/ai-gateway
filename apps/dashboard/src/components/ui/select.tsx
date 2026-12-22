@@ -5,6 +5,7 @@ import { Select as BaseSelect } from "@base-ui/react/select";
 import { ScrollArea } from "./primitives/scroll-area";
 import { Combobox } from "./combobox";
 import { Field } from "./field";
+import { useT } from "#i18n";
 
 import {
 	type AppearanceProps,
@@ -243,8 +244,8 @@ export function SearchableSelect({
 	label,
 	description,
 	errorMessage,
-	searchPlaceholder = "Search...",
-	placeholder = "Select an option",
+	searchPlaceholder,
+	placeholder: givenPlaceholder,
 	clearLabel,
 	className,
 	size,
@@ -256,6 +257,8 @@ export function SearchableSelect({
 	onValueChange,
 	...props
 }: SearchableSelectProps) {
+	const t = useT();
+	const placeholder = givenPlaceholder ?? t("Select an option");
 	const [query, setQuery] = useState("");
 	const options = clearLabel
 		? [{ value: "", label: clearLabel }, ...items]
@@ -313,8 +316,10 @@ export function SearchableSelect({
 							}
 							className="max-w-[calc(100vw-2rem)] p-0"
 						>
-							<Combobox.SearchInput placeholder={searchPlaceholder} />
-							<Combobox.Empty>No results found.</Combobox.Empty>
+							<Combobox.SearchInput
+								placeholder={searchPlaceholder ?? t("Search...")}
+							/>
+							<Combobox.Empty>{t("No results found.")}</Combobox.Empty>
 							<Combobox.List className="p-1">
 								{(value: string) => (
 									<Combobox.Item

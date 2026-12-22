@@ -2,9 +2,11 @@
 
 import { RadioCard, RadioGroup } from "#/components/ui/radio";
 import { Select, SelectItem } from "#/components/ui/select";
+import type { Message } from "#/shared/i18n/translate.ts";
 import { labelStyles } from "#/components/ui/appearance";
 import { Textarea } from "#/components/ui/textarea";
 import type { Icon } from "@phosphor-icons/react";
+import { msg } from "#/shared/i18n/translate.ts";
 import type { AdapterOperation } from "./common";
 import { Switch } from "#/components/ui/switch";
 import { Toggle } from "#/components/ui/toggle";
@@ -12,6 +14,7 @@ import { Badge } from "#/components/ui/badge";
 import { Input } from "#/components/ui/input";
 import { cn } from "#/shared/lib/classes";
 import { useId, useState } from "react";
+import { useT } from "#i18n";
 
 import {
 	SortAscendingIcon as IconRerank,
@@ -63,13 +66,13 @@ interface ChipOption {
 }
 
 const REASONING_LEVEL_OPTIONS: readonly ChipOption[] = [
-	{ value: "none", label: "None" },
-	{ value: "minimal", label: "Minimal" },
-	{ value: "low", label: "Low" },
-	{ value: "medium", label: "Medium" },
-	{ value: "high", label: "High" },
-	{ value: "xhigh", label: "XHigh" },
-	{ value: "max", label: "Max" },
+	{ value: "none", label: msg("None") },
+	{ value: "minimal", label: msg("Minimal") },
+	{ value: "low", label: msg("Low") },
+	{ value: "medium", label: msg("Medium") },
+	{ value: "high", label: msg("High") },
+	{ value: "xhigh", label: msg("XHigh") },
+	{ value: "max", label: msg("Max") },
 ];
 
 const IMAGE_FORMAT_OPTIONS: readonly ChipOption[] = [
@@ -80,11 +83,11 @@ const IMAGE_FORMAT_OPTIONS: readonly ChipOption[] = [
 
 const TRANSCRIPTION_FORMAT_OPTIONS: readonly ChipOption[] = [
 	{ value: "json", label: "JSON" },
-	{ value: "text", label: "Text" },
+	{ value: "text", label: msg("Text") },
 	{ value: "srt", label: "SRT" },
-	{ value: "verbose_json", label: "Verbose JSON" },
+	{ value: "verbose_json", label: msg("Verbose JSON") },
 	{ value: "vtt", label: "VTT" },
-	{ value: "diarized_json", label: "Diarized JSON" },
+	{ value: "diarized_json", label: msg("Diarized JSON") },
 ];
 
 const SPEECH_FORMAT_OPTIONS: readonly ChipOption[] = [
@@ -97,25 +100,25 @@ const SPEECH_FORMAT_OPTIONS: readonly ChipOption[] = [
 ];
 
 const DECISION_KIND_OPTIONS: readonly ChipOption[] = [
-	{ value: "binary", label: "Binary" },
-	{ value: "choice", label: "Choice" },
-	{ value: "score", label: "Score" },
-	{ value: "box", label: "Box" },
+	{ value: "binary", label: msg("Binary") },
+	{ value: "choice", label: msg("Choice") },
+	{ value: "score", label: msg("Score") },
+	{ value: "box", label: msg("Box") },
 ];
 
 const DECISION_MODALITY_OPTIONS: readonly ChipOption[] = [
-	{ value: "text", label: "Text" },
-	{ value: "image", label: "Image" },
-	{ value: "audio", label: "Audio" },
-	{ value: "video", label: "Video" },
-	{ value: "document", label: "Document" },
+	{ value: "text", label: msg("Text") },
+	{ value: "image", label: msg("Image") },
+	{ value: "audio", label: msg("Audio") },
+	{ value: "video", label: msg("Video") },
+	{ value: "document", label: msg("Document") },
 ];
 
 const TEXT_CAPABILITIES = [
-	["tools", "Tool calling"],
-	["strictTools", "Strict tool schemas"],
-	["vision", "Image input (vision)"],
-	["structuredOutputs", "Structured outputs"],
+	["tools", msg("Tool calling")],
+	["strictTools", msg("Strict tool schemas")],
+	["vision", msg("Image input (vision)")],
+	["structuredOutputs", msg("Structured outputs")],
 ] as const;
 
 export function CustomModelEditor({
@@ -137,14 +140,17 @@ export function CustomModelEditor({
 	transports: Record<string, string>;
 	onTransportsChange: (value: Record<string, string>) => void;
 }) {
+	const t = useT();
 	if (technical !== null) {
 		return (
 			<div className="flex min-w-0 flex-col gap-2">
 				<Textarea
 					aria-invalid={technicalError !== null}
 					className="resize-y font-mono text-xs"
-					description="Complete catalog entry: operations, capabilities, modalities, limits, parameters, reasoning, pricing and notes. Returning to guided fields preserves technical properties."
-					label="Full custom configuration (JSON)"
+					description={t(
+						"Complete catalog entry: operations, capabilities, modalities, limits, parameters, reasoning, pricing and notes. Returning to guided fields preserves technical properties.",
+					)}
+					label={t("Full custom configuration (JSON)")}
 					onValueChange={onTechnicalChange}
 					rows={16}
 					spellCheck={false}
@@ -207,13 +213,14 @@ export function CustomModelEditor({
 			})}
 			{unknownOperations ? (
 				<p className="text-sm text-warning-foreground" role="alert">
-					This entry contains operations not offered by this adapter. Review
-					them in Edit JSON.
+					{t(
+						"This entry contains operations not offered by this adapter. Review them in Edit JSON.",
+					)}
 				</p>
 			) : null}
 			{emptyOperations ? (
 				<p className="text-sm text-destructive-foreground" role="alert">
-					Select at least one operation.
+					{t("Select at least one operation.")}
 				</p>
 			) : null}
 		</div>
@@ -235,11 +242,12 @@ function CapabilitySection({
 	onProfileChange: (patch: Record<string, unknown>) => void;
 	onTransportChange: (transport: string) => void;
 }) {
+	const t = useT();
 	const switchId = useId();
 	const enabled = profile !== undefined;
 	const OperationIcon = OPERATION_ICONS[operation.id] ?? IconDefault;
 	const endpoints = operation.publicEndpoints.join(" · ");
-	const transportOptions = transportOptionsFor(operation, activeTransport);
+	const transportOptions = transportOptionsFor(operation, activeTransport, t);
 
 	return (
 		<section
@@ -324,6 +332,7 @@ function TransportField({
 	value: string;
 	onChange: (transport: string) => void;
 }) {
+	const t = useT();
 	const hasUnavailable = options.some((option) => option.unavailable);
 
 	if (options.length === 1 && !hasUnavailable) {
@@ -333,7 +342,7 @@ function TransportField({
 		}
 		return (
 			<div className="flex min-w-0 flex-col gap-2">
-				<span className={labelStyles}>Transport</span>
+				<span className={labelStyles}>{t("Transport")}</span>
 				<div className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl border bg-background px-3.5 py-2.5">
 					<span className="text-sm font-medium text-foreground">
 						{only.label}
@@ -351,9 +360,9 @@ function TransportField({
 	if (options.length <= 3 && !hasUnavailable) {
 		return (
 			<div className="flex min-w-0 flex-col gap-2">
-				<span className={labelStyles}>Transport</span>
+				<span className={labelStyles}>{t("Transport")}</span>
 				<RadioGroup
-					aria-label={`${operationLabel} transport`}
+					aria-label={t("{operationLabel} transport", { operationLabel })}
 					className={cn(
 						"grid gap-2.5",
 						options.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3",
@@ -374,7 +383,7 @@ function TransportField({
 									<span>{option.label}</span>
 									{option.isDefault ? (
 										<Badge size="sm" variant="neutral">
-											Default
+											{t("Default")}
 										</Badge>
 									) : null}
 								</span>
@@ -389,8 +398,8 @@ function TransportField({
 
 	return (
 		<Select
-			aria-label={`${operationLabel} transport`}
-			label="Transport"
+			aria-label={t("{operationLabel} transport", { operationLabel })}
+			label={t("Transport")}
 			onValueChange={(next) => {
 				if (next) {
 					onChange(next);
@@ -400,7 +409,9 @@ function TransportField({
 		>
 			{options.map((option) => (
 				<SelectItem key={option.value} value={option.value}>
-					{option.isDefault ? `${option.label} (default)` : option.label}
+					{option.isDefault
+						? t("{label} (default)", { label: option.label })
+						: option.label}
 				</SelectItem>
 			))}
 		</Select>
@@ -430,6 +441,7 @@ function TextProfile({
 	profile: Record<string, unknown>;
 	onChange: (patch: Record<string, unknown>) => void;
 }) {
+	const t = useT();
 	const capabilities = objectValue(profile.capabilities);
 	const reasoning = objectValue(profile.reasoning);
 	const kind =
@@ -444,13 +456,13 @@ function TextProfile({
 	return (
 		<>
 			<div className="flex min-w-0 flex-col gap-2">
-				<span className={labelStyles}>Capabilities</span>
+				<span className={labelStyles}>{t("Capabilities")}</span>
 				<div className="grid gap-2.5 sm:grid-cols-2">
 					{TEXT_CAPABILITIES.map(([key, label]) => (
 						<CapabilityToggleTile
 							checked={capabilities[key] === true}
 							key={key}
-							label={label}
+							label={t(label)}
 							onCheckedChange={(checked) =>
 								onChange({ capabilities: { ...capabilities, [key]: checked } })
 							}
@@ -460,24 +472,26 @@ function TextProfile({
 			</div>
 			<div className="grid gap-4 sm:grid-cols-2">
 				<ProfileNumber
-					label="Maximum input tokens"
+					label={t("Maximum input tokens")}
 					onChange={onChange}
-					placeholder="e.g. 128000"
+					placeholder={t("e.g. {example}", { example: "128000" })}
 					profile={profile}
 					property="maxInputTokens"
 				/>
 				<ProfileNumber
-					label="Maximum output tokens"
+					label={t("Maximum output tokens")}
 					onChange={onChange}
-					placeholder="e.g. 16384"
+					placeholder={t("e.g. {example}", { example: "16384" })}
 					profile={profile}
 					property="maxOutputTokens"
 				/>
 			</div>
 			<div className="flex min-w-0 flex-col gap-3">
 				<Select
-					description="Other protocols, budgets and custom effort mappings are available in Edit JSON."
-					label="Reasoning"
+					description={t(
+						"Other protocols, budgets and custom effort mappings are available in Edit JSON.",
+					)}
+					label={t("Reasoning")}
 					onValueChange={(next) => {
 						if (!next || next === kind) {
 							return;
@@ -496,17 +510,23 @@ function TextProfile({
 					}}
 					value={kind}
 				>
-					<SelectItem value="none">No reasoning</SelectItem>
-					<SelectItem value="openai_effort">OpenAI effort levels</SelectItem>
-					<SelectItem value="fixed">Always on (fixed)</SelectItem>
+					<SelectItem value="none">{t("No reasoning")}</SelectItem>
+					<SelectItem value="openai_effort">
+						{t("OpenAI effort levels")}
+					</SelectItem>
+					<SelectItem value="fixed">{t("Always on (fixed)")}</SelectItem>
 					{["none", "openai_effort", "fixed"].includes(kind) ? null : (
-						<SelectItem value={kind}>{kind} (technical JSON)</SelectItem>
+						<SelectItem value={kind}>
+							{t("{kind} (technical JSON)", { kind })}
+						</SelectItem>
 					)}
 				</Select>
 				{kind === "none" ? null : (
 					<OptionToggleList
-						description="Select only the levels the upstream model supports."
-						label="Reasoning levels"
+						description={t(
+							"Select only the levels the upstream model supports.",
+						)}
+						label={t("Reasoning levels")}
 						onChange={(levels) =>
 							onChange({ reasoning: { ...reasoning, levels } })
 						}
@@ -553,6 +573,7 @@ function OptionToggleList({
 	value: string[];
 	onChange: (next: string[]) => void;
 }) {
+	const t = useT();
 	const known = new Set(options.map((option) => option.value));
 	const allOptions: ChipOption[] = [
 		...options,
@@ -590,7 +611,7 @@ function OptionToggleList({
 							variant="outlined"
 						>
 							{pressed ? <IconCheck aria-hidden className="size-3.5" /> : null}
-							{option.label}
+							{t(option.label as Message)}
 						</Toggle>
 					);
 				})}
@@ -675,27 +696,28 @@ function OperationFields({
 	profile: Record<string, unknown>;
 	onChange: (patch: Record<string, unknown>) => void;
 }) {
+	const t = useT();
 	if (id === "embedding.create") {
 		return (
 			<div className="grid gap-4 sm:grid-cols-3">
 				<ProfileNumber
-					label="Embedding dimensions"
+					label={t("Embedding dimensions")}
 					onChange={onChange}
-					placeholder="e.g. 1536"
+					placeholder={t("e.g. {example}", { example: "1536" })}
 					profile={profile}
 					property="dimensions"
 				/>
 				<ProfileNumber
-					label="Maximum inputs"
+					label={t("Maximum inputs")}
 					onChange={onChange}
-					placeholder="e.g. 2048"
+					placeholder={t("e.g. {example}", { example: "2048" })}
 					profile={profile}
 					property="maxInputs"
 				/>
 				<ProfileNumber
-					label="Maximum input tokens"
+					label={t("Maximum input tokens")}
 					onChange={onChange}
-					placeholder="e.g. 8192"
+					placeholder={t("e.g. {example}", { example: "8192" })}
 					profile={profile}
 					property="maxInputTokens"
 				/>
@@ -705,7 +727,7 @@ function OperationFields({
 	if (id === "audio.transcribe") {
 		return (
 			<OptionToggleList
-				label="Transcription response formats"
+				label={t("Transcription response formats")}
 				onChange={(responseFormats) => onChange({ responseFormats })}
 				options={TRANSCRIPTION_FORMAT_OPTIONS}
 				value={stringListValue(profile.responseFormats)}
@@ -715,8 +737,8 @@ function OperationFields({
 	if (id === "audio.speech") {
 		return (
 			<OptionToggleList
-				description="First selected format is used as the default."
-				label="Speech response formats"
+				description={t("First selected format is used as the default.")}
+				label={t("Speech response formats")}
 				onChange={(responseFormats) => onChange({ responseFormats })}
 				options={SPEECH_FORMAT_OPTIONS}
 				value={stringListValue(profile.responseFormats)}
@@ -726,9 +748,9 @@ function OperationFields({
 	if (id === "rerank") {
 		return (
 			<ProfileNumber
-				label="Maximum documents"
+				label={t("Maximum documents")}
 				onChange={onChange}
-				placeholder="e.g. 100"
+				placeholder={t("e.g. {example}", { example: "100" })}
 				profile={profile}
 				property="maxDocuments"
 			/>
@@ -738,21 +760,21 @@ function OperationFields({
 		return (
 			<>
 				<OptionToggleList
-					label="Question kinds"
+					label={t("Question kinds")}
 					onChange={(questionKinds) => onChange({ questionKinds })}
 					options={DECISION_KIND_OPTIONS}
 					value={stringListValue(profile.questionKinds)}
 				/>
 				<OptionToggleList
-					label="Input modalities"
+					label={t("Input modalities")}
 					onChange={(inputModalities) => onChange({ inputModalities })}
 					options={DECISION_MODALITY_OPTIONS}
 					value={stringListValue(profile.inputModalities)}
 				/>
 				<ProfileNumber
-					label="Maximum questions"
+					label={t("Maximum questions")}
 					onChange={onChange}
-					placeholder="e.g. 20"
+					placeholder={t("e.g. {example}", { example: "20" })}
 					profile={profile}
 					property="maxQuestions"
 				/>
@@ -767,8 +789,8 @@ function OperationFields({
 		return id === "video.generate" ? (
 			<div className="grid gap-4 sm:grid-cols-2">
 				<ListInput
-					description="Comma-separated, e.g. 1280x720."
-					label="Supported sizes"
+					description={t("Comma-separated, e.g. 1280x720.")}
+					label={t("Supported sizes")}
 					onChange={(sizes) => {
 						const previous = objectValue(profile.sizes);
 						onChange({
@@ -781,8 +803,8 @@ function OperationFields({
 					value={Object.keys(objectValue(profile.sizes))}
 				/>
 				<ListInput
-					description="Comma-separated seconds supported upstream."
-					label="Durations (seconds)"
+					description={t("Comma-separated seconds supported upstream.")}
+					label={t("Durations (seconds)")}
 					onChange={(durations) => onChange({ durations })}
 					placeholder="5, 10"
 					value={profile.durations}
@@ -791,8 +813,10 @@ function OperationFields({
 		) : (
 			<>
 				<ListInput
-					description="Comma-separated, e.g. 1024x1024. Custom mappings stay available in Edit JSON."
-					label="Supported sizes"
+					description={t(
+						"Comma-separated, e.g. 1024x1024. Custom mappings stay available in Edit JSON.",
+					)}
+					label={t("Supported sizes")}
 					onChange={(sizes) => {
 						const previous = objectValue(profile.sizes);
 						onChange({
@@ -805,7 +829,7 @@ function OperationFields({
 					value={Object.keys(objectValue(profile.sizes))}
 				/>
 				<OptionToggleList
-					label="Image output formats"
+					label={t("Image output formats")}
 					onChange={(outputFormats) => onChange({ outputFormats })}
 					options={IMAGE_FORMAT_OPTIONS}
 					value={stringListValue(profile.outputFormats)}

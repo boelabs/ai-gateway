@@ -2,6 +2,7 @@
 
 import { createCredential, deleteCredential, updateCredential } from "./api.ts";
 import type { CreateCredentialInput, UpdateCredentialInput } from "./common.ts";
+import { msg } from "#/shared/i18n/translate.ts";
 import { attempt } from "#/shared/lib/action.ts";
 import { revalidatePath } from "next/cache";
 
@@ -10,9 +11,9 @@ import { revalidatePath } from "next/cache";
  * process to the gateway and never into a request the browser composed.
  */
 function revalidateCredentials() {
-	revalidatePath("/credentials", "layout");
+	revalidatePath("/[locale]/(dash)/credentials", "layout");
 	// The deployment editor's picker lists them too.
-	revalidatePath("/models", "layout");
+	revalidatePath("/[locale]/(dash)/models", "layout");
 }
 
 export async function createCredentialAction(
@@ -21,7 +22,7 @@ export async function createCredentialAction(
 ) {
 	const result = await attempt(
 		() => createCredential(body, idempotencyKey),
-		"The credential could not be saved.",
+		msg("The credential could not be saved."),
 	);
 	if (result.ok) {
 		revalidateCredentials();
@@ -35,7 +36,7 @@ export async function updateCredentialAction(
 ) {
 	const result = await attempt(
 		() => updateCredential(id, body),
-		"The credential could not be saved.",
+		msg("The credential could not be saved."),
 	);
 	if (result.ok) {
 		revalidateCredentials();
@@ -46,7 +47,7 @@ export async function updateCredentialAction(
 export async function deleteCredentialAction(id: string) {
 	const result = await attempt(
 		() => deleteCredential(id),
-		"The credential could not be deleted.",
+		msg("The credential could not be deleted."),
 	);
 	if (result.ok) {
 		revalidateCredentials();

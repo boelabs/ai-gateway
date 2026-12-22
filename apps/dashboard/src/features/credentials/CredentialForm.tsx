@@ -14,6 +14,7 @@ import { Panel } from "#/shared/components/Panel.tsx";
 import { Input } from "#/components/ui/input";
 import { useRouter } from "next/navigation";
 import { Form } from "#/components/ui/form";
+import { useT } from "#i18n";
 
 const LIST = "/credentials";
 
@@ -29,6 +30,7 @@ export function CredentialForm({
 	/** Present when editing; a credential's adapter cannot change. */
 	existing?: SavedCredential;
 }) {
+	const t = useT();
 	const router = useRouter();
 	const notify = useNotify();
 	const editing = existing !== undefined;
@@ -44,10 +46,10 @@ export function CredentialForm({
 
 	async function save(form: FormData) {
 		const name = String(form.get("name") ?? "").trim();
-		const credentials = readCredentialFields(form, required);
+		const credentials = readCredentialFields(form, required, t);
 		if (!existing) {
 			if (!adapterKey) {
-				throw new Error("Choose an adapter.");
+				throw new Error(t("Choose an adapter."));
 			}
 			return createCredentialAction(
 				{ name, adapterKey, credentials },
@@ -74,7 +76,7 @@ export function CredentialForm({
 			if (
 				editing &&
 				name === existing.name &&
-				Object.keys(readCredentialFields(form, required)).length === 0
+				Object.keys(readCredentialFields(form, required, t)).length === 0
 			) {
 				startNavigating(() => router.push(LIST));
 				return;
@@ -85,7 +87,7 @@ export function CredentialForm({
 				return;
 			}
 			creation.rotate();
-			notify.success(`${result.data.name} saved`);
+			notify.success(t("{name} saved", { name: result.data.name }));
 			startNavigating(() => {
 				router.push(LIST);
 				router.refresh();
@@ -94,7 +96,7 @@ export function CredentialForm({
 			setError(
 				cause instanceof Error
 					? cause.message
-					: "The credential could not be saved.",
+					: t("The credential could not be saved."),
 			);
 		} finally {
 			submitting.current = false;
@@ -105,17 +107,17 @@ export function CredentialForm({
 	return (
 		<Form className="flex flex-col gap-3" onSubmit={onSubmit}>
 			<Panel
-				description="The name you pick it by when creating a model."
-				title="Credential"
+				description={t("The name you pick it by when creating a model.")}
+				title={t("Credential")}
 			>
 				<div className="grid gap-4 sm:grid-cols-2">
 					<Input
 						autoComplete="off"
 						defaultValue={existing?.name ?? ""}
-						label="Name"
+						label={t("Name")}
 						maxLength={120}
 						name="name"
-						placeholder="Anthropic production"
+						placeholder={t("Anthropic production")}
 						required
 					/>
 					<SearchableSelect
@@ -124,16 +126,16 @@ export function CredentialForm({
 							value: entry.id,
 							label: entry.label,
 						}))}
-						label="Adapter"
+						label={t("Adapter")}
 						name="adapterKey"
 						onValueChange={(key) => {
 							if (key) {
 								setAdapterKey(key);
 							}
 						}}
-						placeholder="Choose an adapter"
+						placeholder={t("Choose an adapter")}
 						required
-						searchPlaceholder="Search adapters"
+						searchPlaceholder={t("Search adapters")}
 						value={adapterKey || null}
 					/>
 				</div>
@@ -143,10 +145,10 @@ export function CredentialForm({
 				<Panel
 					description={
 						editing
-							? "Leave a field blank to keep the stored value."
-							: "What the adapter needs to reach the provider."
+							? t("Leave a field blank to keep the stored value.")
+							: t("What the adapter needs to reach the provider.")
 					}
-					title="Credentials"
+					title={t("Credentials")}
 				>
 					<CredentialFields
 						adapterKey={adapterKey}
@@ -160,7 +162,7 @@ export function CredentialForm({
 				cancelHref={LIST}
 				error={error}
 				pending={pending || navigating}
-				submitLabel={editing ? "Save changes" : "Save credential"}
+				submitLabel={editing ? t("Save changes") : t("Save credential")}
 			/>
 		</Form>
 	);

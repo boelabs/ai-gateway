@@ -2,6 +2,7 @@
 
 import { describeError, useNotify } from "#/shared/feedback/notifications.tsx";
 import { SampleSkeleton } from "#/shared/components/TextSkeleton";
+import { type Message, msg } from "#/shared/i18n/translate.ts";
 import { ButtonSkeleton } from "#/shared/components/Skeleton";
 import type { ActionResult } from "#/shared/lib/action.ts";
 import { ErrorNote } from "#/components/ui/page";
@@ -10,6 +11,7 @@ import { Switch } from "#/components/ui/switch";
 import { Field } from "#/components/ui/field";
 import { Form } from "#/components/ui/form";
 import { cn } from "#/shared/lib/classes";
+import { useT } from "#i18n";
 
 import {
 	FrameDescription,
@@ -77,10 +79,10 @@ function useChanged(form: RefObject<HTMLFormElement | null>) {
 
 /** A settings card's own words, shared by the card and its skeleton so both take the same room. */
 export interface SettingsCopy {
-	title: string;
-	description: string;
-	/** A line in the footer: when the change applies, who it affects. */
-	note: string;
+	title: Message;
+	description: Message;
+	/** A line in the footer: when the change applies, who it affects. Empty for none. */
+	note: Message | "";
 }
 
 /**
@@ -123,7 +125,9 @@ export function SettingsFrame({
 }
 
 /** Shown in place of the card's note to a role that can read the settings but not change them. */
-const READ_ONLY_NOTE = "Your role can view these settings, not change them.";
+const READ_ONLY_NOTE = msg(
+	"Your role can view these settings, not change them.",
+);
 
 /**
  * One group of settings saved together, on a SettingsFrame whose action is "Save". Saving is
@@ -147,6 +151,7 @@ export function SettingsCard({
 	flush?: boolean;
 	children: ReactNode;
 }) {
+	const t = useT();
 	const form = useRef<HTMLFormElement>(null);
 	const { changed, settle } = useChanged(form);
 	const [error, setError] = useState<string | null>(null);
@@ -167,7 +172,7 @@ export function SettingsCard({
 				settle();
 				notify.success(success);
 			} catch (cause) {
-				setError(describeError(cause, "The settings could not be saved."));
+				setError(describeError(cause, t("The settings could not be saved.")));
 			}
 		});
 	}
@@ -183,14 +188,14 @@ export function SettingsCard({
 							size="sm"
 							type="submit"
 						>
-							Save
+							{t("Save")}
 						</Button>
 					) : undefined
 				}
-				description={copy.description}
+				description={t(copy.description)}
 				flush={flush}
-				note={editable ? copy.note : READ_ONLY_NOTE}
-				title={copy.title}
+				note={editable ? copy.note && t(copy.note) : t(READ_ONLY_NOTE)}
+				title={t(copy.title)}
 			>
 				{children}
 				{error ? (
@@ -216,14 +221,15 @@ export function SettingsCardSkeleton({
 	action?: ReactNode;
 	children?: ReactNode;
 }) {
+	const t = useT();
 	return (
 		<div aria-hidden="true" className="contents">
 			<SettingsFrame
 				action={action}
-				description={<SampleSkeleton>{copy.description}</SampleSkeleton>}
+				description={<SampleSkeleton>{t(copy.description)}</SampleSkeleton>}
 				flush={flush}
-				note={<SampleSkeleton>{copy.note}</SampleSkeleton>}
-				title={<SampleSkeleton>{copy.title}</SampleSkeleton>}
+				note={<SampleSkeleton>{copy.note ? t(copy.note) : ""}</SampleSkeleton>}
+				title={<SampleSkeleton>{t(copy.title)}</SampleSkeleton>}
 			>
 				{children}
 			</SettingsFrame>

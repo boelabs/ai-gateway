@@ -4,6 +4,7 @@ import { ArrowsClockwiseIcon as IconRefresh } from "@phosphor-icons/react/dist/s
 import { useAutoRefresh } from "#/shared/lib/useAutoRefresh.ts";
 import { useRefresh } from "#/shared/lib/useRefresh.ts";
 import { Button } from "#/components/ui/button";
+import { useT } from "#i18n";
 
 /**
  * The Refresh button, and — where a page is worth leaving open on a second screen — the interval
@@ -11,15 +12,16 @@ import { Button } from "#/components/ui/button";
  */
 export function RefreshControls({
 	auto = false,
-	label = "Refresh",
+	label,
 }: {
 	/** Whether this page refreshes itself. A property of the page, not of the operator. */
 	auto?: boolean;
 	label?: string;
 }) {
+	const t = useT();
 	const { refresh, pending } = useRefresh();
 	useAutoRefresh(refresh, auto);
-	const text = pending ? "Refreshing…" : label;
+	const text = pending ? t("Refreshing…") : (label ?? t("Refresh"));
 	return (
 		<Button disabled={pending} onClick={refresh} variant="secondary">
 			<IconRefresh aria-hidden className="size-4" />

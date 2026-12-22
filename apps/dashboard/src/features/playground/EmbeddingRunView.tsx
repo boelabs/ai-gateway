@@ -9,6 +9,7 @@ import { ErrorNote } from "#/components/ui/page";
 import { Button } from "#/components/ui/button";
 import { Status } from "#/components/ui/status";
 import { CopyAction } from "./MessageParts";
+import { useLocaleTag, useT } from "#i18n";
 
 function duration(ms: number): string {
 	return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.round(ms)}ms`;
@@ -30,11 +31,12 @@ function preview(vector: number[]): string {
  * nothing to be similar to.
  */
 function Similarity({ vectors }: { vectors: number[][] }) {
+	const t = useT();
 	return (
 		<ScrollArea className="h-auto" scrollbarGutter scrollFade>
 			<table className="border-collapse text-sm">
 				<caption className="pb-2 text-left text-xs text-fg-muted">
-					Cosine similarity
+					{t("Cosine similarity")}
 				</caption>
 				<thead>
 					<tr>
@@ -94,14 +96,16 @@ export function EmbeddingRunView({
 	onCopy: (text: string) => Promise<void>;
 	onRetry: () => void;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
 	const dimensions = run.vectors[0]?.length;
 	return (
 		<section
-			aria-label="Embedding run"
+			aria-label={t("Embedding run")}
 			className="flex w-full flex-col gap-4 px-4 last:min-h-[calc(var(--transcript-height,0px)-3.5rem)]"
 		>
 			<article
-				aria-label="You message"
+				aria-label={t("You message")}
 				className="ml-auto flex w-full max-w-[90%] flex-col items-end gap-1.5"
 			>
 				{run.inputs.map((input, index) => (
@@ -118,15 +122,15 @@ export function EmbeddingRunView({
 				))}
 			</article>
 			<article
-				aria-label="Assistant message"
+				aria-label={t("Assistant message")}
 				className="flex w-full min-w-0 flex-col gap-3"
 			>
 				{run.state === "running" ? (
-					<ResponseLoader words={["Embedding the input"]} />
+					<ResponseLoader words={[t("Embedding the input")]} />
 				) : null}
 				{run.state === "stopped" ? (
 					<div className="text-xs text-fg-muted">
-						<Status tone="muted">Stopped</Status>
+						<Status tone="muted">{t("Stopped")}</Status>
 					</div>
 				) : null}
 				{run.vectors.length ? (
@@ -143,7 +147,7 @@ export function EmbeddingRunView({
 										{preview(vector)}
 									</code>
 									<CopyAction
-										label={`Copy vector ${index + 1}`}
+										label={t("Copy vector {index}", { index: index + 1 })}
 										onCopy={onCopy}
 										text={JSON.stringify(vector)}
 									/>
@@ -160,13 +164,13 @@ export function EmbeddingRunView({
 				) : null}
 				<div className="-ml-2 flex h-10 shrink-0 items-center gap-0.5 lg:h-8">
 					<Button
-						aria-label="Embed again"
+						aria-label={t("Embed again")}
 						className={MESSAGE_ACTION}
 						disabled={run.state === "running"}
 						mode="icon"
 						onClick={onRetry}
 						size="sm"
-						title="Embed again"
+						title={t("Embed again")}
 						type="button"
 						variant="ghost"
 					>
@@ -177,14 +181,18 @@ export function EmbeddingRunView({
 							run.model,
 							dimensions === undefined
 								? undefined
-								: `${dimensions.toLocaleString()} dimensions`,
+								: t("{dimensions} dimensions", {
+										dimensions: dimensions.toLocaleString(tag),
+									}),
 							run.settings.encodingFormat,
 							run.durationMs === undefined
 								? undefined
 								: duration(run.durationMs),
 							run.totalTokens === undefined
 								? undefined
-								: `${run.totalTokens.toLocaleString()} tokens`,
+								: t("{totalTokens} tokens", {
+										totalTokens: run.totalTokens.toLocaleString(tag),
+									}),
 						]
 							.filter(Boolean)
 							.join(" · ")}

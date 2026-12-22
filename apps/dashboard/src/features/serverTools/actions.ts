@@ -1,5 +1,6 @@
 "use server";
 
+import { msg } from "#/shared/i18n/translate.ts";
 import { attempt } from "#/shared/lib/action.ts";
 import { revalidatePath } from "next/cache";
 
@@ -14,12 +15,12 @@ import type {
 	UpdateToolProviderBody,
 } from "./common.ts";
 
-const SETTINGS = "/settings";
+const SETTINGS = "/[locale]/(dash)/settings";
 
 export async function createToolProviderAction(body: CreateToolProviderBody) {
 	const result = await attempt(
 		() => createToolProvider(body),
-		"The tool provider could not be added.",
+		msg("The tool provider could not be added."),
 	);
 	if (result.ok) {
 		revalidatePath(SETTINGS, "layout");
@@ -33,7 +34,7 @@ export async function updateToolProviderAction(
 ) {
 	const result = await attempt(
 		() => updateToolProvider(id, body),
-		"The tool provider could not be saved.",
+		msg("The tool provider could not be saved."),
 	);
 	if (result.ok) {
 		revalidatePath(SETTINGS, "layout");
@@ -44,7 +45,7 @@ export async function updateToolProviderAction(
 export async function deleteToolProviderAction(id: string) {
 	const result = await attempt(
 		() => deleteToolProvider(id),
-		"The tool provider could not be removed.",
+		msg("The tool provider could not be removed."),
 	);
 	if (result.ok) {
 		revalidatePath(SETTINGS, "layout");

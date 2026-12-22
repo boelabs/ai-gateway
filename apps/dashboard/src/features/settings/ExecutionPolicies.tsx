@@ -1,6 +1,8 @@
 "use client";
 
+import { msg } from "#/shared/i18n/translate.ts";
 import { Input } from "#/components/ui/input";
+import { useT } from "#i18n";
 
 import {
 	type ExecutionPolicies as Policies,
@@ -9,15 +11,15 @@ import {
 } from "./common.ts";
 
 const MODES = [
-	{ key: "json", label: "JSON" },
-	{ key: "stream", label: "Stream" },
+	{ key: "json", label: msg("JSON") },
+	{ key: "stream", label: msg("Stream") },
 ] as const;
 
 const FIELDS = [
-	{ key: "responseMs", label: "Response", unit: "seconds" },
-	{ key: "idleMs", label: "Idle", unit: "seconds" },
-	{ key: "totalMs", label: "Total", unit: "seconds" },
-	{ key: "maxAttempts", label: "Attempts", unit: null },
+	{ key: "responseMs", label: msg("Response"), unit: msg("seconds") },
+	{ key: "idleMs", label: msg("Idle"), unit: msg("seconds") },
+	{ key: "totalMs", label: msg("Total"), unit: msg("seconds") },
+	{ key: "maxAttempts", label: msg("Attempts"), unit: null },
 ] as const;
 
 const fieldName = (callType: string, mode: string, field: string) =>
@@ -80,31 +82,32 @@ export function ExecutionPoliciesEditor({
 		| undefined;
 	editable: boolean;
 }) {
+	const t = useT();
 	return (
 		<div className="flex flex-col gap-5">
 			{EXECUTION_CALL_TYPES.map(({ key, label }) => (
 				<div className="flex flex-col gap-2" key={key}>
-					<h4 className="text-xs font-medium text-fg">{label}</h4>
+					<h4 className="text-xs font-medium text-fg">{t(label)}</h4>
 					<div className="grid grid-cols-[2.75rem_repeat(4,minmax(0,1fr))] items-center gap-x-1.5 gap-y-1.5 sm:grid-cols-[3.5rem_repeat(4,minmax(0,1fr))] sm:gap-x-2">
 						<span />
 						{FIELDS.map((field) => (
 							<span
 								className="truncate text-xs text-fg-muted"
 								key={field.key}
-								title={field.label}
+								title={t(field.label)}
 							>
-								{field.label}
+								{t(field.label)}
 							</span>
 						))}
 						{MODES.map((mode) => (
 							<div className="contents" key={mode.key}>
-								<span className="text-xs text-fg-muted">{mode.label}</span>
+								<span className="text-xs text-fg-muted">{t(mode.label)}</span>
 								{FIELDS.map((field) => {
 									const inapplicable =
 										field.key === "idleMs" && mode.key === "json";
 									return (
 										<Input
-											aria-label={`${label}, ${mode.label}: ${field.label}${field.unit ? ` (${field.unit})` : ""}`}
+											aria-label={`${t(label)}, ${t(mode.label)}: ${t(field.label)}${field.unit ? ` (${t(field.unit)})` : ""}`}
 											defaultValue={
 												inapplicable
 													? ""

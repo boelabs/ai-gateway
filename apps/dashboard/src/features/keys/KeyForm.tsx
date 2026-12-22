@@ -9,15 +9,18 @@ import { LimitField } from "#/shared/components/LimitField.tsx";
 import { Suspense, use, useState, useTransition } from "react";
 import { Select, SelectItem } from "#/components/ui/select";
 import { useConfirm } from "#/shared/feedback/confirm.tsx";
+import type { Message } from "#/shared/i18n/translate.ts";
 import { PrivateKeySwitch } from "./PrivateKeySwitch.tsx";
 import { useSession } from "#/features/auth/session.tsx";
 import { IssuedKeyDialog } from "./IssuedKeyDialog.tsx";
 import { useMutation } from "#/shared/lib/mutation.ts";
 import { Panel } from "#/shared/components/Panel.tsx";
+import { msg } from "#/shared/i18n/translate.ts";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Form } from "#/components/ui/form";
 import { useRouter } from "next/navigation";
+import { useT } from "#i18n";
 
 import {
 	type CreatedVirtualKey,
@@ -38,20 +41,22 @@ import {
 const LIST = "/keys";
 const RESET_PERIODS = ["hourly", "daily", "weekly", "monthly"] as const;
 const NO_RESET = "never";
-const RESET_LABELS: Record<(typeof RESET_PERIODS)[number], string> = {
-	hourly: "Every hour",
-	daily: "Every day",
-	weekly: "Every week",
-	monthly: "Every month",
+const RESET_LABELS: Record<(typeof RESET_PERIODS)[number], Message> = {
+	hourly: msg("Every hour"),
+	daily: msg("Every day"),
+	weekly: msg("Every week"),
+	monthly: msg("Every month"),
 };
 
 /** What an existing key's panel says about its secret. */
-const SECRET_STATE: Record<SecretState, string> = {
-	copyable: "The secret is stored encrypted: Copy key copies it again.",
-	private:
+const SECRET_STATE: Record<SecretState, Message> = {
+	copyable: msg("The secret is stored encrypted: Copy key copies it again."),
+	private: msg(
 		"Private: the secret was shown once and is not stored. Regenerate the key to get a new one.",
-	sealed:
+	),
+	sealed: msg(
 		"The secret is stored, but copying keys is turned off on this gateway.",
+	),
 };
 
 /**
@@ -72,6 +77,7 @@ export function KeyForm({
 	/** Suggestions for the allowed models; unwrapped by that one field so the form never waits on it. */
 	models: Promise<string[]>;
 }) {
+	const t = useT();
 	const router = useRouter();
 	const confirm = useConfirm();
 	const { can } = useSession();
@@ -100,7 +106,7 @@ export function KeyForm({
 		event.preventDefault();
 		setError(null);
 		if (draft.name.trim() === "") {
-			setError("The key needs a name.");
+			setError(t("The key needs a name."));
 			return;
 		}
 		if (existing) {
@@ -113,8 +119,8 @@ export function KeyForm({
 				return;
 			}
 			const result = await save.run(() => updateKeyAction(existing.id, body), {
-				success: `${draft.name.trim()} updated`,
-				failure: "The key could not be updated.",
+				success: t("{name} updated", { name: draft.name.trim() }),
+				failure: t("The key could not be updated."),
 			});
 			if (!result.ok) {
 				setError(result.message);
@@ -126,8 +132,8 @@ export function KeyForm({
 		const result = await save.run(
 			() => createKeyAction(toCreateBody(draft), issueKey.key()),
 			{
-				success: `${draft.name.trim()} created`,
-				failure: "The key could not be created.",
+				success: t("{name} created", { name: draft.name.trim() }),
+				failure: t("The key could not be created."),
 			},
 		);
 		if (!result.ok) {
@@ -140,34 +146,36 @@ export function KeyForm({
 
 	async function resetSpend(key: VirtualKey) {
 		const confirmed = await confirm({
-			title: `Reset the spend on ${key.name}?`,
-			description:
+			title: t("Reset the spend on {name}?", { name: key.name }),
+			description: t(
 				"The budget counter starts over at zero. Past usage stays in the logs; only the counter moves.",
-			confirmLabel: "Reset spend",
+			),
+			confirmLabel: t("Reset spend"),
 			tone: "primary",
 		});
 		if (!confirmed) {
 			return;
 		}
 		await reset.run(() => updateKeyAction(key.id, { resetSpend: true }), {
-			success: `Spend reset on ${key.name}`,
-			failure: "The spend could not be reset.",
+			success: t("Spend reset on {name}", { name: key.name }),
+			failure: t("The spend could not be reset."),
 		});
 	}
 
 	async function makePrivate(key: VirtualKey) {
 		const confirmed = await confirm({
-			title: `Make ${key.name} private?`,
-			description:
+			title: t("Make {name} private?", { name: key.name }),
+			description: t(
 				"The stored secret is erased, so it can never be copied again. The key keeps working; only regenerating it can make it copyable again.",
-			confirmLabel: "Make private",
+			),
+			confirmLabel: t("Make private"),
 		});
 		if (!confirmed) {
 			return;
 		}
 		await seal.run(() => updateKeyAction(key.id, { private: true }), {
-			success: `${key.name} is now private`,
-			failure: "The key could not be made private.",
+			success: t("{name} is now private", { name: key.name }),
+			failure: t("The key could not be made private."),
 		});
 	}
 
@@ -197,7 +205,7 @@ export function KeyForm({
 									type="button"
 									variant="secondary"
 								>
-									Make private
+									{t("Make private")}
 								</Button>
 							),
 						}
@@ -212,7 +220,7 @@ export function KeyForm({
 									type="button"
 									variant="secondary"
 								>
-									Reset spend
+									{t("Reset spend")}
 								</Button>
 							),
 						}
@@ -280,6 +288,7 @@ function KeyFields({
 	/** The allowed-models field, which may wait on its suggestions. */
 	children: React.ReactNode;
 }) {
+	const t = useT();
 	function set<K extends keyof KeyDraft>(field: K, value: KeyDraft[K]) {
 		onChange((current) => ({ ...current, [field]: value }));
 	}
@@ -291,17 +300,17 @@ function KeyFields({
 					action={keyAction}
 					description={
 						secret === undefined
-							? "The secret is shown right after the key is created."
-							: SECRET_STATE[secret]
+							? t("The secret is shown right after the key is created.")
+							: t(SECRET_STATE[secret])
 					}
-					title="Key"
+					title={t("Key")}
 				>
 					<div className="flex flex-col gap-4">
 						<Input
 							autoFocus={!editing}
-							label="Name"
+							label={t("Name")}
 							onValueChange={(value) => set("name", value)}
-							placeholder="e.g. production-backend"
+							placeholder={t("e.g. production-backend")}
 							required
 							value={draft.name}
 						/>
@@ -315,8 +324,10 @@ function KeyFields({
 				</Panel>
 
 				<Panel
-					description="The public models a client holding this key may call."
-					title="Access"
+					description={t(
+						"The public models a client holding this key may call.",
+					)}
+					title={t("Access")}
 				>
 					{children}
 				</Panel>
@@ -325,23 +336,25 @@ function KeyFields({
 					action={resetAction}
 					description={
 						spent === undefined
-							? "Zero means no limit."
-							: `Spent ${spent} in the current period. Zero means no limit.`
+							? t("Zero means no limit.")
+							: t("Spent {spent} in the current period. Zero means no limit.", {
+									spent,
+								})
 					}
-					title="Limits"
+					title={t("Limits")}
 				>
 					<div className="flex flex-col gap-4">
 						<div className="grid gap-4 sm:grid-cols-2">
 							<LimitField
 								decimals={2}
-								label="Budget (USD)"
+								label={t("Budget (USD)")}
 								onValueChange={(value) =>
 									set("budget", value === 0 ? "" : String(value))
 								}
 								value={Number(draft.budget || 0)}
 							/>
 							<Select
-								label="Budget resets"
+								label={t("Budget resets")}
 								onValueChange={(value) =>
 									set(
 										"budgetReset",
@@ -352,24 +365,26 @@ function KeyFields({
 								}
 								value={draft.budgetReset === "" ? NO_RESET : draft.budgetReset}
 							>
-								<SelectItem value={NO_RESET}>Never (lifetime total)</SelectItem>
+								<SelectItem value={NO_RESET}>
+									{t("Never (lifetime total)")}
+								</SelectItem>
 								{RESET_PERIODS.map((period) => (
 									<SelectItem key={period} value={period}>
-										{RESET_LABELS[period]}
+										{t(RESET_LABELS[period])}
 									</SelectItem>
 								))}
 							</Select>
 						</div>
 						<div className="grid gap-4 sm:grid-cols-2">
 							<LimitField
-								label="Requests per minute"
+								label={t("Requests per minute")}
 								onValueChange={(value) =>
 									set("rpm", value === 0 ? "" : String(value))
 								}
 								value={Number(draft.rpm || 0)}
 							/>
 							<LimitField
-								label="Tokens per minute"
+								label={t("Tokens per minute")}
 								onValueChange={(value) =>
 									set("tpm", value === 0 ? "" : String(value))
 								}
@@ -381,11 +396,13 @@ function KeyFields({
 				</Panel>
 
 				<Panel
-					description="Leave it empty and the key never expires. Times are in your timezone."
-					title="Expiry"
+					description={t(
+						"Leave it empty and the key never expires. Times are in your timezone.",
+					)}
+					title={t("Expiry")}
 				>
 					<Input
-						label="Expires"
+						label={t("Expires")}
 						onValueChange={(value) => set("expiresAt", value)}
 						type="datetime-local"
 						value={draft.expiresAt}
@@ -398,7 +415,7 @@ function KeyFields({
 				disabled={disabled}
 				error={error}
 				pending={pending}
-				submitLabel={editing ? "Save changes" : "Create key"}
+				submitLabel={editing ? t("Save changes") : t("Create key")}
 			/>
 		</Form>
 	);
@@ -413,11 +430,12 @@ function AllowedModels({
 	value: string[];
 	onChange: (value: string[]) => void;
 }) {
+	const t = useT();
 	return (
 		<ModelListInput
-			description="Empty allows every public model."
-			emptyHint="Press Enter to allow this model name."
-			label="Allowed public models"
+			description={t("Empty allows every public model.")}
+			emptyHint={t("Press Enter to allow this model name.")}
+			label={t("Allowed public models")}
 			models={models}
 			onChange={onChange}
 			value={value}
@@ -439,6 +457,7 @@ function SuggestedModels({
 
 /** The form itself, inert: same panels, same heights, nothing moves when it arrives. */
 export function KeyFormSkeleton({ editing = false }: { editing?: boolean }) {
+	const t = useT();
 	return (
 		<FormSkeleton>
 			<KeyFields
@@ -455,12 +474,12 @@ export function KeyFormSkeleton({ editing = false }: { editing?: boolean }) {
 							secret: "copyable" as const,
 							keyAction: (
 								<Button size="sm" type="button" variant="secondary">
-									Make private
+									{t("Make private")}
 								</Button>
 							),
 							resetAction: (
 								<Button size="sm" type="button" variant="secondary">
-									Reset spend
+									{t("Reset spend")}
 								</Button>
 							),
 						}

@@ -4,6 +4,7 @@ import { PlusIcon } from "@phosphor-icons/react/dist/ssr";
 import { useSession } from "#/features/auth/session.tsx";
 import { visibleCreateActions } from "./navigation.ts";
 import { Button } from "#/components/ui/button";
+import { useT } from "#i18n";
 import Link from "next/link";
 
 import {
@@ -21,6 +22,7 @@ import {
  * Items navigate, never mutate. Nothing for a role that creates nothing.
  */
 export function CreateMenu({ onNavigate }: { onNavigate?: () => void }) {
+	const t = useT();
 	const { can } = useSession();
 	const actions = visibleCreateActions(can);
 	if (actions.length === 0) {
@@ -31,10 +33,10 @@ export function CreateMenu({ onNavigate }: { onNavigate?: () => void }) {
 			<MenuTrigger
 				render={
 					<Button
-						aria-label="Create"
+						aria-label={t("Create")}
 						className="text-muted-foreground"
 						mode="icon"
-						title="Create"
+						title={t("Create")}
 						variant="ghost"
 					/>
 				}
@@ -43,7 +45,7 @@ export function CreateMenu({ onNavigate }: { onNavigate?: () => void }) {
 			</MenuTrigger>
 			<MenuPopup align="end" className="min-w-52">
 				<MenuGroup>
-					<MenuGroupLabel>Create</MenuGroupLabel>
+					<MenuGroupLabel>{t("Create")}</MenuGroupLabel>
 					{actions.map((action) => {
 						const Icon = action.icon;
 						return (
@@ -53,7 +55,7 @@ export function CreateMenu({ onNavigate }: { onNavigate?: () => void }) {
 								render={<Link href={action.href} />}
 							>
 								<Icon aria-hidden="true" />
-								{action.label}
+								{t(action.label)}
 								{action.key ? (
 									<MenuShortcut>C {action.key.toUpperCase()}</MenuShortcut>
 								) : null}

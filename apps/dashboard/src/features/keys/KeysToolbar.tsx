@@ -8,6 +8,7 @@ import { type KeysFilters, KEY_STATES } from "./filters.ts";
 import { Can } from "#/features/auth/session.tsx";
 import { type ReactNode, Suspense } from "react";
 import { Button } from "#/components/ui/button";
+import { useT } from "#i18n";
 import Link from "next/link";
 
 import {
@@ -43,15 +44,16 @@ export function KeysToolbar({
 	filters: KeysFilters;
 	loading?: boolean;
 }) {
+	const t = useT();
 	const { filter } = useSearchWriter(filters);
 	const toolbar = (
 		<ListToolbar
 			controls={
 				<Ghost loading={loading} width={SEARCH_WIDTH}>
 					<SearchField
-						label="Search keys"
+						label={t("Search keys")}
 						onSearch={(value) => filter({ q: value })}
-						placeholder="Name or prefix"
+						placeholder={t("Name or prefix")}
 						value={filters.q ?? ""}
 					/>
 				</Ghost>
@@ -60,7 +62,7 @@ export function KeysToolbar({
 				<Ghost loading={loading}>
 					<ListSelect
 						kind="segment"
-						label="Filter keys by state"
+						label={t("Filter keys by state")}
 						onValueChange={(value) =>
 							filter({ state: value === "all" ? undefined : value })
 						}
@@ -86,12 +88,13 @@ export function KeysToolbar({
  * does not count as one during prerendering.
  */
 export function NewKeyButton() {
+	const t = useT();
 	return (
 		<Suspense fallback={<ButtonSkeleton label={7} size="md" />}>
 			<Can permissions={["keys:write"]}>
 				<Button nativeButton={false} render={<Link href="/keys/new" />}>
 					<IconPlus aria-hidden className="size-4" />
-					New key
+					{t("New key")}
 				</Button>
 			</Can>
 		</Suspense>

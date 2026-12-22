@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { cn } from "#/shared/lib/classes";
+import { useT } from "#i18n";
 
 import {
 	MagnifyingGlassIcon as IconSearch,
@@ -29,7 +30,7 @@ export const SEARCH_WIDTH =
 export function SearchField({
 	value,
 	onSearch,
-	placeholder = "Search",
+	placeholder,
 	label,
 	className,
 }: {
@@ -40,6 +41,7 @@ export function SearchField({
 	/** Its width: by default the list toolbar's (`SEARCH_WIDTH`). */
 	className?: string;
 }) {
+	const t = useT();
 	const [text, setText] = useState(value);
 	// The URL changed from elsewhere (back, a link, clearing filters): the box follows it.
 	const [seen, setSeen] = useState(value);
@@ -70,13 +72,13 @@ export function SearchField({
 				className="ps-8 pe-8"
 				maxLength={100}
 				onValueChange={setText}
-				placeholder={placeholder}
+				placeholder={placeholder ?? t("Search")}
 				type="search"
 				value={text}
 			/>
 			{text ? (
 				<Button
-					aria-label="Clear search"
+					aria-label={t("Clear search")}
 					className="absolute end-1 top-1/2 z-10 -translate-y-1/2"
 					mode="icon"
 					onClick={() => {

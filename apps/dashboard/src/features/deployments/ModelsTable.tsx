@@ -2,12 +2,15 @@
 
 import { Select, SelectItem, SearchableSelect } from "#/components/ui/select";
 import { SEARCH_WIDTH, SearchField } from "#/shared/components/SearchField";
+import { numberFormat, dateFormat } from "#/shared/i18n/format.ts";
 import { RowActions } from "#/shared/components/RowActions";
 import { Frame, FrameFooter } from "#/components/ui/frame";
 import { useToday } from "#/shared/lib/useToday.ts";
+import { msg } from "#/shared/i18n/translate.ts";
 import { useState, type ReactNode } from "react";
 import { Button } from "#/components/ui/button";
 import { Status } from "#/components/ui/status";
+import { useLocaleTag, useT } from "#i18n";
 import Link from "next/link";
 
 import {
@@ -82,44 +85,50 @@ interface ModelsTableProps {
 
 /** Identity first, as in Billete's lists; the deployment's own id is the last, optional detail. */
 const COLUMNS = [
-	{ key: "publicModel", label: "Public model", width: 200, visible: true },
-	{ key: "upstreamModel", label: "Upstream model", width: 160, visible: true },
-	{ key: "adapterKey", label: "Provider", width: 100, visible: true },
-	{ key: "label", label: "Label", width: 100, visible: true },
-	{ key: "enabled", label: "State", width: 100, visible: true },
-	{ key: "limits", label: "Limits", width: 140, visible: false },
-	{ key: "pricing", label: "Pricing", width: 170, visible: false },
-	{ key: "createdAt", label: "Created", width: 110, visible: true },
-	{ key: "updatedAt", label: "Updated", width: 120, visible: false },
-	{ key: "id", label: "Deployment ID", width: 110, visible: true },
+	{ key: "publicModel", label: msg("Public model"), width: 200, visible: true },
+	{
+		key: "upstreamModel",
+		label: msg("Upstream model"),
+		width: 160,
+		visible: true,
+	},
+	{ key: "adapterKey", label: msg("Provider"), width: 100, visible: true },
+	{ key: "label", label: msg("Label"), width: 100, visible: true },
+	{ key: "enabled", label: msg("State"), width: 100, visible: true },
+	{ key: "limits", label: msg("Limits"), width: 140, visible: false },
+	{ key: "pricing", label: msg("Pricing"), width: 170, visible: false },
+	{ key: "createdAt", label: msg("Created"), width: 110, visible: true },
+	{ key: "updatedAt", label: msg("Updated"), width: 120, visible: false },
+	{ key: "id", label: msg("Deployment ID"), width: 110, visible: true },
 ] as const;
 type ColumnKey = (typeof COLUMNS)[number]["key"];
 const LOADING_ROWS = ["first", "second", "third", "fourth", "fifth"];
 const ALL = "all";
 const STATE_OPTIONS = [
-	{ value: ALL, label: "All states" },
-	{ value: "enabled", label: "Enabled" },
-	{ value: "disabled", label: "Disabled" },
+	{ value: ALL, label: msg("All states") },
+	{ value: "enabled", label: msg("Enabled") },
+	{ value: "disabled", label: msg("Disabled") },
 ] as const;
 /** What a select takes of a phone's row; the toolbar sizes it from 40rem up. */
 const FILL = "min-w-0 flex-1";
-const DATE_FORMAT = new Intl.DateTimeFormat("en-US", {
+const DATE_OPTIONS = {
 	month: "short",
 	day: "numeric",
 	year: "numeric",
 	timeZone: "UTC",
-});
-const TIME_FORMAT = new Intl.DateTimeFormat("en-GB", {
+} as const;
+const TIME_OPTIONS = {
 	hour: "2-digit",
 	minute: "2-digit",
+	hourCycle: "h23",
 	timeZone: "UTC",
-});
-const MONEY_FORMAT = new Intl.NumberFormat("en-US", {
+} as const;
+const MONEY_OPTIONS = {
 	style: "currency",
 	currency: "USD",
 	minimumFractionDigits: 2,
 	maximumFractionDigits: 6,
-});
+} as const;
 
 function Placeholder({
 	loading,
@@ -138,48 +147,56 @@ function Placeholder({
 }
 
 function Timestamp({ value }: { value: string }) {
+	const t = useT();
+	const tag = useLocaleTag();
 	const date = new Date(value);
+	const day = dateFormat(tag, DATE_OPTIONS).format(date);
 	return (
 		// Billete's list dates: one muted line, the day; the exact UTC time on hover.
 		<time
 			className="whitespace-nowrap text-muted-foreground tabular-nums"
 			dateTime={value}
-			title={`${DATE_FORMAT.format(date)}, ${TIME_FORMAT.format(date)} UTC`}
+			title={t("{day}, {time} UTC", {
+				day,
+				time: dateFormat(tag, TIME_OPTIONS).format(date),
+			})}
 		>
-			{DATE_FORMAT.format(date)}
+			{day}
 		</time>
 	);
 }
 
 function PricingCell({ deployment }: { deployment: Deployment }) {
+	const t = useT();
+	const money = numberFormat(useLocaleTag(), MONEY_OPTIONS);
 	const { pricing } = deployment;
 	if (!pricing) {
 		return (
-			<span className="text-muted-foreground" title="No pricing override">
+			<span className="text-muted-foreground" title={t("No pricing override")}>
 				—
 			</span>
 		);
 	}
 	return (
 		<div className="flex flex-col gap-1 text-xs tabular-nums">
-			<span className="text-muted-foreground">USD / 1M tokens</span>
+			<span className="text-muted-foreground">{t("USD / 1M tokens")}</span>
 			<span>
-				In{" "}
+				{t("In")}{" "}
 				{pricing.inputCentsPerMTokens === undefined
 					? "—"
-					: MONEY_FORMAT.format(pricing.inputCentsPerMTokens / 100)}{" "}
-				· Out{" "}
+					: money.format(pricing.inputCentsPerMTokens / 100)}{" "}
+				· {t("Out")}{" "}
 				{pricing.outputCentsPerMTokens === undefined
 					? "—"
-					: MONEY_FORMAT.format(pricing.outputCentsPerMTokens / 100)}
+					: money.format(pricing.outputCentsPerMTokens / 100)}
 			</span>
 			{pricing.searchUnitCents === undefined ? null : (
 				<span className="text-muted-foreground">
-					{MONEY_FORMAT.format(pricing.searchUnitCents / 100)} / search
+					{money.format(pricing.searchUnitCents / 100)} {t("/ search")}
 				</span>
 			)}
 			{pricing.tiers?.length ? (
-				<span className="text-muted-foreground">Tiered rates</span>
+				<span className="text-muted-foreground">{t("Tiered rates")}</span>
 			) : null}
 		</div>
 	);
@@ -194,6 +211,8 @@ function CellContent({
 	deployment?: Deployment;
 	adapterLabels?: AdapterLabels;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
 	if (!deployment) {
 		if (["pricing", "limits"].includes(column)) {
 			return (
@@ -264,7 +283,7 @@ function CellContent({
 		case "enabled":
 			return (
 				<Status tone={deployment.enabled ? "success" : "neutral"}>
-					{deployment.enabled ? "Enabled" : "Disabled"}
+					{deployment.enabled ? t("Enabled") : t("Disabled")}
 				</Status>
 			);
 		case "createdAt":
@@ -274,13 +293,13 @@ function CellContent({
 			return (
 				<div className="flex flex-col gap-1 text-xs text-muted-foreground tabular-nums">
 					{deployment.rpmLimit === null ? null : (
-						<span>{deployment.rpmLimit.toLocaleString("en-US")} rpm</span>
+						<span>{deployment.rpmLimit.toLocaleString(tag)} rpm</span>
 					)}
 					{deployment.tpmLimit === null ? null : (
-						<span>{deployment.tpmLimit.toLocaleString("en-US")} tpm</span>
+						<span>{deployment.tpmLimit.toLocaleString(tag)} tpm</span>
 					)}
 					{deployment.rpmLimit === null && deployment.tpmLimit === null ? (
-						<span title="No limits">—</span>
+						<span title={t("No limits")}>—</span>
 					) : null}
 				</div>
 			);
@@ -298,11 +317,12 @@ function DeploymentActions({
 	onToggle,
 	onDelete,
 }: ModelsTableProps & { deployment: Deployment }) {
+	const t = useT();
 	return writable ? (
 		<RowActions
 			actions={[
 				{
-					label: deployment.enabled ? "Disable" : "Enable",
+					label: deployment.enabled ? t("Disable") : t("Enable"),
 					icon: deployment.enabled ? (
 						<Ban aria-hidden className="size-4" />
 					) : (
@@ -311,18 +331,18 @@ function DeploymentActions({
 					onSelect: () => onToggle?.(deployment),
 				},
 				{
-					label: "Edit",
+					label: t("Edit"),
 					icon: <Pencil aria-hidden className="size-4" />,
 					onSelect: () => onEdit?.(deployment),
 				},
 				{
-					label: "Delete",
+					label: t("Delete"),
 					icon: <Trash2 aria-hidden className="size-4" />,
 					danger: true,
 					onSelect: () => onDelete?.(deployment),
 				},
 			]}
-			label={`Actions for deployment ${deployment.id}`}
+			label={t("Actions for deployment {id}", { id: deployment.id })}
 		/>
 	) : null;
 }
@@ -333,6 +353,7 @@ export function ModelsTable({
 	loading = false,
 	...actions
 }: ModelsTableProps) {
+	const t = useT();
 	const [filters, setFilters] = useState({
 		query: "",
 		provider: "",
@@ -365,7 +386,7 @@ export function ModelsTable({
 		>
 			{loading ? (
 				<span className="sr-only" role="status">
-					Loading models
+					{t("Loading models")}
 				</span>
 			) : null}
 			{/* Billete's list toolbar, above the table's tray rather than inside it. */}
@@ -375,9 +396,9 @@ export function ModelsTable({
 						<>
 							<Placeholder className={SEARCH_WIDTH} loading={loading}>
 								<SearchField
-									label="Search models and deployments"
+									label={t("Search models and deployments")}
 									onSearch={(value) => updateFilter("query", value)}
-									placeholder="Search models or deployments"
+									placeholder={t("Search models or deployments")}
 									value={filters.query}
 								/>
 							</Placeholder>
@@ -390,7 +411,7 @@ export function ModelsTable({
 									variant="ghost"
 								>
 									<FilterX aria-hidden className="size-4" />
-									Clear filters
+									{t("Clear filters")}
 								</Button>
 							) : null}
 							<Placeholder loading={loading}>
@@ -398,7 +419,7 @@ export function ModelsTable({
 									<MenuTrigger render={<Button variant="secondary" />}>
 										<Columns3 aria-hidden className="size-4" />
 										{/* On a phone the icon alone keeps search, columns and filters on one row. */}
-										<span className="@max-[40rem]:sr-only">Columns</span>
+										<span className="@max-[40rem]:sr-only">{t("Columns")}</span>
 									</MenuTrigger>
 									<MenuPortal>
 										<MenuPositioner align="end">
@@ -419,7 +440,7 @@ export function ModelsTable({
 															)
 														}
 													>
-														{column.label}{" "}
+														{t(column.label)}{" "}
 														<MenuCheckboxItemIndicator>
 															<Check aria-hidden className="size-4" />
 														</MenuCheckboxItemIndicator>
@@ -437,15 +458,15 @@ export function ModelsTable({
 							<Placeholder className={FILL} loading={loading}>
 								<div className={FILL}>
 									<SearchableSelect
-										aria-label="Filter by provider"
+										aria-label={t("Filter by provider")}
 										className="w-full"
-										clearLabel="All providers"
+										clearLabel={t("All providers")}
 										icon={<SegmentIcon />}
 										items={providers}
 										onValueChange={(value) =>
 											updateFilter("provider", value ?? "")
 										}
-										searchPlaceholder="Search providers"
+										searchPlaceholder={t("Search providers")}
 										value={filters.provider || null}
 										width="100%"
 									/>
@@ -454,7 +475,7 @@ export function ModelsTable({
 							<Placeholder className={FILL} loading={loading}>
 								<ListSelect
 									kind="segment"
-									label="Filter by state"
+									label={t("Filter by state")}
 									onValueChange={(value) =>
 										updateFilter("state", value === ALL ? "" : value)
 									}
@@ -465,7 +486,7 @@ export function ModelsTable({
 							<Placeholder className={FILL} loading={loading}>
 								<ListSelect
 									kind="sort"
-									label="Order models"
+									label={t("Order models")}
 									onValueChange={(value) => {
 										if (isModelOrder(value)) {
 											setOrder(value);
@@ -483,7 +504,7 @@ export function ModelsTable({
 			<Frame>
 				<div aria-hidden={loading || undefined} inert={loading || undefined}>
 					<Table
-						aria-label="Public models and deployments"
+						aria-label={t("Public models and deployments")}
 						className="table-fixed"
 						style={{
 							minWidth: columns.reduce(
@@ -510,10 +531,10 @@ export function ModelsTable({
 							<TableRow>
 								{/* Plain headers, as in Billete: the order lives in the toolbar. */}
 								{columns.map((column) => (
-									<TableHead key={column.key}>{column.label}</TableHead>
+									<TableHead key={column.key}>{t(column.label)}</TableHead>
 								))}
 								<TableHead>
-									<span className="sr-only">Actions</span>
+									<span className="sr-only">{t("Actions")}</span>
 								</TableHead>
 							</TableRow>
 						</TableHeader>
@@ -561,13 +582,15 @@ export function ModelsTable({
 									>
 										<p className="font-medium">
 											{deployments.length
-												? "No matching deployments"
-												: "No deployments yet"}
+												? t("No matching deployments")
+												: t("No deployments yet")}
 										</p>
 										<p className="mt-2 text-sm text-muted-foreground">
 											{deployments.length
-												? "Try another search or clear the filters."
-												: "Create a deployment to make its public model available."}
+												? t("Try another search or clear the filters.")
+												: t(
+														"Create a deployment to make its public model available.",
+													)}
 										</p>
 									</TableCell>
 								</TableRow>
@@ -577,9 +600,9 @@ export function ModelsTable({
 					<FrameFooter className="flex flex-wrap items-center justify-between gap-3 p-2 text-sm text-muted-foreground">
 						<Placeholder loading={loading}>
 							<div className="flex items-center gap-2">
-								<span>Rows per page</span>
+								<span>{t("Rows per page")}</span>
 								<Select
-									aria-label="Rows per page"
+									aria-label={t("Rows per page")}
 									onValueChange={(value) => {
 										setPageSize(Number(value ?? 10));
 										setPage(0);
@@ -598,15 +621,18 @@ export function ModelsTable({
 						<Placeholder loading={loading}>
 							<div className="flex flex-wrap items-center gap-3">
 								<span className="tabular-nums" role="status">
-									{pagination.start}–{pagination.end} of {rows.length}{" "}
-									deployments
+									{t("{start}–{end} of {total} deployments", {
+										start: pagination.start,
+										end: pagination.end,
+										total: rows.length,
+									})}
 								</span>
 								<nav
-									aria-label="Models pagination"
+									aria-label={t("Models pagination")}
 									className="flex items-center gap-2"
 								>
 									<Button
-										aria-label="Previous page"
+										aria-label={t("Previous page")}
 										disabled={pagination.page === 0}
 										mode="icon"
 										onClick={() => setPage(pagination.page - 1)}
@@ -619,7 +645,7 @@ export function ModelsTable({
 										{pagination.page + 1} / {pagination.pageCount}
 									</span>
 									<Button
-										aria-label="Next page"
+										aria-label={t("Next page")}
 										disabled={pagination.page + 1 >= pagination.pageCount}
 										mode="icon"
 										onClick={() => setPage(pagination.page + 1)}
@@ -644,6 +670,8 @@ export function ModelsTable({
  * deployments of it are refused.
  */
 function RetirementStatus({ retiresOn }: { retiresOn: string | undefined }) {
+	const t = useT();
+	const tag = useLocaleTag();
 	const retirement = retirementOf({ retiresOn }, useToday());
 	if (!retirement) {
 		return null;
@@ -651,10 +679,10 @@ function RetirementStatus({ retiresOn }: { retiresOn: string | undefined }) {
 	return (
 		<Status
 			className="relative z-10"
-			title={retirementNotice(retirement)}
+			title={retirementNotice(retirement, t, tag)}
 			tone={retirement.state === "retired" ? "danger" : "warning"}
 		>
-			{retirementLabel(retirement)}
+			{retirementLabel(retirement, t, tag)}
 		</Status>
 	);
 }

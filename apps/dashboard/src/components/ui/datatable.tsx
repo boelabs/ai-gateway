@@ -1,10 +1,12 @@
 "use client";
 
 import { TextSkeleton } from "#/shared/components/TextSkeleton";
+import type { Message } from "#/shared/i18n/translate.ts";
 import { Select, SelectItem } from "./select";
 import { cn } from "#/shared/lib/classes";
 import { Button } from "./button";
 import { Input } from "./input";
+import { useT } from "#i18n";
 import Link from "next/link";
 
 import {
@@ -105,7 +107,7 @@ const ABOVE_ROW_LINK =
 
 export function DataTable<T>({
 	rows,
-	columns,
+	columns: sourceColumns,
 	rowKey,
 	caption,
 	borderRadius,
@@ -119,9 +121,16 @@ export function DataTable<T>({
 	variant = "framed",
 	pagination = false,
 	loading = false,
-	emptyMessage = "No results found.",
+	emptyMessage,
 	rowHref,
 }: DataTableProps<T>) {
+	const t = useT();
+	// Headers are often constants shared with a server-rendered skeleton, so they arrive in English.
+	const columns = sourceColumns.map((column) =>
+		typeof column.header === "string"
+			? { ...column, header: t(column.header as Message) }
+			: column,
+	);
 	const id = useId();
 	const [query, setQuery] = useState("");
 	const [filterValues, setFilterValues] = useState<
@@ -173,7 +182,9 @@ export function DataTable<T>({
 	const radius = frameStyle.borderRadius ?? "var(--ui-radius-surface)";
 	const framed = variant === "framed";
 	/** What the body says when it has no rows to show. */
-	const placeholder = loading ? "Loading..." : emptyMessage;
+	const placeholder = loading
+		? t("Loading...")
+		: (emptyMessage ?? t("No results found."));
 	return (
 		<div
 			aria-busy={loading}
@@ -195,12 +206,12 @@ export function DataTable<T>({
 					{search ? (
 						<div className="w-full sm:w-64">
 							<Input
-								aria-label={search.placeholder ?? "Search table"}
+								aria-label={search.placeholder ?? t("Search table")}
 								onValueChange={(value) => {
 									setQuery(value);
 									setPage(0);
 								}}
-								placeholder={search.placeholder ?? "Search..."}
+								placeholder={search.placeholder ?? t("Search...")}
 								type="search"
 								value={query}
 							/>
@@ -217,11 +228,13 @@ export function DataTable<T>({
 								}));
 								setPage(0);
 							}}
-							placeholder={`All ${filter.label.toLowerCase()}`}
+							placeholder={t("All {label}", {
+								label: filter.label.toLowerCase(),
+							})}
 							value={filterValues[filter.key] ?? null}
 						>
 							<SelectItem value={null}>
-								All {filter.label.toLowerCase()}
+								{t("All {label}", { label: filter.label.toLowerCase() })}
 							</SelectItem>
 							{filter.options.map((option) => (
 								<SelectItem key={option.value} value={option.value}>
@@ -240,7 +253,7 @@ export function DataTable<T>({
 							type="button"
 							variant="ghost"
 						>
-							Clear filters
+							{t("Clear filters")}
 						</Button>
 					)}
 					{toolbar ? (
@@ -406,12 +419,14 @@ export function DataTable<T>({
 				>
 					<p className="text-sm text-fg-muted" role="status">
 						{filtered.length ? currentPage * pageSize + 1 : 0}–
-						{Math.min((currentPage + 1) * pageSize, filtered.length)} of{" "}
-						{filtered.length} results
+						{t("{to} of {total} results", {
+							to: Math.min((currentPage + 1) * pageSize, filtered.length),
+							total: filtered.length,
+						})}
 					</p>
 					<div className="flex flex-wrap items-center gap-3">
 						<Select
-							aria-label="Rows per page"
+							aria-label={t("Rows per page")}
 							onValueChange={(value) => {
 								if (value != null) {
 									setSelectedPageSize(value);
@@ -423,19 +438,21 @@ export function DataTable<T>({
 						>
 							{sizes.map((size) => (
 								<SelectItem key={size} value={size}>
-									{size} per page
+									{t("{size} per page", { size })}
 								</SelectItem>
 							))}
 						</Select>
 						<nav
 							aria-label={
-								caption ? `${caption} pagination` : "Table pagination"
+								caption
+									? t("{caption} pagination", { caption })
+									: t("Table pagination")
 							}
 							className="flex items-center gap-2"
 						>
 							<Button
 								aria-controls={id}
-								aria-label="Previous page"
+								aria-label={t("Previous page")}
 								disabled={loading || currentPage === 0}
 								onClick={() => setPage(currentPage - 1)}
 								size="sm"
@@ -449,7 +466,7 @@ export function DataTable<T>({
 							</span>
 							<Button
 								aria-controls={id}
-								aria-label="Next page"
+								aria-label={t("Next page")}
 								disabled={loading || currentPage >= pageCount - 1}
 								onClick={() => setPage(currentPage + 1)}
 								size="sm"

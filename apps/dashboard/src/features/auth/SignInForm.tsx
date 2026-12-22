@@ -7,6 +7,7 @@ import { leaveFor, login } from "./browser.ts";
 import { Input } from "#/components/ui/input";
 import { Form } from "#/components/ui/form";
 import { safeNextPath } from "./common.ts";
+import { useT } from "#i18n";
 
 /**
  * `next` comes from the page, which read it out of the URL — the same value `src/proxy.ts` put there
@@ -14,6 +15,7 @@ import { safeNextPath } from "./common.ts";
  * page has already rejected anything else.
  */
 export function SignInForm({ next }: { next: string }) {
+	const t = useT();
 	const [error, setError] = useState<string | null>(null);
 	/**
 	 * Signing in is a transition, not a flag that is set and never cleared. The form is not
@@ -32,7 +34,7 @@ export function SignInForm({ next }: { next: string }) {
 			} catch (cause) {
 				// The gateway answers every rejected login identically, on purpose: nothing here
 				// should hint at whether the account exists.
-				setError(cause instanceof Error ? cause.message : "Sign in failed.");
+				setError(cause instanceof Error ? cause.message : t("Sign in failed."));
 				return;
 			}
 			// The gateway's Set-Cookie has landed, so the document this asks for carries the session.
@@ -46,20 +48,20 @@ export function SignInForm({ next }: { next: string }) {
 			<Input
 				autoComplete="username"
 				autoFocus
-				label="Username"
+				label={t("Username")}
 				name="username"
 				required
 			/>
 			<Input
 				autoComplete="current-password"
-				label="Password"
+				label={t("Password")}
 				name="password"
 				required
 				type="password"
 			/>
 			{error ? <ErrorNote>{error}</ErrorNote> : null}
 			<Button className="mt-2 w-full" disabled={pending} type="submit">
-				{pending ? "Signing in…" : "Sign in"}
+				{pending ? t("Signing in…") : t("Sign in")}
 			</Button>
 		</Form>
 	);

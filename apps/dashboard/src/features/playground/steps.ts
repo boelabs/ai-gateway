@@ -1,3 +1,4 @@
+import { english, msg, type Translate } from "#/shared/i18n/translate.ts";
 import type { PlaygroundMessage } from "./transport";
 
 type MessagePart = PlaygroundMessage["parts"][number];
@@ -171,38 +172,53 @@ export function runningStep(steps: readonly Step[]): Step | undefined {
 /** A step's title: present tense while it runs, past once it ends. */
 export function stepTitle(
 	step: Pick<Step, "kind" | "status" | "name">,
+	t: Translate = english,
 ): string {
 	if (step.kind === "reasoning") {
-		return { running: "Thinking", done: "Thought", error: "Stopped thinking" }[
-			step.status
-		];
+		return t(
+			(
+				{
+					running: msg("Thinking"),
+					done: msg("Thought"),
+					error: msg("Stopped thinking"),
+				} as const
+			)[step.status],
+		);
 	}
-	const name = step.name ?? "a tool";
-	return {
-		running: `Using ${name}`,
-		done: `Used ${name}`,
-		error: `${name} failed`,
-	}[step.status];
+	const name = step.name ?? t("a tool");
+	return t(
+		(
+			{
+				running: msg("Using {name}"),
+				done: msg("Used {name}"),
+				error: msg("{name} failed"),
+			} as const
+		)[step.status],
+		{ name },
+	);
 }
 
 /** What a step at work says, in turn: its title, then phrases for a long wait. */
-export function stepPhrases(step: Step): readonly string[] {
+export function stepPhrases(
+	step: Step,
+	t: Translate = english,
+): readonly string[] {
 	if (step.status !== "running") {
-		return [stepTitle(step)];
+		return [stepTitle(step, t)];
 	}
 	return step.kind === "reasoning"
 		? [
-				"Thinking",
-				"Working out how to answer",
-				"Reading the request",
-				"Putting ideas in order",
+				t("Thinking"),
+				t("Working out how to answer"),
+				t("Reading the request"),
+				t("Putting ideas in order"),
 			]
-		: [stepTitle(step)];
+		: [stepTitle(step, t)];
 }
 
 /** What the answer says before anything of it arrives. */
 export const WAITING_PHRASES = [
-	"Sending the request",
-	"Waiting for the model",
-	"Preparing the answer",
+	msg("Sending the request"),
+	msg("Waiting for the model"),
+	msg("Preparing the answer"),
 ] as const;

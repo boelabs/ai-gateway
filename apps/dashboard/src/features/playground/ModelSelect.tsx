@@ -3,9 +3,11 @@
 import { PopoverRoot, PopoverTrigger, Popover } from "#/components/ui/popover";
 import { ScrollArea } from "#/components/ui/primitives/scroll-area";
 import { Slider as SliderPrimitive } from "@base-ui/react/slider";
+import { type Message, msg } from "#/shared/i18n/translate.ts";
 import { GhostSkeleton } from "#/shared/components/Skeleton";
 import type { Capability } from "./capabilities";
 import { cn } from "#/shared/lib/classes";
+import { useT } from "#i18n";
 
 import {
 	MagnifyingGlassIcon as IconSearch,
@@ -32,14 +34,14 @@ import {
 	useRef,
 } from "react";
 
-export const EFFORT_LABELS: Record<ReasoningEffort, string> = {
-	none: "None",
-	minimal: "Minimal",
-	low: "Low",
-	medium: "Medium",
-	high: "High",
-	xhigh: "Extra high",
-	max: "Max",
+export const EFFORT_LABELS: Record<ReasoningEffort, Message> = {
+	none: msg("None"),
+	minimal: msg("Minimal"),
+	low: msg("Low"),
+	medium: msg("Medium"),
+	high: msg("High"),
+	xhigh: msg("Extra high"),
+	max: msg("Max"),
 };
 
 /**
@@ -90,6 +92,7 @@ export function ModelSelect({
 	/** Only for a chat model that accepts `reasoning_effort` with at least two levels. */
 	effort?: EffortChoice | undefined;
 }) {
+	const t = useT();
 	const [open, setOpen] = useState(false);
 	const [view, setView] = useState<"effort" | "models">("effort");
 	const sliderInput = useRef<HTMLInputElement>(null);
@@ -108,19 +111,26 @@ export function ModelSelect({
 			open={open}
 		>
 			<PopoverTrigger
-				aria-label={`Model: ${modelId}${tunable ? `, effort ${EFFORT_LABELS[effort.value]}` : ""}`}
+				aria-label={
+					tunable
+						? t("Model: {model}, effort {effort}", {
+								model: modelId,
+								effort: t(EFFORT_LABELS[effort.value]),
+							})
+						: t("Model: {model}", { model: modelId })
+				}
 				className={TRIGGER}
 			>
 				<span className="min-w-0 truncate font-medium text-foreground">
 					{modelId}
 				</span>
 				{tunable ? (
-					<span className="shrink-0">{EFFORT_LABELS[effort.value]}</span>
+					<span className="shrink-0">{t(EFFORT_LABELS[effort.value])}</span>
 				) : null}
 				<IconCaretDown aria-hidden className="size-4 shrink-0" />
 			</PopoverTrigger>
 			<Popover
-				aria-label="Model"
+				aria-label={t("Model")}
 				// Concentric with what it holds: the slider's pill (16px radius) + each view's 6px padding + the
 				// 1px border. The views pad themselves, so a scrolling list can reach the edge.
 				className="w-80 max-w-[calc(100vw-2rem)] rounded-[23px] p-0"
@@ -133,7 +143,7 @@ export function ModelSelect({
 						first={
 							<div className="flex flex-col gap-1 p-1.5">
 								<button
-									aria-label={`Change model: ${modelId}`}
+									aria-label={t("Change model: {modelId}", { modelId })}
 									className={ROW}
 									onClick={() => setView("models")}
 									type="button"
@@ -142,7 +152,7 @@ export function ModelSelect({
 										{modelId}
 									</span>
 									<span className="text-muted-foreground">
-										{EFFORT_LABELS[effort.value]}
+										{t(EFFORT_LABELS[effort.value])}
 									</span>
 									<IconCaretRight
 										aria-hidden
@@ -200,6 +210,7 @@ function ModelList({
 	onSelect: (choice: ModelChoice) => void;
 	inputRef: Ref<HTMLInputElement>;
 }) {
+	const t = useT();
 	const [query, setQuery] = useState("");
 	const groups = useMemo(() => capabilityGroups(models), [models]);
 	const selected = choiceKey(capability, modelId);
@@ -222,10 +233,10 @@ function ModelList({
 					className="size-4 shrink-0 text-muted-foreground"
 				/>
 				<input
-					aria-label="Search models"
+					aria-label={t("Search models")}
 					className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
 					onChange={(event) => setQuery(event.target.value)}
-					placeholder="Search models"
+					placeholder={t("Search models")}
 					ref={inputRef}
 					value={query}
 				/>
@@ -241,7 +252,7 @@ function ModelList({
 				<div className="px-1.5 pt-1 pb-1.5">
 					{shown.length === 0 ? (
 						<p className="px-3 py-3 text-sm text-muted-foreground">
-							No model matches that name.
+							{t("No model matches that name.")}
 						</p>
 					) : (
 						shown.map((group) => (
@@ -252,7 +263,7 @@ function ModelList({
 								{/* One group is no grouping: the label would only repeat the page. */}
 								{groups.length > 1 ? (
 									<span className="px-3 py-1.5 text-xs font-medium text-muted-foreground">
-										{group.label}
+										{t(group.label)}
 									</span>
 								) : null}
 								{group.items.map((choice) => {
@@ -392,6 +403,7 @@ function EffortSlider({
 	effort: EffortChoice;
 	inputRef: Ref<HTMLInputElement>;
 }) {
+	const t = useT();
 	const levels = effort.options;
 	const selectedIndex = Math.max(0, levels.indexOf(effort.value));
 	const lastIndex = levels.length - 1;
@@ -447,14 +459,14 @@ function EffortSlider({
 							))}
 						</div>
 						<SliderPrimitive.Thumb
-							aria-label="Reasoning effort"
+							aria-label={t("Reasoning effort")}
 							className={cn(
 								"size-6 rounded-full bg-white shadow-sm transition-[scale] duration-150 active:scale-110 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ring motion-reduce:transition-none",
 								changed && ["transition-[inset-inline-start,scale]", easing],
 							)}
 							getAriaValueText={(_formatted, next) => {
 								const level = levels[next];
-								return level ? EFFORT_LABELS[level] : "";
+								return level ? t(EFFORT_LABELS[level]) : "";
 							}}
 							inputRef={inputRef}
 						/>
@@ -470,11 +482,12 @@ function EffortSlider({
  * The skeleton cannot know the model, so it keeps the usual length of one.
  */
 export function ModelSelectSkeleton() {
+	const t = useT();
 	return (
 		<GhostSkeleton className="rounded-full">
 			<span className={TRIGGER}>
 				<span className="min-w-0 truncate font-medium">cheap-chat</span>
-				<span className="shrink-0">Medium</span>
+				<span className="shrink-0">{t("Medium")}</span>
 				<IconCaretDown aria-hidden className="size-4 shrink-0" />
 			</span>
 		</GhostSkeleton>

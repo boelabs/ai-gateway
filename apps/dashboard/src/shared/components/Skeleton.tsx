@@ -10,6 +10,7 @@ import { DataTable } from "#/components/ui/datatable";
 import { ContentPanel } from "#/components/ui/card";
 import { Badge } from "#/components/ui/badge";
 import { cn } from "#/shared/lib/classes";
+import { useT } from "#i18n";
 
 export function Skeleton({
 	className,
@@ -90,10 +91,11 @@ export function TableSkeleton({
 	pagination?: boolean;
 	plain?: boolean;
 }) {
+	const t = useT();
 	return (
 		<div
 			aria-busy="true"
-			aria-label="Loading rows"
+			aria-label={t("Loading rows")}
 			className="min-w-0"
 			role="status"
 		>
@@ -106,7 +108,7 @@ export function TableSkeleton({
 							return (
 								<GhostSkeleton>
 									<Select disabled value="owner">
-										<SelectItem value="owner">owner</SelectItem>
+										<SelectItem value="owner">{t("owner")}</SelectItem>
 									</Select>
 								</GhostSkeleton>
 							);
@@ -119,7 +121,7 @@ export function TableSkeleton({
 						) {
 							return (
 								<GhostSkeleton className="rounded-sm">
-									<Badge variant="neutral">enabled</Badge>
+									<Badge variant="neutral">{t("enabled")}</Badge>
 								</GhostSkeleton>
 							);
 						}
@@ -162,10 +164,11 @@ export function StatGridSkeleton({
 	icon?: boolean;
 	note?: boolean;
 }) {
+	const t = useT();
 	return (
 		<div
 			aria-busy="true"
-			aria-label="Loading summary"
+			aria-label={t("Loading summary")}
 			className={cn("grid gap-3", GRID_COLUMNS[Math.min(count, 4)], className)}
 			role="status"
 		>
@@ -204,10 +207,11 @@ export function ChartSkeleton({
 	height?: string;
 	title?: boolean;
 }) {
+	const t = useT();
 	return (
 		<ContentPanel
 			aria-busy="true"
-			aria-label="Loading chart"
+			aria-label={t("Loading chart")}
 			className="min-w-0 p-5"
 			role="status"
 		>
@@ -234,10 +238,11 @@ export function ToolbarSkeleton({
 }: {
 	widths?: readonly string[];
 }) {
+	const t = useT();
 	return (
 		<div
 			aria-busy="true"
-			aria-label="Loading controls"
+			aria-label={t("Loading controls")}
 			className="flex flex-wrap items-center gap-2"
 			role="status"
 		>

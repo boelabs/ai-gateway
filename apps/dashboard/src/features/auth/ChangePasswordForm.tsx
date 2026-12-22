@@ -6,11 +6,13 @@ import { Button } from "#/components/ui/button";
 import { useState, useTransition } from "react";
 import { Input } from "#/components/ui/input";
 import { Form } from "#/components/ui/form";
+import { useT } from "#i18n";
 
 /** The gateway's minimum, repeated so a short password is caught before the round trip. */
 const MIN_PASSWORD_LENGTH = 12;
 
 export function ChangePasswordForm() {
+	const t = useT();
 	const [error, setError] = useState<string | null>(null);
 	const [pending, startChanging] = useTransition();
 
@@ -20,7 +22,7 @@ export function ChangePasswordForm() {
 		const form = new FormData(event.currentTarget);
 		const next = String(form.get("newPassword"));
 		if (next !== String(form.get("confirmPassword"))) {
-			setError("The new passwords do not match.");
+			setError(t("The new passwords do not match."));
 			return;
 		}
 		startChanging(async () => {
@@ -28,7 +30,7 @@ export function ChangePasswordForm() {
 				await changePassword(String(form.get("currentPassword")), next);
 			} catch (cause) {
 				setError(
-					cause instanceof Error ? cause.message : "Password change failed.",
+					cause instanceof Error ? cause.message : t("Password change failed."),
 				);
 				return;
 			}
@@ -42,14 +44,14 @@ export function ChangePasswordForm() {
 			<Input
 				autoComplete="current-password"
 				autoFocus
-				label="Current password"
+				label={t("Current password")}
 				name="currentPassword"
 				required
 				type="password"
 			/>
 			<Input
 				autoComplete="new-password"
-				label="New password"
+				label={t("New password")}
 				minLength={MIN_PASSWORD_LENGTH}
 				name="newPassword"
 				required
@@ -57,7 +59,7 @@ export function ChangePasswordForm() {
 			/>
 			<Input
 				autoComplete="new-password"
-				label="Confirm new password"
+				label={t("Confirm new password")}
 				minLength={MIN_PASSWORD_LENGTH}
 				name="confirmPassword"
 				required
@@ -65,7 +67,7 @@ export function ChangePasswordForm() {
 			/>
 			{error ? <ErrorNote>{error}</ErrorNote> : null}
 			<Button className="mt-2 w-full" disabled={pending} type="submit">
-				{pending ? "Changing…" : "Change password"}
+				{pending ? t("Changing…") : t("Change password")}
 			</Button>
 		</Form>
 	);

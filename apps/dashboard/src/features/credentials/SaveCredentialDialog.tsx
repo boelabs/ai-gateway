@@ -6,6 +6,7 @@ import { createCredentialAction } from "./actions.ts";
 import { Button } from "#/components/ui/button";
 import { Input } from "#/components/ui/input";
 import { Form } from "#/components/ui/form";
+import { useT } from "#i18n";
 
 import {
 	DialogDescription,
@@ -33,6 +34,7 @@ export function SaveCredentialDialog({
 	isOpen: boolean;
 	onClose: () => void;
 }) {
+	const t = useT();
 	const { pending, run } = useMutation();
 	const creation = useIdempotencyKey();
 
@@ -48,8 +50,8 @@ export function SaveCredentialDialog({
 					creation.key(),
 				),
 			{
-				success: `Saved as ${name}`,
-				failure: "The credentials could not be saved.",
+				success: t("Saved as {name}", { name }),
+				failure: t("The credentials could not be saved."),
 			},
 		);
 		if (result.ok) {
@@ -67,12 +69,16 @@ export function SaveCredentialDialog({
 				}
 			}}
 		>
-			<Dialog aria-label="Save credentials" layout="sectioned">
+			<Dialog aria-label={t("Save credentials")} layout="sectioned">
 				<DialogHeader>
-					<DialogTitle>Save credentials</DialogTitle>
+					<DialogTitle>{t("Save credentials")}</DialogTitle>
 					<DialogDescription>
-						Reuse this deployment's {provider} credentials when creating other
-						models.
+						{t(
+							"Reuse this deployment's {provider} credentials when creating other models.",
+							{
+								provider,
+							},
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<Form className="flex min-h-0 flex-1 flex-col" onSubmit={submit}>
@@ -80,19 +86,19 @@ export function SaveCredentialDialog({
 						<Input
 							autoComplete="off"
 							autoFocus
-							label="Name"
+							label={t("Name")}
 							maxLength={120}
 							name="name"
-							placeholder={`${provider} production`}
+							placeholder={t("{provider} production", { provider })}
 							required
 						/>
 					</DialogBody>
 					<DialogFooter>
 						<Button onClick={onClose} type="button" variant="secondary">
-							Cancel
+							{t("Cancel")}
 						</Button>
 						<Button disabled={pending} type="submit">
-							{pending ? "Saving…" : "Save credentials"}
+							{pending ? t("Saving…") : t("Save credentials")}
 						</Button>
 					</DialogFooter>
 				</Form>

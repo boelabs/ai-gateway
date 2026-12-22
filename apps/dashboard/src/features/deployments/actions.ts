@@ -4,6 +4,7 @@ import { deleteDeployment, saveDeployment, updateDeployment } from "./api.ts";
 import type { CreateDeploymentInput } from "./common.ts";
 import { CACHE_TAGS } from "#/shared/api/cacheTags.ts";
 import { revalidatePath, updateTag } from "next/cache";
+import { msg } from "#/shared/i18n/translate.ts";
 import { attempt } from "#/shared/lib/action.ts";
 
 /**
@@ -13,7 +14,7 @@ import { attempt } from "#/shared/lib/action.ts";
  * Actions: an API key the operator pastes goes straight from this process to the gateway, and never
  * ends up in a request the browser composed.
  */
-const PAGE = "/models";
+const PAGE = "/[locale]/(dash)/models";
 
 /**
  * Refreshes everything a deployment write changes: the models page, and the playground's cached
@@ -21,7 +22,7 @@ const PAGE = "/models";
  * new list instead of being served the old one once more.
  */
 function revalidateDeployments() {
-	revalidatePath(PAGE);
+	revalidatePath(PAGE, "page");
 	updateTag(CACHE_TAGS.PUBLIC_MODELS);
 }
 
@@ -32,7 +33,7 @@ export async function saveDeploymentAction(
 ) {
 	const result = await attempt(
 		() => saveDeployment(body, existingId, idempotencyKey),
-		"The deployment could not be saved.",
+		msg("The deployment could not be saved."),
 	);
 	if (result.ok) {
 		revalidateDeployments();
@@ -43,7 +44,7 @@ export async function saveDeploymentAction(
 export async function toggleDeploymentAction(id: string, enabled: boolean) {
 	const result = await attempt(
 		() => updateDeployment(id, { enabled }),
-		"The deployment could not be updated.",
+		msg("The deployment could not be updated."),
 	);
 	if (result.ok) {
 		revalidateDeployments();
@@ -54,7 +55,7 @@ export async function toggleDeploymentAction(id: string, enabled: boolean) {
 export async function deleteDeploymentAction(id: string) {
 	const result = await attempt(
 		() => deleteDeployment(id),
-		"The deployment could not be deleted.",
+		msg("The deployment could not be deleted."),
 	);
 	if (result.ok) {
 		revalidateDeployments();

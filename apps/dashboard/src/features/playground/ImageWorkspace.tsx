@@ -9,6 +9,7 @@ import { ModelSelect } from "./ModelSelect";
 import { IMAGE_EDIT } from "./capabilities";
 import { Workspace } from "./Workspace";
 import { Composer } from "./Composer";
+import { useT } from "#i18n";
 
 import {
 	type ImageSettings,
@@ -51,6 +52,7 @@ export function ImageWorkspace({
 	models: PlaygroundModel[];
 	onSelect: (choice: ModelChoice) => void;
 }) {
+	const t = useT();
 	const [settings, setSettings] = useState<ImageSettings>(emptyImageSettings);
 	const [settingsOpen, setSettingsOpen] = useState(false);
 	const [prompt, setPrompt] = useState("");
@@ -95,7 +97,7 @@ export function ImageWorkspace({
 		setLocalError(undefined);
 		setReading(true);
 		try {
-			const parts = await readAttachments(selected, ACCEPTED);
+			const parts = await readAttachments(selected, ACCEPTED, t);
 			if (!alive.current) {
 				return;
 			}
@@ -111,7 +113,9 @@ export function ImageWorkspace({
 		} catch (cause) {
 			if (alive.current) {
 				setLocalError(
-					cause instanceof Error ? cause.message : "Could not read the image.",
+					cause instanceof Error
+						? cause.message
+						: t("Could not read the image."),
 				);
 			}
 		} finally {
@@ -124,11 +128,11 @@ export function ImageWorkspace({
 	async function send(event: React.FormEvent<HTMLFormElement>) {
 		event.preventDefault();
 		if (busy || reading) {
-			setLocalError("Wait for the current run before starting another.");
+			setLocalError(t("Wait for the current run before starting another."));
 			return;
 		}
 		if (!prompt.trim()) {
-			setLocalError("Describe the image you want.");
+			setLocalError(t("Describe the image you want."));
 			return;
 		}
 		setLocalError(undefined);
@@ -211,7 +215,7 @@ export function ImageWorkspace({
 							error:
 								cause instanceof Error
 									? cause.message
-									: "The image request failed.",
+									: t("The image request failed."),
 						}),
 			});
 		} finally {
@@ -258,8 +262,8 @@ export function ImageWorkspace({
 					onStop={() => request.current?.abort()}
 					placeholder={
 						canEdit
-							? "Describe an image, or attach one to edit..."
-							: "Describe an image..."
+							? t("Describe an image, or attach one to edit...")
+							: t("Describe an image...")
 					}
 					prompt={prompt}
 					reading={reading}

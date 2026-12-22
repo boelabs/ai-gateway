@@ -1,6 +1,7 @@
 "use client";
 
 import { SearchableSelect, Select, SelectItem } from "#/components/ui/select";
+import { dateFormat, numberFormat } from "#/shared/i18n/format.ts";
 import { type Column, DataTable } from "#/components/ui/datatable";
 import { RangeFilter } from "#/shared/components/RangeFilter.tsx";
 import { cacheReuseRate, tokenCount } from "./cache-usage";
@@ -8,10 +9,12 @@ import { Section } from "#/shared/components/Section";
 import { phaseLabel, kindLabel } from "./trace.ts";
 import { Panel } from "#/shared/components/Panel";
 import { EmptyState } from "#/components/ui/page";
+import { msg } from "#/shared/i18n/translate.ts";
 import { Button } from "#/components/ui/button";
 import { ActorUsage } from "./ActorUsage.tsx";
 import { MetricsChart } from "./MetricsChart";
 import type { DetailedMetrics } from "./api";
+import { useT, useLocaleTag } from "#i18n";
 import { CacheUsage } from "./CacheUsage";
 import type { UsageRow } from "./api.ts";
 import { StatCard } from "./StatCard";
@@ -28,9 +31,9 @@ import {
 import {
 	type MetricsSearch,
 	reportedTokens,
+	compactFormat,
+	countFormat,
 	duration,
-	compact,
-	count,
 	money,
 	rate,
 } from "./metrics-data";
@@ -45,36 +48,39 @@ type Model = DetailedMetrics["models"][number];
 type Failure = DetailedMetrics["failures"][number];
 
 const operations = [
-	["text.generate", "Text generation"],
-	["image.generate", "Image generation"],
-	["image.edit", "Image editing"],
-	["embedding.create", "Embeddings"],
-	["audio.transcribe", "Audio transcription"],
-	["audio.speech", "Speech generation"],
-	["audio.transcribe.realtime", "Realtime transcription"],
-	["audio.converse.realtime", "Realtime conversation"],
-	["audio.translate.realtime", "Realtime translation"],
-	["audio.live", "Live voice sessions"],
-	["video.generate", "Video generation"],
-	["rerank", "Reranking"],
-	["decision.create", "Decisions"],
+	["text.generate", msg("Text generation")],
+	["image.generate", msg("Image generation")],
+	["image.edit", msg("Image editing")],
+	["embedding.create", msg("Embeddings")],
+	["audio.transcribe", msg("Audio transcription")],
+	["audio.speech", msg("Speech generation")],
+	["audio.transcribe.realtime", msg("Realtime transcription")],
+	["audio.converse.realtime", msg("Realtime conversation")],
+	["audio.translate.realtime", msg("Realtime translation")],
+	["audio.live", msg("Live voice sessions")],
+	["video.generate", msg("Video generation")],
+	["rerank", msg("Reranking")],
+	["decision.create", msg("Decisions")],
 ] as const;
 
 function Breakdown({ data }: { data: DetailedMetrics }) {
+	const t = useT();
+	const tag = useLocaleTag();
+	const count = countFormat(tag);
 	const { requests } = data;
 	const outcomes = [
-		{ label: "Success", value: requests.success, color: "bg-success" },
-		{ label: "Error", value: requests.errors, color: "bg-danger" },
-		{ label: "Incomplete", value: requests.incomplete, color: "bg-warning" },
-		{ label: "Blocked", value: requests.blocked, color: "bg-chart-3" },
-		{ label: "Cancelled", value: requests.cancelled, color: "bg-chart-4" },
+		{ label: t("Success"), value: requests.success, color: "bg-success" },
+		{ label: t("Error"), value: requests.errors, color: "bg-danger" },
+		{ label: t("Incomplete"), value: requests.incomplete, color: "bg-warning" },
+		{ label: t("Blocked"), value: requests.blocked, color: "bg-chart-3" },
+		{ label: t("Cancelled"), value: requests.cancelled, color: "bg-chart-4" },
 		{
-			label: "Abandoned / unknown",
+			label: t("Abandoned / unknown"),
 			value: requests.abandoned + requests.unknown,
 			color: "bg-chart-5",
 		},
 		{
-			label: "In progress",
+			label: t("In progress"),
 			value: requests.requests - requests.finished,
 			color: "bg-chart-1",
 		},
@@ -83,8 +89,8 @@ function Breakdown({ data }: { data: DetailedMetrics }) {
 	return (
 		<div className="grid gap-3 lg:grid-cols-2">
 			<Panel
-				description="Share of all requests by their latest outcome."
-				title={<h2>Request outcomes</h2>}
+				description={t("Share of all requests by their latest outcome.")}
+				title={<h2>{t("Request outcomes")}</h2>}
 			>
 				<div className="flex flex-col gap-4">
 					{outcomes.map((row) => (
@@ -94,7 +100,7 @@ function Breakdown({ data }: { data: DetailedMetrics }) {
 								<span className="tabular-nums">
 									{count.format(row.value)}{" "}
 									<span className="ml-2 inline-block min-w-12 text-right text-fg-muted">
-										{rate(row.value, requests.requests)}
+										{rate(row.value, requests.requests, tag)}
 									</span>
 								</span>
 							</div>
@@ -115,20 +121,22 @@ function Breakdown({ data }: { data: DetailedMetrics }) {
 				</div>
 			</Panel>
 			<Panel
-				description="Upstream usage, retries included. Reasoning and cache are part of these totals."
-				title={<h2>Deployment token breakdown</h2>}
+				description={t(
+					"Upstream usage, retries included. Reasoning and cache are part of these totals.",
+				)}
+				title={<h2>{t("Deployment token breakdown")}</h2>}
 			>
 				<div className="flex flex-col gap-4">
 					{(
 						[
-							["Input", tokens.promptTokens, "bg-chart-input"],
-							["Output", tokens.completionTokens, "bg-chart-output"],
+							[t("Input"), tokens.promptTokens, "bg-chart-input"],
+							[t("Output"), tokens.completionTokens, "bg-chart-output"],
 						] as const
 					).map(([label, value, color]) => (
 						<div key={label}>
 							<div className="mb-2 flex justify-between gap-3 text-sm">
 								<span>{label}</span>
-								<span className="tabular-nums">{tokenCount(value)}</span>
+								<span className="tabular-nums">{tokenCount(value, tag)}</span>
 							</div>
 							<div aria-hidden className="h-6 border-l border-border/50">
 								<div
@@ -148,10 +156,10 @@ function Breakdown({ data }: { data: DetailedMetrics }) {
 				<dl className="mt-5 divide-y divide-border/50 text-sm">
 					{(
 						[
-							["Reasoning", tokens.reasoningTokens],
-							["Cache read", tokens.cacheReadTokens],
-							["Cache write", tokens.cacheWriteTokens],
-							["Search units", tokens.searchUnits],
+							[t("Reasoning"), tokens.reasoningTokens],
+							[t("Cache read"), tokens.cacheReadTokens],
+							[t("Cache write"), tokens.cacheWriteTokens],
+							[t("Search units"), tokens.searchUnits],
 						] as const
 					).map(([label, value]) => (
 						<div className="flex justify-between gap-3 py-2" key={label}>
@@ -163,42 +171,37 @@ function Breakdown({ data }: { data: DetailedMetrics }) {
 					))}
 				</dl>
 				<p className="mt-3 text-xs text-fg-muted">
-					Reported by {count.format(tokens.usageReported)} of{" "}
-					{count.format(tokens.attempts)} attempts.
+					{t("Reported by {reported} of {attempts} attempts.", {
+						reported: count.format(tokens.usageReported),
+						attempts: count.format(tokens.attempts),
+					})}
 				</p>
 			</Panel>
 		</div>
 	);
 }
 
-/** Table amounts: cents are what a row is compared by; the exact figure is the tooltip. */
-const dollars = new Intl.NumberFormat("en-US", {
-	style: "currency",
-	currency: "USD",
-	minimumFractionDigits: 2,
-	maximumFractionDigits: 2,
-});
-
 const METRICS_PERIODS = ["today", "yesterday", "7d", "30d", "custom"] as const;
 
-const windowFormat = new Intl.DateTimeFormat("en-US", {
-	month: "short",
-	day: "numeric",
-	hour: "2-digit",
-	minute: "2-digit",
-	hourCycle: "h23",
-	timeZone: "UTC",
-});
-
 /** "Nov 12, 00:00 – 10:13 UTC": the exact window the numbers cover. */
-function windowLabel(start: string, end: string): string {
-	const [from, to] = [
-		windowFormat.format(new Date(start)),
-		windowFormat.format(new Date(end)),
-	];
-	const sameDay =
-		from.slice(0, from.indexOf(",")) === to.slice(0, to.indexOf(","));
-	return `${from} – ${sameDay ? to.slice(to.indexOf(",") + 2) : to} UTC`;
+function windowLabel(start: string, end: string, tag: string): string {
+	const day = dateFormat(tag, {
+		month: "short",
+		day: "numeric",
+		timeZone: "UTC",
+	});
+	const time = dateFormat(tag, {
+		hour: "2-digit",
+		minute: "2-digit",
+		hourCycle: "h23",
+		timeZone: "UTC",
+	});
+	const [from, to] = [new Date(start), new Date(end)];
+	const until =
+		day.format(from) === day.format(to)
+			? time.format(to)
+			: `${day.format(to)}, ${time.format(to)}`;
+	return `${day.format(from)}, ${time.format(from)} – ${until} UTC`;
 }
 
 export function Metrics({
@@ -222,6 +225,16 @@ export function Metrics({
 	refreshing: boolean;
 	onChange: (patch: Partial<MetricsSearch>) => void;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
+	const count = countFormat(tag);
+	const compact = compactFormat(tag);
+	const dollars = numberFormat(tag, {
+		style: "currency",
+		currency: "USD",
+		minimumFractionDigits: 2,
+		maximumFractionDigits: 2,
+	});
 	const { requests } = data;
 	const { attempts } = data;
 	const provider = (key: string | null | undefined) =>
@@ -240,7 +253,7 @@ export function Metrics({
 			? [
 					{
 						value: row.key,
-						label: `${row.label ?? row.key.slice(0, 8)} · ${provider(row.adapter) ?? "unknown adapter"} · ${row.key.slice(0, 8)}`,
+						label: `${row.label ?? row.key.slice(0, 8)} · ${provider(row.adapter) ?? t("unknown adapter")} · ${row.key.slice(0, 8)}`,
 					},
 				]
 			: [],
@@ -257,7 +270,7 @@ export function Metrics({
 	const deployments: Column<Deployment>[] = [
 		{
 			key: "label",
-			header: "Deployment",
+			header: t("Deployment"),
 			render: (row) => (
 				<Button
 					className="px-0"
@@ -267,44 +280,59 @@ export function Metrics({
 					title={[provider(row.adapter), row.key].filter(Boolean).join(" · ")}
 					variant="link"
 				>
-					{row.label ?? row.key?.slice(0, 8) ?? "Unattributed"}
+					{row.label ?? row.key?.slice(0, 8) ?? t("Unattributed")}
 				</Button>
 			),
 			compare: (a, b) => (a.label ?? "").localeCompare(b.label ?? ""),
 		},
 		{
 			key: "attempts",
-			header: "Attempts",
+			header: t("Attempts"),
 			align: "end",
 			render: (row) => count.format(row.attempts),
 			compare: (a, b) => a.attempts - b.attempts,
 		},
 		{
 			key: "tokens",
-			header: "Tokens",
+			header: t("Tokens"),
 			align: "end",
 			render: (row) => (
 				<span
-					title={`${reportedTokens(row)} · ${row.usageReported} of ${row.attempts} attempts reported`}
+					title={t(
+						"{value} · {usageReported} of {attempts} attempts reported",
+						{
+							value: reportedTokens(row, false, tag),
+							usageReported: row.usageReported,
+							attempts: row.attempts,
+						},
+					)}
 				>
-					{reportedTokens(row, true)}
+					{reportedTokens(row, true, tag)}
 				</span>
 			),
 			compare: (a, b) => a.totalTokens - b.totalTokens,
 		},
 		{
 			key: "cache",
-			header: "Cache reuse",
+			header: t("Cache reuse"),
 			align: "end",
 			render: (row) => (
 				<span
-					title={`${tokenCount(row.cacheReadTokens)} cached input tokens · reads reported by ${tokenCount(row.cacheReadReported)} of ${row.attempts} attempts`}
+					title={t(
+						"{value} cached input tokens · reads reported by {value2} of {attempts} attempts",
+						{
+							value: tokenCount(row.cacheReadTokens, tag),
+							value2: tokenCount(row.cacheReadReported, tag),
+							attempts: row.attempts,
+						},
+					)}
 				>
 					{cacheReuseRate(row) === null
 						? "—"
 						: rate(
 								row.cacheReadTokens ?? 0,
 								(row.cacheReadTokens ?? 0) + (row.uncachedInputTokens ?? 0),
+								tag,
 							)}
 				</span>
 			),
@@ -312,7 +340,7 @@ export function Metrics({
 		},
 		{
 			key: "rate",
-			header: "Error rate",
+			header: t("Error rate"),
 			align: "end",
 			render: (row) => (
 				<span
@@ -321,9 +349,12 @@ export function Metrics({
 							? "text-destructive-foreground"
 							: undefined
 					}
-					title={`${count.format(row.errors)} errors of ${count.format(row.finished)} finished attempts`}
+					title={t("{count} errors of {count2} finished attempts", {
+						count: count.format(row.errors),
+						count2: count.format(row.finished),
+					})}
 				>
-					{rate(row.errors, row.finished)}
+					{rate(row.errors, row.finished, tag)}
 				</span>
 			),
 			compare: (a, b) =>
@@ -331,7 +362,7 @@ export function Metrics({
 		},
 		{
 			key: "latency",
-			header: "Latency p95",
+			header: t("Latency p95"),
 			align: "end",
 			render: (row) => duration(row.p95DurationMs),
 			compare: (a, b) => (a.p95DurationMs ?? -1) - (b.p95DurationMs ?? -1),
@@ -340,7 +371,7 @@ export function Metrics({
 	const models: Column<Model>[] = [
 		{
 			key: "model",
-			header: "Public model",
+			header: t("Public model"),
 			render: (row) => (
 				<Button
 					className="px-0"
@@ -354,40 +385,42 @@ export function Metrics({
 					size="sm"
 					variant="link"
 				>
-					{row.key ?? "Unattributed"}
+					{row.key ?? t("Unattributed")}
 				</Button>
 			),
 			compare: (a, b) => (a.key ?? "").localeCompare(b.key ?? ""),
 		},
 		{
 			key: "requests",
-			header: "Requests",
+			header: t("Requests"),
 			align: "end",
 			render: (row) => count.format(row.requests),
 			compare: (a, b) => a.requests - b.requests,
 		},
 		{
 			key: "tokens",
-			header: "Tokens",
+			header: t("Tokens"),
 			align: "end",
 			render: (row) => (
-				<span title={reportedTokens(row)}>{reportedTokens(row, true)}</span>
+				<span title={reportedTokens(row, false, tag)}>
+					{reportedTokens(row, true, tag)}
+				</span>
 			),
 			compare: (a, b) => a.totalTokens - b.totalTokens,
 		},
 		{
 			key: "errors",
-			header: "Errors",
+			header: t("Errors"),
 			align: "end",
 			render: (row) => count.format(row.errors),
 			compare: (a, b) => a.errors - b.errors,
 		},
 		{
 			key: "cost",
-			header: "Cost",
+			header: t("Cost"),
 			align: "end",
 			render: (row) => (
-				<span title={money(row.consumerCostCents)}>
+				<span title={money(row.consumerCostCents, tag)}>
 					{dollars.format(row.consumerCostCents / 100)}
 				</span>
 			),
@@ -395,7 +428,7 @@ export function Metrics({
 		},
 		{
 			key: "latency",
-			header: "Latency p95",
+			header: t("Latency p95"),
 			align: "end",
 			render: (row) => duration(row.p95DurationMs),
 			compare: (a, b) => (a.p95DurationMs ?? -1) - (b.p95DurationMs ?? -1),
@@ -404,31 +437,31 @@ export function Metrics({
 	const failures: Column<Failure>[] = [
 		{
 			key: "deployment",
-			header: "Deployment",
+			header: t("Deployment"),
 			render: (row) => (
 				<span title={row.deploymentId ?? undefined}>
-					{row.label ?? row.deploymentId?.slice(0, 8) ?? "Unattributed"}
+					{row.label ?? row.deploymentId?.slice(0, 8) ?? t("Unattributed")}
 				</span>
 			),
 		},
 		{
 			key: "kind",
-			header: "Failure",
+			header: t("Failure"),
 			render: (row) => {
-				const kind = kindLabel(row.kind) ?? "Unclassified";
+				const kind = kindLabel(row.kind, t) ?? t("Unclassified");
 				const label = kind.charAt(0).toUpperCase() + kind.slice(1);
 				return row.status ? `${label} · ${row.status}` : label;
 			},
 		},
 		{
 			key: "phase",
-			header: "Phase",
-			render: (row) => phaseLabel(row.phase) ?? "—",
+			header: t("Phase"),
+			render: (row) => phaseLabel(row.phase, t) ?? "—",
 		},
 
 		{
 			key: "count",
-			header: "Errors",
+			header: t("Errors"),
 			align: "end",
 			render: (row) => count.format(row.count),
 			compare: (a, b) => a.count - b.count,
@@ -445,7 +478,7 @@ export function Metrics({
 					value={search}
 				/>
 				<Select
-					aria-label="Operation"
+					aria-label={t("Operation")}
 					onValueChange={(value) =>
 						onChange({
 							operation:
@@ -459,16 +492,16 @@ export function Metrics({
 					value={search.operation ?? "all"}
 					width="13rem"
 				>
-					<SelectItem value="all">All operations</SelectItem>
+					<SelectItem value="all">{t("All operations")}</SelectItem>
 					{operations.map(([value, label]) => (
 						<SelectItem key={value} value={value}>
-							{label}
+							{t(label)}
 						</SelectItem>
 					))}
 				</Select>
 				<SearchableSelect
-					aria-label="Public model"
-					clearLabel="All public models"
+					aria-label={t("Public model")}
+					clearLabel={t("All public models")}
 					items={modelOptions}
 					onValueChange={(value) =>
 						onChange({
@@ -476,18 +509,18 @@ export function Metrics({
 							deploymentId: undefined,
 						})
 					}
-					searchPlaceholder="Search public models"
+					searchPlaceholder={t("Search public models")}
 					value={search.publicModel ?? null}
 					width="13rem"
 				/>
 				<SearchableSelect
-					aria-label="Deployment"
-					clearLabel="All deployments"
+					aria-label={t("Deployment")}
+					clearLabel={t("All deployments")}
 					items={deploymentOptions}
 					onValueChange={(value) =>
 						onChange({ deploymentId: value ?? undefined })
 					}
-					searchPlaceholder="Search deployments"
+					searchPlaceholder={t("Search deployments")}
 					value={search.deploymentId ?? null}
 					width="15rem"
 				/>
@@ -503,68 +536,80 @@ export function Metrics({
 						variant="ghost"
 					>
 						<IconX aria-hidden />
-						Clear filters
+						{t("Clear filters")}
 					</Button>
 				) : null}
 				<p
 					className="ms-auto text-xs text-muted-foreground tabular-nums"
 					role="status"
-					title="Retained records, grouped by request start"
+					title={t("Retained records, grouped by request start")}
 				>
-					{windowLabel(data.start, data.end)}
+					{windowLabel(data.start, data.end, tag)}
 				</p>
 			</div>
 			{search.deploymentId ? (
 				<p className="rounded-lg border border-border bg-secondary/40 p-3 text-sm text-fg-muted">
-					Request metrics cover requests that used this deployment, including
-					any fallback. Deployment tokens and errors cover only its own
-					attempts.
+					{t(
+						"Request metrics cover requests that used this deployment, including any fallback. Deployment tokens and errors cover only its own attempts.",
+					)}
 				</p>
 			) : null}
 			<section
-				aria-label="Metrics summary"
+				aria-label={t("Metrics summary")}
 				className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
 			>
 				<StatCard
-					detail="Includes retries"
-					exact={reportedTokens(attempts)}
-					label="Deployment tokens"
-					value={reportedTokens(attempts, true)}
+					detail={t("Includes retries")}
+					exact={reportedTokens(attempts, false, tag)}
+					label={t("Deployment tokens")}
+					value={reportedTokens(attempts, true, tag)}
 				/>
 				<StatCard
-					detail={`${rate(requests.success, requests.finished)} successful`}
+					detail={t("{value} successful", {
+						value: rate(requests.success, requests.finished, tag),
+					})}
 					exact={count.format(requests.requests)}
-					label="Requests"
+					label={t("Requests")}
 					value={compact.format(requests.requests)}
 				/>
 				<StatCard
-					detail={`${dollars.format(requests.upstreamCostCents / 100)} upstream`}
-					exact={money(requests.consumerCostCents)}
-					label="Consumer cost"
+					detail={t("{dollars} upstream", {
+						dollars: dollars.format(requests.upstreamCostCents / 100),
+					})}
+					exact={money(requests.consumerCostCents, tag)}
+					label={t("Consumer cost")}
 					value={dollars.format(requests.consumerCostCents / 100)}
 				/>
 				<StatCard
-					detail={`${rate(attempts.errors, attempts.finished)} of attempts`}
-					label="Deployment errors"
+					detail={t("{value} of attempts", {
+						value: rate(attempts.errors, attempts.finished, tag),
+					})}
+					label={t("Deployment errors")}
 					value={count.format(attempts.errors)}
 				/>
 				<StatCard
-					detail={`${duration(requests.p50DurationMs)} median`}
-					label="Request latency · p95"
+					detail={t("{value} median", {
+						value: duration(requests.p50DurationMs),
+					})}
+					label={t("Request latency · p95")}
 					value={duration(requests.p95DurationMs)}
 				/>
 				<StatCard
-					detail={`${count.format(requests.cacheHits)} cache hits`}
-					exact={reportedTokens(requests)}
-					label="Request tokens"
-					value={reportedTokens(requests, true)}
+					detail={t("{count} cache hits", {
+						count: count.format(requests.cacheHits),
+					})}
+					exact={reportedTokens(requests, false, tag)}
+					label={t("Request tokens")}
+					value={reportedTokens(requests, true, tag)}
 				/>
 			</section>
 			{requests.requests === 0 ? (
 				<EmptyState
-					description="Change the dates or clear filters. Metrics appear after the gateway records traffic."
+					description={t(
+						"Change the dates or clear filters. Metrics appear after the gateway records traffic.",
+					)}
 					icon={IconActivity}
-					title="No activity in this period"
+					title={t("No activity in this period")}
 				/>
 			) : (
 				<>
@@ -575,26 +620,30 @@ export function Metrics({
 					<CacheUsage records={attempts.attempts} upstream usage={attempts} />
 					<Breakdown data={data} />
 					<Section
-						description="Select one to inspect it. Error rates use finished attempts."
-						title="By deployment"
+						description={t(
+							"Select one to inspect it. Error rates use finished attempts.",
+						)}
+						title={t("By deployment")}
 					>
 						<DataTable
-							caption="Deployment metrics"
+							caption={t("Deployment metrics")}
 							columns={deployments}
 							emptyMessage={
 								data.deployments.length === 0 ? (
 									<EmptyState
-										description="Requests may have been cached or rejected before routing."
+										description={t(
+											"Requests may have been cached or rejected before routing.",
+										)}
 										framed={false}
 										icon={IconRoute}
-										title="No upstream attempts"
+										title={t("No upstream attempts")}
 									/>
 								) : (
 									<EmptyState
-										description="Try another name, adapter or ID."
+										description={t("Try another name, adapter or ID.")}
 										framed={false}
 										icon={IconSearchX}
-										title="No deployments match"
+										title={t("No deployments match")}
 									/>
 								)
 							}
@@ -606,31 +655,35 @@ export function Metrics({
 							search={{
 								getText: (row) =>
 									`${row.label} ${row.adapter} ${provider(row.adapter) ?? ""} ${row.key}`,
-								placeholder: "Search deployments…",
+								placeholder: t("Search deployments…"),
 							}}
 						/>
 					</Section>
 					<Section
-						description="Each request counts once, however many attempts it took."
-						title="By public model"
+						description={t(
+							"Each request counts once, however many attempts it took.",
+						)}
+						title={t("By public model")}
 					>
 						<DataTable
-							caption="Public model metrics"
+							caption={t("Public model metrics")}
 							columns={models}
 							emptyMessage={
 								data.models.length === 0 ? (
 									<EmptyState
-										description="Requests in this period named no public model."
+										description={t(
+											"Requests in this period named no public model.",
+										)}
 										framed={false}
 										icon={IconBoxes}
-										title="No public models"
+										title={t("No public models")}
 									/>
 								) : (
 									<EmptyState
-										description="Try another public model name."
+										description={t("Try another public model name.")}
 										framed={false}
 										icon={IconSearchX}
-										title="No public models match"
+										title={t("No public models match")}
 									/>
 								)
 							}
@@ -639,24 +692,28 @@ export function Metrics({
 							rows={data.models}
 							search={{
 								getText: (row) => row.key ?? "",
-								placeholder: "Search public models…",
+								placeholder: t("Search public models…"),
 							}}
 						/>
 					</Section>
 					<ActorUsage keyNames={keyNames} rows={actors} />
 					<Section
-						description="Failed attempts, including failures recovered by retries or fallback."
-						title="Deployment failures"
+						description={t(
+							"Failed attempts, including failures recovered by retries or fallback.",
+						)}
+						title={t("Deployment failures")}
 					>
 						<DataTable
-							caption="Deployment failure breakdown"
+							caption={t("Deployment failure breakdown")}
 							columns={failures}
 							emptyMessage={
 								<EmptyState
-									description="Every deployment attempt in this period finished without an error."
+									description={t(
+										"Every deployment attempt in this period finished without an error.",
+									)}
 									framed={false}
 									icon={IconCircleCheck}
-									title="No deployment errors"
+									title={t("No deployment errors")}
 								/>
 							}
 							pagination={{ pageSize: 10 }}

@@ -1,8 +1,10 @@
 "use client";
 
+import type { Message } from "#/shared/i18n/translate.ts";
 import { Button } from "#/components/ui/button";
 import { cn } from "#/shared/lib/classes";
 import type { ReactNode } from "react";
+import { useT } from "#i18n";
 
 import {
 	SlidersHorizontalIcon as SlidersHorizontal,
@@ -60,10 +62,15 @@ export function ListSelect({
 	onValueChange: (value: string) => void;
 	className?: string;
 }) {
+	const t = useT();
 	const Icon = kind === "segment" ? ListFilter : ArrowDownUp;
+	const items = options.map((option) => ({
+		value: option.value,
+		label: t(option.label as Message),
+	}));
 	return (
 		<Select
-			items={options}
+			items={items}
 			modal={false}
 			onValueChange={(next) => {
 				if (typeof next === "string") {
@@ -80,7 +87,7 @@ export function ListSelect({
 				<SelectValue />
 			</SelectTrigger>
 			<SelectPopup>
-				{options.map((option) => (
+				{items.map((option) => (
 					<SelectItem key={option.value} value={option.value}>
 						{option.label}
 					</SelectItem>
@@ -95,17 +102,18 @@ export function ListSelect({
  * bottom, as Billete's does. Each applies at once, as in the toolbar.
  */
 function FiltersSheet({ children }: { children: ReactNode }) {
+	const t = useT();
 	return (
 		<Sheet>
 			<SheetTrigger
 				render={<Button className="@min-[40rem]:hidden" variant="secondary" />}
 			>
 				<SlidersHorizontal aria-hidden="true" />
-				Filters
+				{t("Filters")}
 			</SheetTrigger>
 			<SheetPopup side="bottom">
 				<SheetHeader>
-					<SheetTitle>Filters</SheetTitle>
+					<SheetTitle>{t("Filters")}</SheetTitle>
 				</SheetHeader>
 				<SheetPanel>
 					<div className="flex flex-col gap-3 *:w-full *:flex-none">
@@ -113,7 +121,7 @@ function FiltersSheet({ children }: { children: ReactNode }) {
 					</div>
 				</SheetPanel>
 				<SheetFooter>
-					<SheetClose render={<Button />}>Show results</SheetClose>
+					<SheetClose render={<Button />}>{t("Show results")}</SheetClose>
 				</SheetFooter>
 			</SheetPopup>
 		</Sheet>

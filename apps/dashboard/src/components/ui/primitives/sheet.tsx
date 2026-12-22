@@ -8,6 +8,7 @@ import { XIcon } from "@phosphor-icons/react/dist/ssr";
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "#/shared/lib/classes";
 import type React from "react";
+import { useT } from "#i18n";
 
 export const Sheet: typeof SheetPrimitive.Root = SheetPrimitive.Root;
 
@@ -83,6 +84,7 @@ export function SheetPopup({
 	closeProps?: SheetPrimitive.Close.Props;
 	portalProps?: SheetPrimitive.Portal.Props;
 }): React.ReactElement {
+	const t = useT();
 	return (
 		<SheetPortal {...portalProps}>
 			<SheetBackdrop />
@@ -108,7 +110,7 @@ export function SheetPopup({
 					{children}
 					{showCloseButton ? (
 						<SheetPrimitive.Close
-							aria-label="Close"
+							aria-label={t("Close")}
 							className="absolute end-2 top-2"
 							render={<Button size="icon" variant="ghost" />}
 							{...closeProps}

@@ -9,6 +9,7 @@ import { useSession } from "#/features/auth/session.tsx";
 import { deleteCredentialAction } from "./actions.ts";
 import { EmptyState } from "#/components/ui/page";
 import { useRouter } from "next/navigation";
+import { useLocaleTag, useT } from "#i18n";
 
 import {
 	PencilSimpleIcon as IconPencil,
@@ -34,6 +35,8 @@ export function CredentialsTable({
 	credentials: SavedCredential[];
 	adapterLabels?: AdapterLabels;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
 	const { can } = useSession();
 	const router = useRouter();
 	const confirm = useConfirm();
@@ -45,9 +48,9 @@ export function CredentialsTable({
 
 	async function remove(credential: SavedCredential) {
 		const confirmed = await confirm({
-			title: `Delete ${credential.name}?`,
-			description: DELETE_CREDENTIAL_DESCRIPTION,
-			confirmLabel: "Delete credential",
+			title: t("Delete {name}?", { name: credential.name }),
+			description: t(DELETE_CREDENTIAL_DESCRIPTION),
+			confirmLabel: t("Delete credential"),
 		});
 		if (!confirmed) {
 			return;
@@ -55,28 +58,28 @@ export function CredentialsTable({
 		await act(credential.id, {
 			optimistic: "removed",
 			action: () => deleteCredentialAction(credential.id),
-			success: `${credential.name} deleted`,
-			failure: "The credential could not be deleted.",
+			success: t("{name} deleted", { name: credential.name }),
+			failure: t("The credential could not be deleted."),
 		});
 	}
 
 	const columns: Column<SavedCredential>[] = [
 		{
 			key: "name",
-			header: "Name",
+			header: t("Name"),
 			render: (credential) => (
 				<span className="font-medium">{credential.name}</span>
 			),
 		},
 		{
 			key: "adapter",
-			header: "Adapter",
+			header: t("Adapter"),
 			render: (credential) =>
 				adapterLabel(adapterLabels, credential.adapterKey),
 		},
 		{
 			key: "key",
-			header: "Key",
+			header: t("Key"),
 			render: (credential) => {
 				const hint = credentialHint(credential);
 				return hint ? (
@@ -88,13 +91,13 @@ export function CredentialsTable({
 		},
 		{
 			key: "updated",
-			header: "Updated",
+			header: t("Updated"),
 			render: (credential) => (
 				<span
 					className="text-xs text-fg-muted tabular-nums"
 					suppressHydrationWarning
 				>
-					{new Date(credential.updatedAt).toLocaleDateString()}
+					{new Date(credential.updatedAt).toLocaleDateString(tag)}
 				</span>
 			),
 		},
@@ -107,18 +110,18 @@ export function CredentialsTable({
 					<RowActions
 						actions={[
 							{
-								label: "Edit",
+								label: t("Edit"),
 								icon: <IconPencil aria-hidden className="size-4" />,
 								onSelect: () => router.push(`/credentials/${credential.id}`),
 							},
 							{
-								label: "Delete",
+								label: t("Delete"),
 								icon: <IconTrash aria-hidden className="size-4" />,
 								danger: true,
 								onSelect: () => void remove(credential),
 							},
 						]}
-						label={`Actions for ${credential.name}`}
+						label={t("Actions for {name}", { name: credential.name })}
 					/>
 				) : null,
 		},
@@ -127,9 +130,11 @@ export function CredentialsTable({
 	if (credentials.length === 0) {
 		return (
 			<EmptyState
-				description="Save a provider's credentials once, then pick them whenever you create a model."
+				description={t(
+					"Save a provider's credentials once, then pick them whenever you create a model.",
+				)}
 				icon={IconVault}
-				title="No saved credentials yet"
+				title={t("No saved credentials yet")}
 			>
 				<NewCredentialButton />
 			</EmptyState>
@@ -138,7 +143,7 @@ export function CredentialsTable({
 
 	return (
 		<DataTable
-			caption="Saved credentials"
+			caption={t("Saved credentials")}
 			columns={columns}
 			rowHref={(credential) => `/credentials/${credential.id}`}
 			rowKey={(credential) => credential.id}

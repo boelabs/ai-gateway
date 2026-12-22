@@ -8,6 +8,7 @@ import { FormSkeleton } from "#/shared/components/Skeleton.tsx";
 import { useNotify } from "#/shared/feedback/notifications.tsx";
 import { LimitField } from "#/shared/components/LimitField.tsx";
 import { FormActions } from "#/shared/components/FormActions";
+import type { Translate } from "#/shared/i18n/translate.ts";
 import { SearchableSelect } from "#/components/ui/select";
 import { CustomModelEditor } from "./CustomModelEditor";
 import { parsePricing, type Pricing } from "./pricing";
@@ -22,6 +23,7 @@ import { Switch } from "#/components/ui/switch";
 import { Input } from "#/components/ui/input";
 import { useRouter } from "next/navigation";
 import { Form } from "#/components/ui/form";
+import { useLocaleTag, useT } from "#i18n";
 
 import {
 	type CreateDeploymentInput,
@@ -83,6 +85,8 @@ export function DeploymentForm({
 	/** Saved credentials that can fill this deployment's; those of other adapters are not offered. */
 	savedCredentials?: SavedCredential[];
 }) {
+	const t = useT();
+	const localeTag = useLocaleTag();
 	const router = useRouter();
 	const notify = useNotify();
 	const editing = existing !== undefined;
@@ -166,7 +170,7 @@ export function DeploymentForm({
 			return;
 		}
 		try {
-			const parsed = parseCustomEntry(technical);
+			const parsed = parseCustomEntry(technical, t);
 			setCustomEntry(parsed);
 			setTransports((current) =>
 				syncTransportsAfterTechnicalEdit(current, parsed),
@@ -176,7 +180,7 @@ export function DeploymentForm({
 			setTechnicalError(
 				cause instanceof Error
 					? cause.message
-					: "Invalid custom configuration.",
+					: t("Invalid custom configuration."),
 			);
 		}
 	}
@@ -184,14 +188,14 @@ export function DeploymentForm({
 	/** One snapshot for validation and saving. */
 	function readForm(form: FormData): CreateDeploymentInput {
 		if (!adapter) {
-			throw new Error("Choose an adapter.");
+			throw new Error(t("Choose an adapter."));
 		}
 		// A saved credential or typed fields, never both: picking one hides the inputs.
 		const credentials = filledFrom
 			? undefined
-			: readCredentialFields(form, required);
+			: readCredentialFields(form, required, t);
 		const entry = custom
-			? parseCustomEntry(technical ?? JSON.stringify(customEntry))
+			? parseCustomEntry(technical ?? JSON.stringify(customEntry), t)
 			: undefined;
 		const effectiveTransports = entry
 			? selectedTransports(
@@ -201,7 +205,7 @@ export function DeploymentForm({
 						: syncTransportsAfterTechnicalEdit(transports, entry),
 				)
 			: catalogTransports;
-		const rates = parsePricing(pricing);
+		const rates = parsePricing(pricing, t);
 		const body: CreateDeploymentInput = {
 			publicModel: publicModel.trim(),
 			adapterKey,
@@ -212,7 +216,7 @@ export function DeploymentForm({
 			label: optionalText(form.get("label")) ?? null,
 			failureDomain: optionalText(form.get("failureDomain")) ?? null,
 			metadata:
-				parseObject(String(form.get("metadata") ?? ""), "Metadata") ?? {},
+				parseObject(String(form.get("metadata") ?? ""), t("Metadata"), t) ?? {},
 			transportOverrides: effectiveTransports,
 			enabled,
 			tpmLimit: limitOrNull(tpmLimit),
@@ -249,8 +253,11 @@ export function DeploymentForm({
 			creation.rotate();
 			notify.success(
 				editing
-					? `${body.publicModel} saved`
-					: `${body.upstreamModel} deployed as ${body.publicModel}`,
+					? t("{publicModel} saved", { publicModel: body.publicModel })
+					: t("{upstreamModel} deployed as {publicModel}", {
+							upstreamModel: body.upstreamModel,
+							publicModel: body.publicModel,
+						}),
 			);
 			startNavigating(() => {
 				router.push(LIST);
@@ -260,7 +267,7 @@ export function DeploymentForm({
 			setError(
 				cause instanceof Error
 					? cause.message
-					: "Could not save the deployment.",
+					: t("Could not save the deployment."),
 			);
 		} finally {
 			submitting.current = false;
@@ -271,8 +278,10 @@ export function DeploymentForm({
 	return (
 		<Form className="flex flex-col gap-3" onSubmit={onSubmit}>
 			<Panel
-				description="Pick the provider and its model, then the name clients send."
-				title="Model"
+				description={t(
+					"Pick the provider and its model, then the name clients send.",
+				)}
+				title={t("Model")}
 			>
 				<div className="grid gap-4 sm:grid-cols-2">
 					<SearchableSelect
@@ -281,7 +290,7 @@ export function DeploymentForm({
 							value: entry.id,
 							label: entry.label,
 						}))}
-						label="Adapter"
+						label={t("Adapter")}
 						name="adapterKey"
 						onValueChange={(key) => {
 							if (!key || key === adapterKey) {
@@ -301,9 +310,9 @@ export function DeploymentForm({
 							setTechnicalError(null);
 							setTransports({});
 						}}
-						placeholder="Choose an adapter"
+						placeholder={t("Choose an adapter")}
 						required
-						searchPlaceholder="Search adapters"
+						searchPlaceholder={t("Search adapters")}
 						value={adapterKey || null}
 					/>
 
@@ -316,13 +325,15 @@ export function DeploymentForm({
 						 */
 						<ModelInput
 							{...(retirement
-								? { description: retirementNotice(retirement) }
+								? { description: retirementNotice(retirement, t, localeTag) }
 								: {})}
-							emptyHint="Not in the catalog. Press Enter to use it as a custom model."
-							label="Upstream model"
+							emptyHint={t(
+								"Not in the catalog. Press Enter to use it as a custom model.",
+							)}
+							label={t("Upstream model")}
 							models={catalog.map((model) => model.id)}
 							onChange={chooseUpstreamModel}
-							placeholder="Search the catalog or type an id"
+							placeholder={t("Search the catalog or type an id")}
 							renderItem={(id) => (
 								<>
 									{id}
@@ -338,10 +349,10 @@ export function DeploymentForm({
 					) : (
 						<Input
 							disabled={!adapter}
-							label="Upstream model"
+							label={t("Upstream model")}
 							onValueChange={chooseUpstreamModel}
 							placeholder={
-								adapter ? "Enter a model ID" : "Choose an adapter first"
+								adapter ? t("Enter a model ID") : t("Choose an adapter first")
 							}
 							required
 							value={upstreamModel}
@@ -349,10 +360,10 @@ export function DeploymentForm({
 					)}
 
 					<Input
-						label="Public model"
+						label={t("Public model")}
 						name="publicModel"
 						onValueChange={setPublicModel}
-						placeholder="Same as the upstream model"
+						placeholder={t("Same as the upstream model")}
 						required
 						value={publicModel}
 					/>
@@ -360,13 +371,13 @@ export function DeploymentForm({
 			</Panel>
 
 			<Panel
-				description={credentialsDescription(editing, filledFrom)}
-				title="Credentials"
+				description={credentialsDescription(editing, filledFrom, t)}
+				title={t("Credentials")}
 			>
 				<div className="flex flex-col gap-4">
 					{offered.length > 0 ? (
 						<SearchableSelect
-							clearLabel="Enter manually"
+							clearLabel={t("Enter manually")}
 							items={offered.map((credential) => {
 								const hint = credentialHint(credential);
 								return {
@@ -376,9 +387,9 @@ export function DeploymentForm({
 										: credential.name,
 								};
 							})}
-							label="Reuse credentials"
+							label={t("Reuse credentials")}
 							onValueChange={setCredentialId}
-							searchPlaceholder="Search credentials"
+							searchPlaceholder={t("Search credentials")}
 							value={credentialId}
 						/>
 					) : null}
@@ -404,18 +415,20 @@ export function DeploymentForm({
 							{technical === null ? (
 								<>
 									<IconCode aria-hidden />
-									Edit JSON
+									{t("Edit JSON")}
 								</>
 							) : (
 								<>
 									<IconSliders aria-hidden />
-									Guided fields
+									{t("Guided fields")}
 								</>
 							)}
 						</Button>
 					}
-					description="Not in the adapter's catalog: enable only what the upstream supports."
-					title="Custom model"
+					description={t(
+						"Not in the adapter's catalog: enable only what the upstream supports.",
+					)}
+					title={t("Custom model")}
 				>
 					<CustomModelEditor
 						key={adapterKey}
@@ -437,33 +450,37 @@ export function DeploymentForm({
 			<Panel
 				action={
 					<Switch checked={enabled} onCheckedChange={setEnabled}>
-						Enabled
+						{t("Enabled")}
 					</Switch>
 				}
-				description="Traffic is balanced across the deployments of a public model automatically."
-				title="Routing"
+				description={t(
+					"Traffic is balanced across the deployments of a public model automatically.",
+				)}
+				title={t("Routing")}
 			>
 				<div className="grid gap-4 sm:grid-cols-2">
 					<Input
 						defaultValue={existing?.label ?? ""}
-						label="Label"
+						label={t("Label")}
 						name="label"
-						placeholder="e.g. primary key, EU region"
+						placeholder={t("e.g. primary key, EU region")}
 					/>
 					<Input
 						defaultValue={existing?.failureDomain ?? ""}
-						label="Shared quota"
+						label={t("Shared quota")}
 						name="failureDomain"
-						placeholder="e.g. openai-main-account"
-						title="Deployments with the same value share one provider quota: when one is throttled, all of them back off."
+						placeholder={t("e.g. openai-main-account")}
+						title={t(
+							"Deployments with the same value share one provider quota: when one is throttled, all of them back off.",
+						)}
 					/>
 					<LimitField
-						label="Requests per minute"
+						label={t("Requests per minute")}
 						onValueChange={setRpmLimit}
 						value={rpmLimit}
 					/>
 					<LimitField
-						label="Tokens per minute"
+						label={t("Tokens per minute")}
 						onValueChange={setTpmLimit}
 						step={1000}
 						value={tpmLimit}
@@ -483,16 +500,18 @@ export function DeploymentForm({
 							variant="ghost"
 						>
 							<IconReset aria-hidden />
-							Use catalog pricing
+							{t("Use catalog pricing")}
 						</Button>
 					) : null
 				}
 				description={
 					pricing
-						? "USD per million tokens. Replaces every catalog rate; blank rates are not charged."
-						: "USD per million tokens. Empty uses the catalog's pricing."
+						? t(
+								"USD per million tokens. Replaces every catalog rate; blank rates are not charged.",
+							)
+						: t("USD per million tokens. Empty uses the catalog's pricing.")
 				}
-				title="Pricing override"
+				title={t("Pricing override")}
 			>
 				<PricingEditor
 					key={pricingReset}
@@ -501,7 +520,10 @@ export function DeploymentForm({
 				/>
 			</Panel>
 
-			<Panel description="Your own notes, stored as JSON." title="Metadata">
+			<Panel
+				description={t("Your own notes, stored as JSON.")}
+				title={t("Metadata")}
+			>
 				<div className="flex flex-col gap-4">
 					<JsonField
 						defaultValue={
@@ -509,14 +531,14 @@ export function DeploymentForm({
 								? JSON.stringify(existing.metadata, null, 2)
 								: ""
 						}
-						label="Metadata"
+						label={t("Metadata")}
 						name="metadata"
 						placeholder='{ "owner": "platform-team" }'
 						rows={4}
 					/>
 					{known && Object.keys(catalogTransports).length > 0 ? (
 						<div className="text-sm text-muted-foreground">
-							<p>Stored transport overrides (kept as they are):</p>
+							<p>{t("Stored transport overrides (kept as they are):")}</p>
 							<ul className="mt-2 list-inside list-disc">
 								{Object.entries(catalogTransports).map(
 									([operation, transport]) => (
@@ -534,7 +556,7 @@ export function DeploymentForm({
 				cancelHref={LIST}
 				error={error}
 				pending={pending || navigating}
-				submitLabel={editing ? "Save changes" : "Create deployment"}
+				submitLabel={editing ? t("Save changes") : t("Create deployment")}
 			/>
 		</Form>
 	);
@@ -570,15 +592,20 @@ function JsonField({
 function credentialsDescription(
 	editing: boolean,
 	filledFrom: SavedCredential | undefined,
+	t: Translate,
 ): string {
 	if (filledFrom) {
 		return editing
-			? `Replaces the stored credentials with a copy of ${filledFrom.name}.`
-			: `A copy of ${filledFrom.name} is stored with this model.`;
+			? t("Replaces the stored credentials with a copy of {name}.", {
+					name: filledFrom.name,
+				})
+			: t("A copy of {name} is stored with this model.", {
+					name: filledFrom.name,
+				});
 	}
 	return editing
-		? "Leave a field blank to keep the stored value."
-		: "What the adapter needs to reach the provider.";
+		? t("Leave a field blank to keep the stored value.")
+		: t("What the adapter needs to reach the provider.");
 }
 
 /** The form itself, inert and with its text masked: same panels, same heights, nothing moves. */
@@ -598,13 +625,17 @@ function CatalogStatus({
 	model: CatalogModel | undefined;
 	today: string | undefined;
 }) {
+	const t = useT();
+	const tag = useLocaleTag();
 	const retirement = retirementOf(model, today);
 	if (retirement) {
 		return (
 			<Status tone={retirement.state === "retired" ? "danger" : "warning"}>
-				{retirementLabel(retirement)}
+				{retirementLabel(retirement, t, tag)}
 			</Status>
 		);
 	}
-	return model?.deprecated ? <Status tone="warning">Deprecated</Status> : null;
+	return model?.deprecated ? (
+		<Status tone="warning">{t("Deprecated")}</Status>
+	) : null;
 }

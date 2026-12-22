@@ -1,10 +1,12 @@
 "use client";
 
+import { type Message, msg } from "#/shared/i18n/translate.ts";
 import { FormSkeleton } from "#/shared/components/Skeleton";
 import { Select, SelectItem } from "#/components/ui/select";
 import { useSession } from "#/features/auth/session.tsx";
 import { saveRouterSettingsAction } from "./actions.ts";
 import { Input } from "#/components/ui/input";
+import { useT } from "#i18n";
 
 import {
 	PARAMETER_STRATEGY_LABELS,
@@ -26,16 +28,16 @@ import {
 	SettingRow,
 } from "./SettingsCard.tsx";
 
-const ERROR_CLASS_LABELS: Record<(typeof ERROR_CLASSES)[number], string> = {
-	timeout: "Timeout",
-	server: "Server error",
-	rate_limit: "Rate limit",
-	auth: "Authentication",
-	not_found: "Not found",
-	permission: "Permission",
-	content_policy: "Content policy",
-	context_window: "Context window",
-	bad_request: "Bad request",
+const ERROR_CLASS_LABELS: Record<(typeof ERROR_CLASSES)[number], Message> = {
+	timeout: msg("Timeout"),
+	server: msg("Server error"),
+	rate_limit: msg("Rate limit"),
+	auth: msg("Authentication"),
+	not_found: msg("Not found"),
+	permission: msg("Permission"),
+	content_policy: msg("Content policy"),
+	context_window: msg("Context window"),
+	bad_request: msg("Bad request"),
 };
 
 /** The gateway stores a share; an operator reads a percentage. */
@@ -43,31 +45,35 @@ const toPercent = (share: number) => Math.round(share * 1000) / 10;
 const toShare = (percent: number) => percent / 100;
 
 /** Until the router settings are first written the gateway runs on its own defaults. */
-const NEVER_SAVED =
-	"Never saved: the gateway runs on its defaults until you save.";
+const NEVER_SAVED = msg(
+	"Never saved: the gateway runs on its defaults until you save.",
+);
 
 const ROUTING: SettingsCopy = {
-	title: "Routing",
-	description: "How each request picks a deployment.",
+	title: msg("Routing"),
+	description: msg("How each request picks a deployment."),
 	note: "",
 };
 
 const QUARANTINE: SettingsCopy = {
-	title: "Taking a deployment out",
-	description: "When a failing deployment is taken out of rotation.",
+	title: msg("Taking a deployment out"),
+	description: msg("When a failing deployment is taken out of rotation."),
 	note: "",
 };
 
 const BUDGETS: SettingsCopy = {
-	title: "Budget per error class",
-	description: "Allowed fails per kind of error. Empty inherits Allowed fails.",
+	title: msg("Budget per error class"),
+	description: msg(
+		"Allowed fails per kind of error. Empty inherits Allowed fails.",
+	),
 	note: "",
 };
 
 const COOLDOWN: SettingsCopy = {
-	title: "Cooldown",
-	description:
+	title: msg("Cooldown"),
+	description: msg(
 		"How long a deployment stays out. It grows on each failed probe, up to the ceiling.",
+	),
 	note: "",
 };
 
@@ -86,12 +92,13 @@ function NumberField({
 	settings: RouterSettings | null;
 	editable: boolean;
 }) {
+	const t = useT();
 	return (
 		<Input
 			defaultValue={String(settings?.[field.key] ?? "")}
-			description={field.hint}
+			description={t(field.hint)}
 			disabled={!editable}
-			label={field.unit ? `${field.label} (${field.unit})` : field.label}
+			label={field.unit ? `${t(field.label)} (${field.unit})` : t(field.label)}
 			min={field.min}
 			name={field.key}
 			type="number"
@@ -106,29 +113,30 @@ interface FieldsProps {
 }
 
 function RoutingFields({ settings, editable }: FieldsProps) {
+	const t = useT();
 	return (
 		<div className="grid gap-4 sm:grid-cols-2">
 			<Select
 				defaultValue={settings?.routingStrategy ?? "simple-shuffle"}
 				disabled={!editable}
-				label="Routing strategy"
+				label={t("Routing strategy")}
 				name="routingStrategy"
 			>
 				{ROUTING_STRATEGIES.map((value) => (
 					<SelectItem key={value} value={value}>
-						{ROUTING_STRATEGY_LABELS[value]}
+						{t(ROUTING_STRATEGY_LABELS[value])}
 					</SelectItem>
 				))}
 			</Select>
 			<Select
 				defaultValue={settings?.unsupportedParameterStrategy ?? "drop"}
 				disabled={!editable}
-				label="Unsupported parameters"
+				label={t("Unsupported parameters")}
 				name="unsupportedParameterStrategy"
 			>
 				{PARAMETER_STRATEGIES.map((value) => (
 					<SelectItem key={value} value={value}>
-						{PARAMETER_STRATEGY_LABELS[value]}
+						{t(PARAMETER_STRATEGY_LABELS[value])}
 					</SelectItem>
 				))}
 			</Select>
@@ -137,14 +145,15 @@ function RoutingFields({ settings, editable }: FieldsProps) {
 }
 
 function QuarantineFields({ settings, editable }: FieldsProps) {
+	const t = useT();
 	return (
 		<>
 			<div className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-4">
 				<Input
 					defaultValue={String(toPercent(settings?.failureRatePercent ?? 0.5))}
-					description="Share of attempts that must fail."
+					description={t("Share of attempts that must fail.")}
 					disabled={!editable}
-					label="Failure rate (%)"
+					label={t("Failure rate (%)")}
 					max={100}
 					min={1}
 					name="failureRatePercent"
@@ -161,9 +170,11 @@ function QuarantineFields({ settings, editable }: FieldsProps) {
 			</div>
 			<SettingRow
 				defaultChecked={settings?.protectLastDeployment ?? true}
-				description="Keep serving when it is the only one left; the caller gets the upstream's own error."
+				description={t(
+					"Keep serving when it is the only one left; the caller gets the upstream's own error.",
+				)}
 				disabled={!editable}
-				label="Never quarantine the last deployment"
+				label={t("Never quarantine the last deployment")}
 				name="protectLastDeployment"
 			/>
 		</>
@@ -171,6 +182,7 @@ function QuarantineFields({ settings, editable }: FieldsProps) {
 }
 
 function BudgetFields({ settings, editable }: FieldsProps) {
+	const t = useT();
 	const ceiling = settings?.allowedFails ?? 3;
 	const budgets: Partial<Record<string, number>> =
 		settings?.allowedFailsByClass ?? {};
@@ -181,7 +193,7 @@ function BudgetFields({ settings, editable }: FieldsProps) {
 					defaultValue={budgets[cls] === undefined ? "" : String(budgets[cls])}
 					disabled={!editable}
 					key={cls}
-					label={ERROR_CLASS_LABELS[cls]}
+					label={t(ERROR_CLASS_LABELS[cls])}
 					min={0}
 					name={`class:${cls}`}
 					placeholder={String(ceiling)}
@@ -219,6 +231,7 @@ export function RoutingSettings({
 }: {
 	settings: RouterSettings | null;
 }) {
+	const t = useT();
 	const { can } = useSession();
 	const editable = can("settings:write");
 	const props = { settings, editable };
@@ -243,7 +256,7 @@ export function RoutingSettings({
 							: {}),
 					});
 				}}
-				success="Routing saved"
+				success={t("Routing saved")}
 			>
 				<RoutingFields {...props} />
 			</SettingsCard>
@@ -265,7 +278,7 @@ export function RoutingSettings({
 						protectLastDeployment: form.has("protectLastDeployment"),
 					});
 				}}
-				success="Quarantine rules saved"
+				success={t("Quarantine rules saved")}
 			>
 				<QuarantineFields {...props} />
 			</SettingsCard>
@@ -289,7 +302,7 @@ export function RoutingSettings({
 					}
 					return saveRouterSettingsAction({ allowedFailsByClass });
 				}}
-				success="Error budgets saved"
+				success={t("Error budgets saved")}
 			>
 				<BudgetFields {...props} />
 			</SettingsCard>
@@ -300,7 +313,7 @@ export function RoutingSettings({
 				onSave={(form) =>
 					saveRouterSettingsAction(readNumbers(form, keysIn("cooldown")))
 				}
-				success="Cooldown saved"
+				success={t("Cooldown saved")}
 			>
 				<CooldownFields {...props} />
 			</SettingsCard>
@@ -311,10 +324,11 @@ export function RoutingSettings({
 const SKELETON_PROPS: FieldsProps = { settings: null, editable: true };
 
 export function RoutingSettingsSkeleton() {
+	const t = useT();
 	return (
 		<div
 			aria-busy="true"
-			aria-label="Loading routing settings"
+			aria-label={t("Loading routing settings")}
 			className="flex flex-col gap-6"
 			role="status"
 		>

@@ -1,4 +1,5 @@
 import { browserStore, parseStored } from "#/shared/lib/browserStore.ts";
+import type { Message } from "#/shared/i18n/translate.ts";
 import { NAVIGATION } from "./navigation.ts";
 
 /**
@@ -97,7 +98,7 @@ export function isPinned(pages: RecentPage[], href: string) {
 }
 
 /** The sidebar page a record belongs to (*Models*, *Logs*…), which names its kind. */
-export function areaOf(href: string): string | undefined {
+export function areaOf(href: string): Message | undefined {
 	return NAVIGATION.flatMap((group) => group.items)
 		.filter((item) => item.href !== "/" && href.startsWith(`${item.href}/`))
 		.sort((a, b) => b.href.length - a.href.length)[0]?.label;

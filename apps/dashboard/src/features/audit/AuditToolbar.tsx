@@ -8,9 +8,11 @@ import { GhostSkeleton } from "#/shared/components/Skeleton.tsx";
 import { type AuditFilters, isFiltered } from "./filters.ts";
 import { createTableRows } from "#/shared/lib/tableRows.tsx";
 import { downloadCsv } from "#/shared/lib/csv.ts";
+import { msg } from "#/shared/i18n/translate.ts";
 import { Button } from "#/components/ui/button";
 import type { AuditEntry } from "./api.ts";
 import type { ReactNode } from "react";
+import { useT } from "#i18n";
 
 import {
 	DownloadSimpleIcon as IconDownload,
@@ -23,7 +25,7 @@ import {
 } from "#/shared/components/RangeFilter.tsx";
 
 const KIND_OPTIONS = [
-	{ value: ALL, label: "All entries" },
+	{ value: ALL, label: msg("All entries") },
 	...Object.entries(KINDS).map(([value, label]) => ({ value, label })),
 ];
 
@@ -39,6 +41,7 @@ export const usePublishAuditRows = auditRows.usePublishRows;
 
 /** The current page of entries as CSV: what is on screen is what is filtered and understood. */
 function ExportButton() {
+	const t = useT();
 	const rows = auditRows.useTableRows();
 	return (
 		<Button
@@ -66,7 +69,7 @@ function ExportButton() {
 			variant="secondary"
 		>
 			<IconDownload aria-hidden className="size-4" />
-			Export
+			{t("Export")}
 		</Button>
 	);
 }
@@ -103,6 +106,7 @@ export function AuditToolbar({
 	filters: AuditFilters;
 	loading?: boolean;
 }) {
+	const t = useT();
 	const { filter, clear } = useSearchWriter(filters);
 	const toolbar = (
 		<ListToolbar
@@ -110,24 +114,24 @@ export function AuditToolbar({
 				<>
 					<Ghost loading={loading} width={SEARCH_WIDTH}>
 						<SearchField
-							label="Filter by actor"
+							label={t("Filter by actor")}
 							onSearch={(value) => filter({ actor: value })}
-							placeholder="Actor"
+							placeholder={t("Actor")}
 							value={filters.actor ?? ""}
 						/>
 					</Ghost>
 					<Ghost loading={loading} width={SEARCH_WIDTH}>
 						<SearchField
-							label="Filter by action"
+							label={t("Filter by action")}
 							onSearch={(value) => filter({ action: value })}
-							placeholder="DELETE, /admin/keys…"
+							placeholder={t("DELETE, /admin/keys…")}
 							value={filters.action ?? ""}
 						/>
 					</Ghost>
 					{isFiltered(filters) ? (
 						<Button onClick={() => clear()} variant="ghost">
 							<IconFilterOff aria-hidden className="size-4" />
-							Clear filters
+							{t("Clear filters")}
 						</Button>
 					) : null}
 					<Ghost loading={loading}>
@@ -150,7 +154,7 @@ export function AuditToolbar({
 					<Ghost loading={loading} width={FILL}>
 						<ListSelect
 							kind="segment"
-							label="Filter by kind"
+							label={t("Filter by kind")}
 							onValueChange={(key) =>
 								filter({ kind: key === ALL ? undefined : key })
 							}

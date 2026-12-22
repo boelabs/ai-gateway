@@ -1,5 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "#/components/ui/button";
+import { useT } from "#i18n";
 
 import {
 	CaretDownIcon as IconChevronDown,
@@ -26,6 +27,7 @@ export function CopyAction({
 	onCopy: (text: string) => Promise<void>;
 	disabled?: boolean;
 }) {
+	const t = useT();
 	const [copied, setCopied] = useState(false);
 	useLayoutEffect(() => {
 		if (!copied) {
@@ -36,7 +38,7 @@ export function CopyAction({
 	}, [copied]);
 	return (
 		<Button
-			aria-label={copied ? "Copied" : label}
+			aria-label={copied ? t("Copied") : label}
 			className={MESSAGE_ACTION}
 			disabled={disabled}
 			mode="icon"
@@ -49,7 +51,7 @@ export function CopyAction({
 				}
 			}}
 			size="sm"
-			title={copied ? "Copied" : label}
+			title={copied ? t("Copied") : label}
 			variant="ghost"
 		>
 			{copied ? (
@@ -68,6 +70,7 @@ export function UserBubble({
 	text: string;
 	hasAttachments: boolean;
 }) {
+	const t = useT();
 	const id = useId();
 	const paragraph = useRef<HTMLParagraphElement>(null);
 	const [expandable, setExpandable] = useState(false);
@@ -106,7 +109,7 @@ export function UserBubble({
 				<Button
 					aria-controls={id}
 					aria-expanded={expanded}
-					aria-label={expanded ? "Collapse message" : "Expand message"}
+					aria-label={expanded ? t("Collapse message") : t("Expand message")}
 					className="absolute right-2 bottom-2 size-7 bg-surface-2"
 					mode="icon"
 					onClick={() => setExpanded((value) => !value)}

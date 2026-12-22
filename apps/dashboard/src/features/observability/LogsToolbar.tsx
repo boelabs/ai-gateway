@@ -11,6 +11,7 @@ import { downloadCsv } from "#/shared/lib/csv.ts";
 import { Button } from "#/components/ui/button";
 import type { OperationRow } from "./api.ts";
 import type { ReactNode } from "react";
+import { useT } from "#i18n";
 
 import {
 	DownloadSimpleIcon as IconDownload,
@@ -33,39 +34,49 @@ import {
 } from "#/shared/components/ListToolbar.tsx";
 
 import {
+	type Translate,
+	type Message,
+	english,
+	msg,
+} from "#/shared/i18n/translate.ts";
+
+import {
 	RangeFilterSkeleton,
 	RangeFilter,
 } from "#/shared/components/RangeFilter.tsx";
 
-const OUTCOME_LABELS: Record<string, string> = {
-	success: "Success",
-	incomplete: "Incomplete",
-	blocked: "Blocked",
-	error: "Error",
-	cancelled: "Cancelled",
-	abandoned: "Abandoned",
-} satisfies Record<(typeof OUTCOMES)[number], string>;
+const OUTCOME_LABELS: Record<string, Message> = {
+	success: msg("Success"),
+	incomplete: msg("Incomplete"),
+	blocked: msg("Blocked"),
+	error: msg("Error"),
+	cancelled: msg("Cancelled"),
+	abandoned: msg("Abandoned"),
+} satisfies Record<(typeof OUTCOMES)[number], Message>;
 
 /**
  * How an outcome (or, while it runs, a lifecycle state) reads on screen. Display only: the URL and
  * the gateway keep the stored values.
  */
-export function outcomeLabel(value: string): string {
+export function outcomeLabel(value: string, t: Translate = english): string {
+	if (value === "in_progress") {
+		return t("In progress");
+	}
 	const known = OUTCOME_LABELS[value];
 	if (known) {
-		return known;
+		return t(known);
 	}
 	const words = value.replaceAll("_", " ");
 	return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 const OUTCOME_OPTIONS = [
-	{ value: ALL, label: "All outcomes" },
+	{ value: ALL, label: msg("All outcomes") },
 	...OUTCOMES.map((value) => ({ value, label: outcomeLabel(value) })),
 ];
 
 const CAUSE_OPTIONS = [
-	{ value: ALL, label: "Any cause" },
+	{ value: ALL, label: msg("Any cause") },
 	...FAILURE_OWNERS.map(({ value, label }) => ({ value, label })),
 ];
 
@@ -81,6 +92,7 @@ export const usePublishLogRows = logRows.usePublishRows;
 
 /** The current page of operations as CSV: what is on screen is what is filtered and understood. */
 function ExportButton() {
+	const t = useT();
 	const rows = logRows.useTableRows();
 	return (
 		<Button
@@ -118,7 +130,7 @@ function ExportButton() {
 			variant="secondary"
 		>
 			<IconDownload aria-hidden className="size-4" />
-			Export
+			{t("Export")}
 		</Button>
 	);
 }
@@ -160,6 +172,7 @@ export function LogsToolbar({
 	filters: LogsFilters;
 	loading?: boolean;
 }) {
+	const t = useT();
 	const { filter, clear } = useSearchWriter(filters);
 	const { outcome, publicModel } = filters;
 	const actor = filters.actor ?? "";
@@ -172,17 +185,17 @@ export function LogsToolbar({
 				<>
 					<Ghost loading={loading} width={SEARCH_WIDTH}>
 						<SearchField
-							label="Filter by actor"
+							label={t("Filter by actor")}
 							onSearch={(value) => filter({ actor: value })}
-							placeholder="Actor"
+							placeholder={t("Actor")}
 							value={actor}
 						/>
 					</Ghost>
 					<Ghost loading={loading} width={SEARCH_WIDTH}>
 						<SearchField
-							label="Find a request ID"
+							label={t("Find a request ID")}
 							onSearch={(value) => filter({ requestId: value || undefined })}
-							placeholder="Request ID"
+							placeholder={t("Request ID")}
 							value={requestId}
 						/>
 					</Ghost>
@@ -192,7 +205,7 @@ export function LogsToolbar({
 							variant="ghost"
 						>
 							<IconFilterOff aria-hidden className="size-4" />
-							Clear filters
+							{t("Clear filters")}
 						</Button>
 					) : null}
 					<Ghost loading={loading}>
@@ -218,7 +231,7 @@ export function LogsToolbar({
 					<Ghost loading={loading} width={FILL}>
 						<ListSelect
 							kind="segment"
-							label="Filter by outcome"
+							label={t("Filter by outcome")}
 							onValueChange={(key) =>
 								filter({ outcome: key === ALL ? undefined : key })
 							}
@@ -229,7 +242,7 @@ export function LogsToolbar({
 					<Ghost loading={loading} width={FILL}>
 						<ListSelect
 							kind="segment"
-							label="Filter by failure cause"
+							label={t("Filter by failure cause")}
 							onValueChange={(key) =>
 								filter({ cause: key === ALL ? undefined : key })
 							}
@@ -242,9 +255,9 @@ export function LogsToolbar({
 						<Ghost loading={loading} width={FILL}>
 							<div className={FILL}>
 								<SearchableSelect
-									aria-label="Filter by public model"
+									aria-label={t("Filter by public model")}
 									className="w-full"
-									clearLabel="All models"
+									clearLabel={t("All models")}
 									icon={<SegmentIcon />}
 									items={models.map((model) => ({
 										value: model,
@@ -255,7 +268,7 @@ export function LogsToolbar({
 											publicModel: !key || key === ALL ? undefined : key,
 										})
 									}
-									searchPlaceholder="Search public models"
+									searchPlaceholder={t("Search public models")}
 									value={publicModel ?? null}
 									width="100%"
 								/>

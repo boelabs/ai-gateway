@@ -1,13 +1,13 @@
 "use client";
 
+import { numberFormat } from "#/shared/i18n/format.ts";
 import { Button } from "#/components/ui/button";
+import { useLocaleTag, useT } from "#i18n";
 
 import {
 	CaretRightIcon as IconChevronRight,
 	CaretLeftIcon as IconChevronLeft,
 } from "@phosphor-icons/react/dist/ssr";
-
-const count = new Intl.NumberFormat("en-US");
 
 /**
  * Server-side paging, because these tables are windows onto tables that grow without bound: a
@@ -35,6 +35,8 @@ export function Pagination({
 	label: string;
 	alwaysVisible?: boolean;
 }) {
+	const t = useT();
+	const count = numberFormat(useLocaleTag());
 	if (!alwaysVisible && total <= limit && offset === 0) {
 		return null;
 	}
@@ -48,12 +50,16 @@ export function Pagination({
 	}
 	return (
 		<nav
-			aria-label={`${label} pages`}
+			aria-label={t("{label} pages", { label })}
 			className="flex flex-wrap items-center justify-between gap-3 pt-4"
 		>
 			<p className="text-xs text-fg-muted tabular-nums">
-				{count.format(first)}–{count.format(last)} of {count.format(total)}
-				{totalIsLowerBound ? "+" : ""} {label}
+				{t("{first}–{last} of {total} {label}", {
+					first: count.format(first),
+					last: count.format(last),
+					total: `${count.format(total)}${totalIsLowerBound ? "+" : ""}`,
+					label,
+				})}
 			</p>
 			<div className="flex items-center gap-2">
 				<Button
@@ -63,7 +69,7 @@ export function Pagination({
 					variant="secondary"
 				>
 					<IconChevronLeft aria-hidden className="mr-1 size-4" />
-					Previous
+					{t("Previous")}
 				</Button>
 				<Button
 					disabled={!totalIsLowerBound && offset + limit >= total}
@@ -71,7 +77,7 @@ export function Pagination({
 					size="sm"
 					variant="secondary"
 				>
-					Next
+					{t("Next")}
 					<IconChevronRight aria-hidden className="ml-1 size-4" />
 				</Button>
 			</div>

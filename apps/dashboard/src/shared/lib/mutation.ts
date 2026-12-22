@@ -2,6 +2,7 @@
 
 import { describeError, useNotify } from "#/shared/feedback/notifications.tsx";
 import type { ActionResult } from "#/shared/lib/action.ts";
+import { useT } from "#i18n";
 
 import {
 	useTransition,
@@ -29,6 +30,7 @@ export interface MutationOptions {
  * shows the old row.
  */
 export function useMutation() {
+	const t = useT();
 	const [pending, startTransition] = useTransition();
 	const notify = useNotify();
 
@@ -49,7 +51,7 @@ export function useMutation() {
 							ok: false,
 							message: describeError(
 								cause,
-								options.failure ?? "The request failed.",
+								options.failure ?? t("The request failed."),
 							),
 							status: null,
 							code: null,
@@ -61,13 +63,13 @@ export function useMutation() {
 						}
 					} else {
 						notify.error(
-							result.message || options.failure || "The request failed.",
+							result.message || options.failure || t("The request failed."),
 						);
 					}
 					resolve(result);
 				});
 			}),
-		[notify],
+		[notify, t],
 	);
 
 	return { pending, run };

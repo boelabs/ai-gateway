@@ -6,6 +6,7 @@ import { ScrollArea } from "./primitives/scroll-area";
 import type { ComponentProps } from "react";
 import { cn } from "#/shared/lib/classes";
 import { Button } from "./button";
+import { useT } from "#i18n";
 
 import {
 	type AppearanceProps,
@@ -111,6 +112,20 @@ export type DialogPopupProps = ComponentProps<typeof BaseDialog.Popup> &
 		/** coss's close button at the top right; on by default for sectioned dialogs. */
 		showCloseButton?: boolean;
 	};
+/** Its own component so that `DialogPopup` stays free of hooks. */
+function CornerClose() {
+	const t = useT();
+	return (
+		<BaseDialog.Close
+			aria-label={t("Close")}
+			className="absolute end-2 top-2"
+			render={<Button mode="icon" variant="ghost" />}
+		>
+			<IconX aria-hidden="true" />
+		</BaseDialog.Close>
+	);
+}
+
 export function DialogPopup({
 	layout = "content",
 	effect = null,
@@ -133,15 +148,7 @@ export function DialogPopup({
 			style={mergeStyle({ borderRadius, width }, style)}
 		>
 			{children}
-			{showCloseButton ? (
-				<BaseDialog.Close
-					aria-label="Close"
-					className="absolute end-2 top-2"
-					render={<Button mode="icon" variant="ghost" />}
-				>
-					<IconX aria-hidden="true" />
-				</BaseDialog.Close>
-			) : null}
+			{showCloseButton ? <CornerClose /> : null}
 		</BaseDialog.Popup>
 	);
 }

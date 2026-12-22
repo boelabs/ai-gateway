@@ -3,6 +3,7 @@
 import { catchError, type ErrorInfo } from "next/error";
 import { EmptyState } from "#/components/ui/page";
 import { Button } from "#/components/ui/button";
+import { useT } from "#i18n";
 
 /**
  * What a page shows when the gateway call behind it throws.
@@ -19,32 +20,34 @@ import { Button } from "#/components/ui/button";
  *       <Suspense fallback={…}><Keys /></Suspense>
  *     </RouteBoundary>
  */
-function RouteErrorFallback(
-	{
-		title,
-		resetHref,
-	}: {
-		title: string;
-		/** Where "Start over" goes, for pages whose own filters can produce the failure. */
-		resetHref?: string;
-	},
-	{ error, retry }: ErrorInfo,
-) {
+interface FallbackProps {
+	title: string;
+	/** Where "Start over" goes, for pages whose own filters can produce the failure. */
+	resetHref?: string | undefined;
+}
+
+function RouteError({
+	title,
+	resetHref,
+	error,
+	retry,
+}: FallbackProps & Pick<ErrorInfo, "error" | "retry">) {
+	const t = useT();
 	return (
 		<>
 			<EmptyState
 				description={
-					(error instanceof Error && error.message) || "Please try again."
+					(error instanceof Error && error.message) || t("Please try again.")
 				}
 				title={title}
 			/>
 			<div className="flex justify-center gap-3 pt-4">
 				<Button onClick={() => retry()} variant="secondary">
-					Retry
+					{t("Retry")}
 				</Button>
 				{resetHref ? (
 					<Button nativeButton={false} render={<a href={resetHref} />}>
-						Reset filters
+						{t("Reset filters")}
 					</Button>
 				) : null}
 			</div>
@@ -52,4 +55,13 @@ function RouteErrorFallback(
 	);
 }
 
-export const RouteBoundary = catchError(RouteErrorFallback);
+export const RouteBoundary = catchError(
+	({ title, resetHref }: FallbackProps, { error, retry }: ErrorInfo) => (
+		<RouteError
+			error={error}
+			resetHref={resetHref}
+			retry={retry}
+			title={title}
+		/>
+	),
+);

@@ -8,6 +8,7 @@ import { Input } from "#/components/ui/input";
 import { STARTER_MODULE } from "./common.ts";
 import { Form } from "#/components/ui/form";
 import { useState } from "react";
+import { useT } from "#i18n";
 
 import {
 	DialogDescription,
@@ -35,6 +36,7 @@ export function UploadDialog({
 	onClose: () => void;
 	onSaved: () => Promise<void> | void;
 }) {
+	const t = useT();
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
 
@@ -56,7 +58,9 @@ export function UploadDialog({
 			onClose();
 		} catch (cause) {
 			setError(
-				cause instanceof Error ? cause.message : "Could not upload the module.",
+				cause instanceof Error
+					? cause.message
+					: t("Could not upload the module."),
 			);
 		} finally {
 			setPending(false);
@@ -65,14 +69,17 @@ export function UploadDialog({
 
 	return (
 		<Modal isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
-			<Dialog aria-label="Upload extension code" layout="sectioned">
+			<Dialog aria-label={t("Upload extension code")} layout="sectioned">
 				<DialogHeader>
 					<DialogTitle>
-						{initialKey ? `New version of ${initialKey}` : "Upload extension"}
+						{initialKey
+							? t("New version of {initialKey}", { initialKey })
+							: t("Upload extension")}
 					</DialogTitle>
 					<DialogDescription>
-						An ES module exporting a definition. It is probed on upload and
-						becomes the active version immediately; earlier versions are kept.
+						{t(
+							"An ES module exporting a definition. It is probed on upload and becomes the active version immediately; earlier versions are kept.",
+						)}
 					</DialogDescription>
 				</DialogHeader>
 
@@ -81,8 +88,10 @@ export function UploadDialog({
 						<Input
 							autoFocus={initialKey === null}
 							defaultValue={initialKey ?? ""}
-							description="Lowercase letters and digits. Uploading an existing key adds a version to it."
-							label="Key"
+							description={t(
+								"Lowercase letters and digits. Uploading an existing key adds a version to it.",
+							)}
+							label={t("Key")}
 							name="key"
 							pattern="[a-z0-9]+"
 							readOnly={initialKey !== null}
@@ -91,8 +100,10 @@ export function UploadDialog({
 						<Textarea
 							className="font-mono text-xs"
 							defaultValue={STARTER_MODULE}
-							description="The starter below logs every request and response. Replace it with your own."
-							label="Module"
+							description={t(
+								"The starter below logs every request and response. Replace it with your own.",
+							)}
+							label={t("Module")}
 							name="code"
 							required
 							rows={18}
@@ -102,10 +113,10 @@ export function UploadDialog({
 					</DialogBody>
 					<DialogFooter>
 						<Button onClick={onClose} variant="secondary">
-							Cancel
+							{t("Cancel")}
 						</Button>
 						<Button disabled={pending} type="submit">
-							{pending ? "Probing…" : "Upload and activate"}
+							{pending ? t("Probing…") : t("Upload and activate")}
 						</Button>
 					</DialogFooter>
 				</Form>

@@ -10,6 +10,7 @@ import type { Capability } from "./capabilities";
 import { type ReactNode, useState } from "react";
 import { TextWorkspace } from "./TextWorkspace";
 import type { PublicEndpoint } from "./api";
+import { useT } from "#i18n";
 
 import {
 	type PlaygroundModel,
@@ -80,6 +81,7 @@ export function resolveSelection(
 }
 
 export function Playground({ models }: { models: PlaygroundModel[] }) {
+	const t = useT();
 	const [chosen, setSelection] = useState(() => resolveSelection(models));
 	const selection = resolveSelection(models, chosen);
 	const selected = models.find((model) => model.id === selection?.modelId);
@@ -117,8 +119,10 @@ export function Playground({ models }: { models: PlaygroundModel[] }) {
 				/>
 			) : (
 				<EmptyState
-					description="A model appears here when an enabled deployment exposes an operation this playground can run, through a compatible contract."
-					title="No models available"
+					description={t(
+						"A model appears here when an enabled deployment exposes an operation this playground can run, through a compatible contract.",
+					)}
+					title={t("No models available")}
 				/>
 			)}
 		</div>
