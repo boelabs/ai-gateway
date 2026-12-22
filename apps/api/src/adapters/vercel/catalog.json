@@ -949,7 +949,7 @@
 					"maxInputTokens": 1000000,
 					"maxOutputTokens": 131072,
 					"modalities": {
-						"input": ["image", "text"],
+						"input": ["audio", "image", "text", "video"],
 						"output": ["text"]
 					},
 					"contracts": ["chat.completions", "responses"],
@@ -986,7 +986,7 @@
 						"reasoning": true,
 						"structuredOutputs": true
 					},
-					"maxInputTokens": 1000000,
+					"maxInputTokens": 1048576,
 					"maxOutputTokens": 262144,
 					"modalities": {
 						"input": ["image", "text", "video"],
@@ -1014,8 +1014,7 @@
 			"pricing": {
 				"inputCentsPerMTokens": 6,
 				"outputCentsPerMTokens": 36,
-				"cacheReadCentsPerMTokens": 0.3,
-				"cacheWriteCentsPerMTokens": 7.5
+				"cacheReadCentsPerMTokens": 0.3
 			}
 		},
 		"alibaba/qwen4-max": {
@@ -2321,6 +2320,86 @@
 				"cacheWriteCentsPerMTokens": 1000
 			}
 		},
+		"anthropic/claude-opus-5.6": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true
+					},
+					"maxInputTokens": 1000000,
+					"maxOutputTokens": 128000,
+					"modalities": {
+						"input": ["image", "pdf", "text"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["low", "medium", "high", "xhigh", "max"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 400,
+				"outputCentsPerMTokens": 2000,
+				"cacheReadCentsPerMTokens": 20,
+				"cacheWriteCentsPerMTokens": 500
+			}
+		},
+		"anthropic/claude-opus-5.6-batch": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true
+					},
+					"maxInputTokens": 1000000,
+					"maxOutputTokens": 128000,
+					"modalities": {
+						"input": ["image", "pdf", "text"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["low", "medium", "high", "xhigh", "max"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 200,
+				"outputCentsPerMTokens": 1000,
+				"cacheReadCentsPerMTokens": 10,
+				"cacheWriteCentsPerMTokens": 250
+			}
+		},
 		"anthropic/claude-sonnet-4.5": {
 			"operations": {
 				"text.generate": {
@@ -2574,6 +2653,86 @@
 			}
 		},
 		"anthropic/claude-sonnet-5.5-batch": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true
+					},
+					"maxInputTokens": 1000000,
+					"maxOutputTokens": 128000,
+					"modalities": {
+						"input": ["image", "pdf", "text"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["low", "medium", "high", "xhigh", "max"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 100,
+				"outputCentsPerMTokens": 500,
+				"cacheReadCentsPerMTokens": 5,
+				"cacheWriteCentsPerMTokens": 125
+			}
+		},
+		"anthropic/claude-sonnet-5.6": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true
+					},
+					"maxInputTokens": 1000000,
+					"maxOutputTokens": 128000,
+					"modalities": {
+						"input": ["image", "pdf", "text"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["low", "medium", "high", "xhigh", "max"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 200,
+				"outputCentsPerMTokens": 1000,
+				"cacheReadCentsPerMTokens": 10,
+				"cacheWriteCentsPerMTokens": 250
+			}
+		},
+		"anthropic/claude-sonnet-5.6-batch": {
 			"operations": {
 				"text.generate": {
 					"capabilities": {
@@ -3595,6 +3754,126 @@
 				"inputCentsPerMTokens": 120,
 				"outputCentsPerMTokens": 480,
 				"cacheReadCentsPerMTokens": 2.4
+			}
+		},
+		"deepseek/deepseek-v4.1-flash-1214": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true
+					},
+					"maxInputTokens": 1048576,
+					"maxOutputTokens": 262144,
+					"modalities": {
+						"input": ["image", "pdf", "text"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"temperature": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["none", "low", "high", "max"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 25,
+				"outputCentsPerMTokens": 100,
+				"cacheReadCentsPerMTokens": 0.5
+			}
+		},
+		"deepseek/deepseek-v4.1-flash-1214-fast": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true
+					},
+					"maxInputTokens": 1048576,
+					"maxOutputTokens": 262144,
+					"modalities": {
+						"input": ["image", "text"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"temperature": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["none", "low", "high", "max"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 50,
+				"outputCentsPerMTokens": 200,
+				"cacheReadCentsPerMTokens": 1
+			}
+		},
+		"deepseek/deepseek-v4.1-flash-1214-ultrafast": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true
+					},
+					"maxInputTokens": 1048576,
+					"maxOutputTokens": 1048576,
+					"modalities": {
+						"input": ["image", "text"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"temperature": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["none", "low", "medium", "high", "max"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 37.5,
+				"outputCentsPerMTokens": 150,
+				"cacheReadCentsPerMTokens": 0.75
 			}
 		},
 		"deepseek/deepseek-v4.1-flash-fast": {
@@ -5714,9 +5993,9 @@
 				}
 			},
 			"pricing": {
-				"inputCentsPerMTokens": 540,
-				"outputCentsPerMTokens": 2700,
-				"cacheReadCentsPerMTokens": 27
+				"inputCentsPerMTokens": 600,
+				"outputCentsPerMTokens": 3000,
+				"cacheReadCentsPerMTokens": 30
 			}
 		},
 		"google/gemini-embedding-001": {
@@ -5739,6 +6018,46 @@
 			},
 			"pricing": {
 				"inputCentsPerMTokens": 20
+			}
+		},
+		"google/gemini-helium": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true
+					},
+					"maxInputTokens": 1048576,
+					"maxOutputTokens": 1048576,
+					"modalities": {
+						"input": ["image", "pdf", "text", "video"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"temperature": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["minimal", "low", "medium", "high", "xhigh"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 150,
+				"outputCentsPerMTokens": 750,
+				"cacheReadCentsPerMTokens": 7.5
 			}
 		},
 		"google/gemini-nano-banana-2.1": {
@@ -6180,20 +6499,485 @@
 					"responseFormats": ["b64_json"],
 					"autoSize": {},
 					"nativeOutputFormat": false,
-					"nativeOutputCompression": false
+					"nativeOutputCompression": false,
+					"maxPromptChars": 32000,
+					"maxInputImages": 14,
+					"maxImageBytes": 20000000,
+					"maxTotalInputBytes": 20000000,
+					"maxN": 1,
+					"qualities": ["low", "high"],
+					"sizes": {
+						"1024x1024": {
+							"aspectRatio": "1:1",
+							"imageSize": "1K"
+						},
+						"2048x2048": {
+							"aspectRatio": "1:1",
+							"imageSize": "2K"
+						},
+						"4096x4096": {
+							"aspectRatio": "1:1",
+							"imageSize": "4K"
+						},
+						"8192x8192": {
+							"aspectRatio": "1:1",
+							"imageSize": "8K"
+						},
+						"512x2048": {
+							"aspectRatio": "1:4",
+							"imageSize": "1K"
+						},
+						"1024x4096": {
+							"aspectRatio": "1:4",
+							"imageSize": "2K"
+						},
+						"2048x8192": {
+							"aspectRatio": "1:4",
+							"imageSize": "4K"
+						},
+						"4096x16384": {
+							"aspectRatio": "1:4",
+							"imageSize": "8K"
+						},
+						"352x2816": {
+							"aspectRatio": "1:8",
+							"imageSize": "1K"
+						},
+						"704x5632": {
+							"aspectRatio": "1:8",
+							"imageSize": "2K"
+						},
+						"1408x11264": {
+							"aspectRatio": "1:8",
+							"imageSize": "4K"
+						},
+						"2816x22528": {
+							"aspectRatio": "1:8",
+							"imageSize": "8K"
+						},
+						"832x1248": {
+							"aspectRatio": "2:3",
+							"imageSize": "1K"
+						},
+						"1664x2496": {
+							"aspectRatio": "2:3",
+							"imageSize": "2K"
+						},
+						"3328x4992": {
+							"aspectRatio": "2:3",
+							"imageSize": "4K"
+						},
+						"6656x9984": {
+							"aspectRatio": "2:3",
+							"imageSize": "8K"
+						},
+						"1248x832": {
+							"aspectRatio": "3:2",
+							"imageSize": "1K"
+						},
+						"2496x1664": {
+							"aspectRatio": "3:2",
+							"imageSize": "2K"
+						},
+						"4992x3328": {
+							"aspectRatio": "3:2",
+							"imageSize": "4K"
+						},
+						"9984x6656": {
+							"aspectRatio": "3:2",
+							"imageSize": "8K"
+						},
+						"864x1152": {
+							"aspectRatio": "3:4",
+							"imageSize": "1K"
+						},
+						"1752x2336": {
+							"aspectRatio": "3:4",
+							"imageSize": "2K"
+						},
+						"3504x4672": {
+							"aspectRatio": "3:4",
+							"imageSize": "4K"
+						},
+						"7008x9344": {
+							"aspectRatio": "3:4",
+							"imageSize": "8K"
+						},
+						"2048x512": {
+							"aspectRatio": "4:1",
+							"imageSize": "1K"
+						},
+						"4096x1024": {
+							"aspectRatio": "4:1",
+							"imageSize": "2K"
+						},
+						"8192x2048": {
+							"aspectRatio": "4:1",
+							"imageSize": "4K"
+						},
+						"16384x4096": {
+							"aspectRatio": "4:1",
+							"imageSize": "8K"
+						},
+						"1152x864": {
+							"aspectRatio": "4:3",
+							"imageSize": "1K"
+						},
+						"2336x1752": {
+							"aspectRatio": "4:3",
+							"imageSize": "2K"
+						},
+						"4672x3504": {
+							"aspectRatio": "4:3",
+							"imageSize": "4K"
+						},
+						"9344x7008": {
+							"aspectRatio": "4:3",
+							"imageSize": "8K"
+						},
+						"895x1120": {
+							"aspectRatio": "4:5",
+							"imageSize": "1K"
+						},
+						"1817x2272": {
+							"aspectRatio": "4:5",
+							"imageSize": "2K"
+						},
+						"3634x4544": {
+							"aspectRatio": "4:5",
+							"imageSize": "4K"
+						},
+						"7268x9088": {
+							"aspectRatio": "4:5",
+							"imageSize": "8K"
+						},
+						"1120x895": {
+							"aspectRatio": "5:4",
+							"imageSize": "1K"
+						},
+						"2272x1817": {
+							"aspectRatio": "5:4",
+							"imageSize": "2K"
+						},
+						"4544x3634": {
+							"aspectRatio": "5:4",
+							"imageSize": "4K"
+						},
+						"9088x7268": {
+							"aspectRatio": "5:4",
+							"imageSize": "8K"
+						},
+						"2816x352": {
+							"aspectRatio": "8:1",
+							"imageSize": "1K"
+						},
+						"5632x704": {
+							"aspectRatio": "8:1",
+							"imageSize": "2K"
+						},
+						"11264x1408": {
+							"aspectRatio": "8:1",
+							"imageSize": "4K"
+						},
+						"22528x2816": {
+							"aspectRatio": "8:1",
+							"imageSize": "8K"
+						},
+						"756x1344": {
+							"aspectRatio": "9:16",
+							"imageSize": "1K"
+						},
+						"1530x2720": {
+							"aspectRatio": "9:16",
+							"imageSize": "2K"
+						},
+						"3060x5440": {
+							"aspectRatio": "9:16",
+							"imageSize": "4K"
+						},
+						"6120x10880": {
+							"aspectRatio": "9:16",
+							"imageSize": "8K"
+						},
+						"1344x756": {
+							"aspectRatio": "16:9",
+							"imageSize": "1K"
+						},
+						"2720x1530": {
+							"aspectRatio": "16:9",
+							"imageSize": "2K"
+						},
+						"5440x3060": {
+							"aspectRatio": "16:9",
+							"imageSize": "4K"
+						},
+						"10880x6120": {
+							"aspectRatio": "16:9",
+							"imageSize": "8K"
+						},
+						"1493x640": {
+							"aspectRatio": "21:9",
+							"imageSize": "1K"
+						},
+						"3061x1312": {
+							"aspectRatio": "21:9",
+							"imageSize": "2K"
+						},
+						"6122x2624": {
+							"aspectRatio": "21:9",
+							"imageSize": "4K"
+						},
+						"12244x5248": {
+							"aspectRatio": "21:9",
+							"imageSize": "8K"
+						}
+					}
 				},
 				"image.edit": {
 					"outputFormats": ["png", "jpeg", "webp"],
 					"responseFormats": ["b64_json"],
 					"autoSize": {},
 					"nativeOutputFormat": false,
-					"nativeOutputCompression": false
+					"nativeOutputCompression": false,
+					"maxPromptChars": 32000,
+					"maxInputImages": 14,
+					"maxImageBytes": 20000000,
+					"maxTotalInputBytes": 20000000,
+					"maxN": 1,
+					"qualities": ["low", "high"],
+					"sizes": {
+						"1024x1024": {
+							"aspectRatio": "1:1",
+							"imageSize": "1K"
+						},
+						"2048x2048": {
+							"aspectRatio": "1:1",
+							"imageSize": "2K"
+						},
+						"4096x4096": {
+							"aspectRatio": "1:1",
+							"imageSize": "4K"
+						},
+						"8192x8192": {
+							"aspectRatio": "1:1",
+							"imageSize": "8K"
+						},
+						"512x2048": {
+							"aspectRatio": "1:4",
+							"imageSize": "1K"
+						},
+						"1024x4096": {
+							"aspectRatio": "1:4",
+							"imageSize": "2K"
+						},
+						"2048x8192": {
+							"aspectRatio": "1:4",
+							"imageSize": "4K"
+						},
+						"4096x16384": {
+							"aspectRatio": "1:4",
+							"imageSize": "8K"
+						},
+						"352x2816": {
+							"aspectRatio": "1:8",
+							"imageSize": "1K"
+						},
+						"704x5632": {
+							"aspectRatio": "1:8",
+							"imageSize": "2K"
+						},
+						"1408x11264": {
+							"aspectRatio": "1:8",
+							"imageSize": "4K"
+						},
+						"2816x22528": {
+							"aspectRatio": "1:8",
+							"imageSize": "8K"
+						},
+						"832x1248": {
+							"aspectRatio": "2:3",
+							"imageSize": "1K"
+						},
+						"1664x2496": {
+							"aspectRatio": "2:3",
+							"imageSize": "2K"
+						},
+						"3328x4992": {
+							"aspectRatio": "2:3",
+							"imageSize": "4K"
+						},
+						"6656x9984": {
+							"aspectRatio": "2:3",
+							"imageSize": "8K"
+						},
+						"1248x832": {
+							"aspectRatio": "3:2",
+							"imageSize": "1K"
+						},
+						"2496x1664": {
+							"aspectRatio": "3:2",
+							"imageSize": "2K"
+						},
+						"4992x3328": {
+							"aspectRatio": "3:2",
+							"imageSize": "4K"
+						},
+						"9984x6656": {
+							"aspectRatio": "3:2",
+							"imageSize": "8K"
+						},
+						"864x1152": {
+							"aspectRatio": "3:4",
+							"imageSize": "1K"
+						},
+						"1752x2336": {
+							"aspectRatio": "3:4",
+							"imageSize": "2K"
+						},
+						"3504x4672": {
+							"aspectRatio": "3:4",
+							"imageSize": "4K"
+						},
+						"7008x9344": {
+							"aspectRatio": "3:4",
+							"imageSize": "8K"
+						},
+						"2048x512": {
+							"aspectRatio": "4:1",
+							"imageSize": "1K"
+						},
+						"4096x1024": {
+							"aspectRatio": "4:1",
+							"imageSize": "2K"
+						},
+						"8192x2048": {
+							"aspectRatio": "4:1",
+							"imageSize": "4K"
+						},
+						"16384x4096": {
+							"aspectRatio": "4:1",
+							"imageSize": "8K"
+						},
+						"1152x864": {
+							"aspectRatio": "4:3",
+							"imageSize": "1K"
+						},
+						"2336x1752": {
+							"aspectRatio": "4:3",
+							"imageSize": "2K"
+						},
+						"4672x3504": {
+							"aspectRatio": "4:3",
+							"imageSize": "4K"
+						},
+						"9344x7008": {
+							"aspectRatio": "4:3",
+							"imageSize": "8K"
+						},
+						"895x1120": {
+							"aspectRatio": "4:5",
+							"imageSize": "1K"
+						},
+						"1817x2272": {
+							"aspectRatio": "4:5",
+							"imageSize": "2K"
+						},
+						"3634x4544": {
+							"aspectRatio": "4:5",
+							"imageSize": "4K"
+						},
+						"7268x9088": {
+							"aspectRatio": "4:5",
+							"imageSize": "8K"
+						},
+						"1120x895": {
+							"aspectRatio": "5:4",
+							"imageSize": "1K"
+						},
+						"2272x1817": {
+							"aspectRatio": "5:4",
+							"imageSize": "2K"
+						},
+						"4544x3634": {
+							"aspectRatio": "5:4",
+							"imageSize": "4K"
+						},
+						"9088x7268": {
+							"aspectRatio": "5:4",
+							"imageSize": "8K"
+						},
+						"2816x352": {
+							"aspectRatio": "8:1",
+							"imageSize": "1K"
+						},
+						"5632x704": {
+							"aspectRatio": "8:1",
+							"imageSize": "2K"
+						},
+						"11264x1408": {
+							"aspectRatio": "8:1",
+							"imageSize": "4K"
+						},
+						"22528x2816": {
+							"aspectRatio": "8:1",
+							"imageSize": "8K"
+						},
+						"756x1344": {
+							"aspectRatio": "9:16",
+							"imageSize": "1K"
+						},
+						"1530x2720": {
+							"aspectRatio": "9:16",
+							"imageSize": "2K"
+						},
+						"3060x5440": {
+							"aspectRatio": "9:16",
+							"imageSize": "4K"
+						},
+						"6120x10880": {
+							"aspectRatio": "9:16",
+							"imageSize": "8K"
+						},
+						"1344x756": {
+							"aspectRatio": "16:9",
+							"imageSize": "1K"
+						},
+						"2720x1530": {
+							"aspectRatio": "16:9",
+							"imageSize": "2K"
+						},
+						"5440x3060": {
+							"aspectRatio": "16:9",
+							"imageSize": "4K"
+						},
+						"10880x6120": {
+							"aspectRatio": "16:9",
+							"imageSize": "8K"
+						},
+						"1493x640": {
+							"aspectRatio": "21:9",
+							"imageSize": "1K"
+						},
+						"3061x1312": {
+							"aspectRatio": "21:9",
+							"imageSize": "2K"
+						},
+						"6122x2624": {
+							"aspectRatio": "21:9",
+							"imageSize": "4K"
+						},
+						"12244x5248": {
+							"aspectRatio": "21:9",
+							"imageSize": "8K"
+						}
+					}
 				}
 			},
 			"pricing": {
 				"inputCentsPerMTokens": 150,
 				"outputCentsPerMTokens": 750,
-				"cacheReadCentsPerMTokens": 15
+				"cacheReadCentsPerMTokens": 15,
+				"imageOutputCentsPerMTokens": 3000
 			}
 		},
 		"google/gemini-omni-1.2-flash": {
@@ -6314,7 +7098,7 @@
 						"reasoning": true,
 						"structuredOutputs": true
 					},
-					"maxInputTokens": 262144,
+					"maxInputTokens": 256000,
 					"maxOutputTokens": 131072,
 					"modalities": {
 						"input": ["image", "pdf", "text"],
@@ -6772,6 +7556,59 @@
 				"outputCentsPerMTokens": 350
 			}
 		},
+		"juice/juice-1": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": false,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": false
+					},
+					"maxInputTokens": 32000,
+					"maxOutputTokens": 32000,
+					"modalities": {
+						"input": ["image", "text"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"stop": true,
+						"temperature": true
+					},
+					"reasoning": {
+						"kind": "fixed",
+						"levels": ["high"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 400,
+				"outputCentsPerMTokens": 2200
+			}
+		},
+		"klingai/kling-image-4.0": {
+			"operations": {
+				"image.generate": {
+					"outputFormats": ["png", "jpeg", "webp"],
+					"responseFormats": ["b64_json"],
+					"autoSize": {},
+					"nativeOutputFormat": false,
+					"nativeOutputCompression": false
+				}
+			},
+			"pricing": {
+				"imageOutputCentsPerImage": 6.3,
+				"imageOutputCentsPerImageByVariant": {
+					"2k": 6.3,
+					"4k": 9.4,
+					"8k": 15.7
+				}
+			}
+		},
 		"liquid/lfm2.5-24b-a2b": {
 			"operations": {
 				"text.generate": {
@@ -6889,7 +7726,7 @@
 						"tools": true,
 						"vision": false,
 						"reasoning": false,
-						"structuredOutputs": true
+						"structuredOutputs": false
 					},
 					"maxInputTokens": 128000,
 					"maxOutputTokens": 8192,
@@ -6900,9 +7737,7 @@
 					"contracts": ["chat.completions", "responses"],
 					"parameters": {
 						"max_tokens": true,
-						"response_format": true,
 						"stop": true,
-						"structured_outputs": true,
 						"temperature": true,
 						"tool_choice": true,
 						"tools": true
@@ -7109,8 +7944,49 @@
 				}
 			},
 			"pricing": {
-				"inputCentsPerMTokens": 0,
-				"outputCentsPerMTokens": 0
+				"inputCentsPerMTokens": 7,
+				"outputCentsPerMTokens": 35,
+				"cacheReadCentsPerMTokens": 0.2
+			}
+		},
+		"meta/muse-glimmer-1.5": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true
+					},
+					"maxInputTokens": 1048576,
+					"maxOutputTokens": 1048576,
+					"modalities": {
+						"input": ["image", "pdf", "text", "video"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"temperature": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["low", "medium", "high", "xhigh"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 30,
+				"outputCentsPerMTokens": 120,
+				"cacheReadCentsPerMTokens": 4
 			}
 		},
 		"meta/muse-glimmer-30b": {
@@ -7154,6 +8030,20 @@
 			}
 		},
 		"meta/muse-image-1.0": {
+			"operations": {
+				"image.generate": {
+					"outputFormats": ["png", "jpeg", "webp"],
+					"responseFormats": ["b64_json"],
+					"autoSize": {},
+					"nativeOutputFormat": false,
+					"nativeOutputCompression": false
+				}
+			},
+			"pricing": {
+				"imageOutputCentsPerImage": 1
+			}
+		},
+		"meta/muse-image-2.0": {
 			"operations": {
 				"image.generate": {
 					"outputFormats": ["png", "jpeg", "webp"],
@@ -7247,46 +8137,6 @@
 				"cacheReadCentsPerMTokens": 15
 			}
 		},
-		"meta/muse-spark-1.2-contributor": {
-			"operations": {
-				"text.generate": {
-					"capabilities": {
-						"tools": true,
-						"vision": true,
-						"reasoning": true,
-						"structuredOutputs": true
-					},
-					"maxInputTokens": 1048576,
-					"maxOutputTokens": 1048576,
-					"modalities": {
-						"input": ["image", "pdf", "text"],
-						"output": ["text"]
-					},
-					"contracts": ["chat.completions", "responses"],
-					"parameters": {
-						"include_reasoning": true,
-						"max_tokens": true,
-						"reasoning": true,
-						"reasoning_effort": true,
-						"response_format": true,
-						"stop": true,
-						"structured_outputs": true,
-						"temperature": true,
-						"tool_choice": true,
-						"tools": true
-					},
-					"reasoning": {
-						"kind": "openai_effort",
-						"levels": ["minimal", "low", "medium", "high", "xhigh"]
-					}
-				}
-			},
-			"pricing": {
-				"inputCentsPerMTokens": 10,
-				"outputCentsPerMTokens": 20,
-				"cacheReadCentsPerMTokens": 0.2
-			}
-		},
 		"meta/muse-spark-1.3": {
 			"operations": {
 				"text.generate": {
@@ -7325,46 +8175,6 @@
 				"inputCentsPerMTokens": 125,
 				"outputCentsPerMTokens": 425,
 				"cacheReadCentsPerMTokens": 15
-			}
-		},
-		"meta/muse-spark-1.3-contributor": {
-			"operations": {
-				"text.generate": {
-					"capabilities": {
-						"tools": true,
-						"vision": true,
-						"reasoning": true,
-						"structuredOutputs": true
-					},
-					"maxInputTokens": 1048576,
-					"maxOutputTokens": 1048576,
-					"modalities": {
-						"input": ["image", "pdf", "text"],
-						"output": ["text"]
-					},
-					"contracts": ["chat.completions", "responses"],
-					"parameters": {
-						"include_reasoning": true,
-						"max_tokens": true,
-						"reasoning": true,
-						"reasoning_effort": true,
-						"response_format": true,
-						"stop": true,
-						"structured_outputs": true,
-						"temperature": true,
-						"tool_choice": true,
-						"tools": true
-					},
-					"reasoning": {
-						"kind": "openai_effort",
-						"levels": ["minimal", "low", "medium", "high", "xhigh", "max"]
-					}
-				}
-			},
-			"pricing": {
-				"inputCentsPerMTokens": 10,
-				"outputCentsPerMTokens": 20,
-				"cacheReadCentsPerMTokens": 0.2
 			}
 		},
 		"meta/muse-spark-open": {
@@ -7614,44 +8424,6 @@
 				"outputCentsPerMTokens": 120
 			}
 		},
-		"minimax/minimax-m2.7": {
-			"operations": {
-				"text.generate": {
-					"capabilities": {
-						"tools": true,
-						"vision": false,
-						"reasoning": true,
-						"structuredOutputs": false
-					},
-					"maxInputTokens": 204800,
-					"maxOutputTokens": 131072,
-					"modalities": {
-						"input": ["text"],
-						"output": ["text"]
-					},
-					"contracts": ["chat.completions", "responses"],
-					"parameters": {
-						"include_reasoning": true,
-						"max_tokens": true,
-						"reasoning": true,
-						"reasoning_effort": true,
-						"stop": true,
-						"temperature": true,
-						"tool_choice": true,
-						"tools": true
-					},
-					"reasoning": {
-						"kind": "openai_effort",
-						"levels": ["low", "medium", "high"]
-					}
-				}
-			},
-			"pricing": {
-				"inputCentsPerMTokens": 30,
-				"outputCentsPerMTokens": 120,
-				"cacheReadCentsPerMTokens": 6
-			}
-		},
 		"minimax/minimax-m3": {
 			"operations": {
 				"text.generate": {
@@ -7752,7 +8524,7 @@
 					"maxInputTokens": 1000000,
 					"maxOutputTokens": 262144,
 					"modalities": {
-						"input": ["image", "text"],
+						"input": ["image", "text", "video"],
 						"output": ["text"]
 					},
 					"contracts": ["chat.completions", "responses"],
@@ -7920,6 +8692,86 @@
 				"inputCentsPerMTokens": 15,
 				"outputCentsPerMTokens": 15,
 				"cacheReadCentsPerMTokens": 1.5
+			}
+		},
+		"mistral/mistral-5-flash": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true
+					},
+					"maxInputTokens": 1048576,
+					"maxOutputTokens": 262144,
+					"modalities": {
+						"input": ["image", "pdf", "text"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"temperature": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["low", "high", "max"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 21,
+				"outputCentsPerMTokens": 60,
+				"cacheReadCentsPerMTokens": 2.5
+			}
+		},
+		"mistral/mistral-5-nano": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true
+					},
+					"maxInputTokens": 1048576,
+					"maxOutputTokens": 262144,
+					"modalities": {
+						"input": ["image", "pdf", "text"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"temperature": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["low", "high", "max"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 10.5,
+				"outputCentsPerMTokens": 30,
+				"cacheReadCentsPerMTokens": 1.25
 			}
 		},
 		"mistral/mistral-embed": {
@@ -8144,36 +8996,6 @@
 				"cacheReadCentsPerMTokens": 3.6
 			}
 		},
-		"moonshotai/kimi-k2": {
-			"operations": {
-				"text.generate": {
-					"capabilities": {
-						"tools": true,
-						"vision": false,
-						"reasoning": false,
-						"structuredOutputs": false
-					},
-					"maxInputTokens": 131072,
-					"maxOutputTokens": 131072,
-					"modalities": {
-						"input": ["text"],
-						"output": ["text"]
-					},
-					"contracts": ["chat.completions", "responses"],
-					"parameters": {
-						"max_tokens": true,
-						"stop": true,
-						"temperature": true,
-						"tool_choice": true,
-						"tools": true
-					}
-				}
-			},
-			"pricing": {
-				"inputCentsPerMTokens": 57,
-				"outputCentsPerMTokens": 230
-			}
-		},
 		"moonshotai/kimi-k2.5": {
 			"operations": {
 				"text.generate": {
@@ -8194,7 +9016,6 @@
 						"include_reasoning": true,
 						"max_tokens": true,
 						"reasoning": true,
-						"reasoning_effort": true,
 						"response_format": true,
 						"stop": true,
 						"structured_outputs": true,
@@ -8203,8 +9024,8 @@
 						"tools": true
 					},
 					"reasoning": {
-						"kind": "openai_effort",
-						"levels": ["none", "low", "medium", "high"]
+						"kind": "fixed",
+						"levels": ["high"]
 					}
 				}
 			},
@@ -10676,17 +11497,17 @@
 				}
 			},
 			"pricing": {
-				"inputCentsPerMTokens": 400,
-				"outputCentsPerMTokens": 2000,
-				"cacheReadCentsPerMTokens": 40,
-				"cacheWriteCentsPerMTokens": 500,
+				"inputCentsPerMTokens": 500,
+				"outputCentsPerMTokens": 3000,
+				"cacheReadCentsPerMTokens": 50,
+				"cacheWriteCentsPerMTokens": 625,
 				"tiers": [
 					{
 						"aboveInputTokens": 272000,
-						"inputCentsPerMTokens": 800,
-						"outputCentsPerMTokens": 3000,
-						"cacheReadCentsPerMTokens": 80,
-						"cacheWriteCentsPerMTokens": 1000
+						"inputCentsPerMTokens": 1000,
+						"outputCentsPerMTokens": 4500,
+						"cacheReadCentsPerMTokens": 100,
+						"cacheWriteCentsPerMTokens": 1250
 					}
 				]
 			}
@@ -10726,17 +11547,17 @@
 				}
 			},
 			"pricing": {
-				"inputCentsPerMTokens": 200,
-				"outputCentsPerMTokens": 1000,
-				"cacheReadCentsPerMTokens": 20,
-				"cacheWriteCentsPerMTokens": 250,
+				"inputCentsPerMTokens": 250,
+				"outputCentsPerMTokens": 1500,
+				"cacheReadCentsPerMTokens": 25,
+				"cacheWriteCentsPerMTokens": 312.5,
 				"tiers": [
 					{
 						"aboveInputTokens": 272000,
-						"inputCentsPerMTokens": 400,
-						"outputCentsPerMTokens": 1500,
-						"cacheReadCentsPerMTokens": 40,
-						"cacheWriteCentsPerMTokens": 500
+						"inputCentsPerMTokens": 500,
+						"outputCentsPerMTokens": 2250,
+						"cacheReadCentsPerMTokens": 50,
+						"cacheWriteCentsPerMTokens": 625
 					}
 				]
 			}
@@ -10775,17 +11596,17 @@
 				}
 			},
 			"pricing": {
-				"inputCentsPerMTokens": 800,
-				"outputCentsPerMTokens": 4000,
-				"cacheReadCentsPerMTokens": 80,
-				"cacheWriteCentsPerMTokens": 1000,
+				"inputCentsPerMTokens": 1000,
+				"outputCentsPerMTokens": 6000,
+				"cacheReadCentsPerMTokens": 100,
+				"cacheWriteCentsPerMTokens": 1250,
 				"tiers": [
 					{
 						"aboveInputTokens": 272000,
-						"inputCentsPerMTokens": 1600,
-						"outputCentsPerMTokens": 6000,
-						"cacheReadCentsPerMTokens": 160,
-						"cacheWriteCentsPerMTokens": 2000
+						"inputCentsPerMTokens": 2000,
+						"outputCentsPerMTokens": 9000,
+						"cacheReadCentsPerMTokens": 200,
+						"cacheWriteCentsPerMTokens": 2500
 					}
 				]
 			}
@@ -12288,45 +13109,6 @@
 				"outputCentsPerMTokens": 20
 			}
 		},
-		"openai/o1": {
-			"operations": {
-				"text.generate": {
-					"capabilities": {
-						"tools": true,
-						"vision": true,
-						"reasoning": true,
-						"structuredOutputs": true
-					},
-					"maxInputTokens": 200000,
-					"maxOutputTokens": 100000,
-					"modalities": {
-						"input": ["image", "pdf", "text"],
-						"output": ["text"]
-					},
-					"contracts": ["chat.completions", "responses"],
-					"parameters": {
-						"include_reasoning": true,
-						"max_tokens": true,
-						"reasoning": true,
-						"reasoning_effort": true,
-						"response_format": true,
-						"stop": true,
-						"structured_outputs": true,
-						"tool_choice": true,
-						"tools": true
-					},
-					"reasoning": {
-						"kind": "openai_effort",
-						"levels": ["low", "medium", "high"]
-					}
-				}
-			},
-			"pricing": {
-				"inputCentsPerMTokens": 1500,
-				"outputCentsPerMTokens": 6000,
-				"cacheReadCentsPerMTokens": 750
-			}
-		},
 		"openai/o3-mini": {
 			"operations": {
 				"text.generate": {
@@ -12364,45 +13146,6 @@
 				"inputCentsPerMTokens": 110,
 				"outputCentsPerMTokens": 440,
 				"cacheReadCentsPerMTokens": 55
-			}
-		},
-		"openai/o4-mini": {
-			"operations": {
-				"text.generate": {
-					"capabilities": {
-						"tools": true,
-						"vision": true,
-						"reasoning": true,
-						"structuredOutputs": true
-					},
-					"maxInputTokens": 200000,
-					"maxOutputTokens": 100000,
-					"modalities": {
-						"input": ["image", "pdf", "text"],
-						"output": ["text"]
-					},
-					"contracts": ["chat.completions", "responses"],
-					"parameters": {
-						"include_reasoning": true,
-						"max_tokens": true,
-						"reasoning": true,
-						"reasoning_effort": true,
-						"response_format": true,
-						"stop": true,
-						"structured_outputs": true,
-						"tool_choice": true,
-						"tools": true
-					},
-					"reasoning": {
-						"kind": "openai_effort",
-						"levels": ["low", "medium", "high"]
-					}
-				}
-			},
-			"pricing": {
-				"inputCentsPerMTokens": 110,
-				"outputCentsPerMTokens": 440,
-				"cacheReadCentsPerMTokens": 27.5
 			}
 		},
 		"openai/text-embedding-3-large": {
@@ -12675,6 +13418,84 @@
 					"autoSize": {},
 					"nativeOutputFormat": false,
 					"nativeOutputCompression": false
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 600,
+				"outputCentsPerMTokens": 3000,
+				"cacheReadCentsPerMTokens": 60,
+				"cacheWriteCentsPerMTokens": 750
+			}
+		},
+		"quiverai/arrow-2.5": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": false
+					},
+					"maxInputTokens": 131072,
+					"maxOutputTokens": 65536,
+					"modalities": {
+						"input": ["image", "text"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"stop": true,
+						"temperature": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["low", "medium", "high", "xhigh"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 400,
+				"outputCentsPerMTokens": 2000,
+				"cacheReadCentsPerMTokens": 40,
+				"cacheWriteCentsPerMTokens": 500
+			}
+		},
+		"quiverai/arrow-2.5-telos": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": false
+					},
+					"maxInputTokens": 131072,
+					"maxOutputTokens": 125000,
+					"modalities": {
+						"input": ["image", "text"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"stop": true,
+						"temperature": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["low", "medium", "high", "xhigh"]
+					}
 				}
 			},
 			"pricing": {
@@ -14086,8 +14907,49 @@
 				}
 			},
 			"pricing": {
-				"inputCentsPerMTokens": 0,
-				"outputCentsPerMTokens": 0
+				"inputCentsPerMTokens": 5,
+				"outputCentsPerMTokens": 25,
+				"cacheReadCentsPerMTokens": 0.5
+			}
+		},
+		"subquadratic/subq-savant-1.5": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true
+					},
+					"maxInputTokens": 4194304,
+					"maxOutputTokens": 4194304,
+					"modalities": {
+						"input": ["image", "text"],
+						"output": ["text"]
+					},
+					"contracts": ["chat.completions", "responses"],
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"temperature": true,
+						"tool_choice": true,
+						"tools": true
+					},
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["low", "high", "max"]
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 5,
+				"outputCentsPerMTokens": 25,
+				"cacheReadCentsPerMTokens": 0.5
 			}
 		},
 		"tencent/hy-mt2-lite": {
@@ -14336,54 +15198,6 @@
 				"cacheReadCentsPerMTokens": 4.2
 			}
 		},
-		"thinkingmachines/inkling": {
-			"operations": {
-				"text.generate": {
-					"capabilities": {
-						"tools": true,
-						"vision": true,
-						"reasoning": true,
-						"structuredOutputs": true
-					},
-					"maxInputTokens": 256000,
-					"maxOutputTokens": 256000,
-					"modalities": {
-						"input": ["image", "pdf", "text"],
-						"output": ["text"]
-					},
-					"contracts": ["chat.completions", "responses"],
-					"parameters": {
-						"include_reasoning": true,
-						"max_tokens": true,
-						"reasoning": true,
-						"reasoning_effort": true,
-						"response_format": true,
-						"stop": true,
-						"structured_outputs": true,
-						"temperature": true,
-						"tool_choice": true,
-						"tools": true
-					},
-					"reasoning": {
-						"kind": "openai_effort",
-						"levels": [
-							"none",
-							"minimal",
-							"low",
-							"medium",
-							"high",
-							"xhigh",
-							"max"
-						]
-					}
-				}
-			},
-			"pricing": {
-				"inputCentsPerMTokens": 100,
-				"outputCentsPerMTokens": 405,
-				"cacheReadCentsPerMTokens": 17
-			}
-		},
 		"thinkingmachines/inkling-2-mini": {
 			"operations": {
 				"text.generate": {
@@ -14442,7 +15256,7 @@
 						"structuredOutputs": true
 					},
 					"maxInputTokens": 1048576,
-					"maxOutputTokens": 262144,
+					"maxOutputTokens": 131072,
 					"modalities": {
 						"input": ["image", "text"],
 						"output": ["text"]
@@ -14462,15 +15276,7 @@
 					},
 					"reasoning": {
 						"kind": "openai_effort",
-						"levels": [
-							"none",
-							"minimal",
-							"low",
-							"medium",
-							"high",
-							"xhigh",
-							"max"
-						]
+						"levels": ["minimal", "low", "medium", "high", "xhigh", "max"]
 					}
 				}
 			},

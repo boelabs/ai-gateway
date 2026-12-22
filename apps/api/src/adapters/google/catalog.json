@@ -180,9 +180,9 @@
 				"outputCentsPerMTokens": 900,
 				"videoOutputCentsPerMTokens": 1750
 			},
-			"notes": "Output is delivered inline (no Files API) at 360p, 720p, 1080p or 4K. Video output is billed by token (360p 1,931, 720p 5,792, 1080p 8,688 and 4K 17,376 tokens per second); usage is settled when the job reaches a terminal state. Google announced on 2026-11-05 that requests to gemini-omni-1.1-flash are routed to gemini-omni-1.2-flash from 2026-12-03 (replacement: gemini-omni-1.2-flash).",
+			"notes": "Output is delivered inline (no Files API) at 360p, 720p, 1080p or 4K. Video output is billed by token (360p 1,931, 720p 5,792, 1080p 8,688 and 4K 17,376 tokens per second); usage is settled when the job reaches a terminal state. Google announced on 2026-11-05 that requests to gemini-omni-1.1-flash are routed to gemini-omni-1.2-flash from 2026-12-10 (replacement: gemini-omni-1.2-flash).",
 			"deprecated": true,
-			"retiresOn": "2026-12-03"
+			"retiresOn": "2026-12-10"
 		},
 		"veo-3.1-generate-preview": {
 			"operations": {
@@ -1836,7 +1836,7 @@
 				"imageOutputCentsPerMTokens": 6000
 			},
 			"deprecated": true,
-			"notes": "Google deprecated gemini-3.1-flash-image on 2026-10-06 with no shutdown date announced; replacement gemini-nano-banana-2.1. Sizes follow Google's published aspect-ratio table. The 21:9 / 512px cell is omitted: the documented 792x168 is not a 21:9 frame, so it is left out rather than guessed."
+			"notes": "Google deprecated gemini-3.1-flash-image on 2026-10-06 with no shutdown date announced; replacement gemini-nano-banana-3. Sizes follow Google's published aspect-ratio table. The 21:9 / 512px cell is omitted: the documented 792x168 is not a 21:9 frame, so it is left out rather than guessed."
 		},
 		"gemini-3.1-flash-lite-image": {
 			"operations": {
@@ -2502,6 +2502,56 @@
 			},
 			"notes": "Implicit caching only (no explicit cache or storage price). Output above 65,536 tokens needs long decode continuation hops the adapter does not run."
 		},
+		"gemini-helium": {
+			"operations": {
+				"text.generate": {
+					"maxInputTokens": 1048576,
+					"maxOutputTokens": 65536,
+					"parameters": {
+						"max_tokens": true,
+						"tools": true,
+						"tool_choice": true,
+						"reasoning": true,
+						"include_reasoning": true,
+						"response_format": true,
+						"structured_outputs": true,
+						"reasoning_effort": true
+					},
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"structuredOutputs": true,
+						"reasoning": true,
+						"strictTools": true
+					},
+					"reasoning": {
+						"kind": "gemini_level",
+						"levels": ["minimal", "low", "medium", "high", "xhigh"]
+					}
+				}
+			},
+			"pricing": {
+				"serverToolCallCents": {
+					"web_search": 1.4
+				},
+				"inputCentsPerMTokens": 150,
+				"outputCentsPerMTokens": 750,
+				"cacheReadCentsPerMTokens": 7.5,
+				"serviceTiers": {
+					"flex": {
+						"inputCentsPerMTokens": 75,
+						"outputCentsPerMTokens": 375,
+						"cacheReadCentsPerMTokens": 3.75
+					},
+					"priority": {
+						"inputCentsPerMTokens": 270,
+						"outputCentsPerMTokens": 1350,
+						"cacheReadCentsPerMTokens": 13.5
+					}
+				}
+			},
+			"notes": "Implicit caching only (no explicit cache or storage price). Output above 65,536 tokens needs long decode continuation hops the adapter does not run. temperature and top_p are ignored; top_k is not supported."
+		},
 		"gemini-4-neon": {
 			"operations": {
 				"text.generate": {
@@ -2674,7 +2724,35 @@
 						"outputCentsPerMTokens": 1800,
 						"cacheReadCentsPerMTokens": 40
 					}
-				]
+				],
+				"serviceTiers": {
+					"flex": {
+						"inputCentsPerMTokens": 100,
+						"outputCentsPerMTokens": 600,
+						"cacheReadCentsPerMTokens": 20,
+						"tiers": [
+							{
+								"aboveInputTokens": 200000,
+								"inputCentsPerMTokens": 200,
+								"outputCentsPerMTokens": 900,
+								"cacheReadCentsPerMTokens": 40
+							}
+						]
+					},
+					"priority": {
+						"inputCentsPerMTokens": 360,
+						"outputCentsPerMTokens": 2160,
+						"cacheReadCentsPerMTokens": 36,
+						"tiers": [
+							{
+								"aboveInputTokens": 200000,
+								"inputCentsPerMTokens": 720,
+								"outputCentsPerMTokens": 3240,
+								"cacheReadCentsPerMTokens": 72
+							}
+						]
+					}
+				}
 			}
 		},
 		"gemini-3.6-flash": {
@@ -3022,15 +3100,44 @@
 				}
 			},
 			"pricing": {
-				"inputCentsPerMTokens": 125,
-				"outputCentsPerMTokens": 1000,
-				"cacheReadCentsPerMTokens": 12.5,
-				"tiers": [
+				"serverToolCallCents": {
+					"web_search": 1.4
+				},
+				"inputCentsPerMTokens": 75,
+				"outputCentsPerMTokens": 375,
+				"cacheReadCentsPerMTokens": 7.5,
+				"serviceTiers": {
+					"flex": {
+						"inputCentsPerMTokens": 37.5,
+						"outputCentsPerMTokens": 187.5,
+						"cacheReadCentsPerMTokens": 3.75
+					},
+					"priority": {
+						"inputCentsPerMTokens": 135,
+						"outputCentsPerMTokens": 675,
+						"cacheReadCentsPerMTokens": 13.5
+					}
+				},
+				"scheduled": [
 					{
-						"aboveInputTokens": 200000,
-						"inputCentsPerMTokens": 250,
-						"outputCentsPerMTokens": 1500,
-						"cacheReadCentsPerMTokens": 25
+						"effectiveFrom": "2027-01-01",
+						"pricing": {
+							"inputCentsPerMTokens": 150,
+							"outputCentsPerMTokens": 750,
+							"cacheReadCentsPerMTokens": 15,
+							"serviceTiers": {
+								"flex": {
+									"inputCentsPerMTokens": 75,
+									"outputCentsPerMTokens": 375,
+									"cacheReadCentsPerMTokens": 7.5
+								},
+								"priority": {
+									"inputCentsPerMTokens": 270,
+									"outputCentsPerMTokens": 1350,
+									"cacheReadCentsPerMTokens": 27
+								}
+							}
+						}
 					}
 				]
 			},
@@ -3076,9 +3183,24 @@
 				}
 			},
 			"pricing": {
+				"serverToolCallCents": {
+					"web_search": 1.4
+				},
 				"inputCentsPerMTokens": 30,
 				"outputCentsPerMTokens": 250,
-				"cacheReadCentsPerMTokens": 3
+				"cacheReadCentsPerMTokens": 3,
+				"serviceTiers": {
+					"flex": {
+						"inputCentsPerMTokens": 15,
+						"outputCentsPerMTokens": 125,
+						"cacheReadCentsPerMTokens": 2
+					},
+					"priority": {
+						"inputCentsPerMTokens": 54,
+						"outputCentsPerMTokens": 450,
+						"cacheReadCentsPerMTokens": 5
+					}
+				}
 			},
 			"deprecated": true,
 			"retiresOn": "2026-12-01",
@@ -3734,7 +3856,7 @@
 			},
 			"deprecated": true,
 			"retiresOn": "2026-06-25",
-			"notes": "Shut down by Google on 2026-06-25 (deprecations page); replacement gemini-nano-banana-2.1."
+			"notes": "Shut down by Google on 2026-06-25 (deprecations page); replacement gemini-nano-banana-3."
 		},
 		"gemini-3-pro-image-preview": {
 			"operations": {
@@ -4113,7 +4235,7 @@
 			},
 			"deprecated": true,
 			"retiresOn": "2025-12-02",
-			"notes": "Google redirected gemini-2.5-pro-preview-05-06 to gemini-2.5-pro on 2025-06-26 and shut it down on 2025-12-02 (deprecations page); replacement gemini-3.1-pro-preview."
+			"notes": "Google redirected gemini-2.5-pro-preview-05-06 to gemini-2.5-pro on 2025-06-26 and shut it down on 2025-12-02 (deprecations page); replacement gemini-3.8-flash."
 		},
 		"gemma-4-31b-it": {
 			"operations": {
@@ -4226,6 +4348,65 @@
 				}
 			}
 		},
+		"gemini-live-1": {
+			"operations": {
+				"audio.converse.realtime": {
+					"outputModalities": ["audio"],
+					"voices": [
+						"Zephyr",
+						"Puck",
+						"Charon",
+						"Kore",
+						"Fenrir",
+						"Leda",
+						"Orus",
+						"Aoede",
+						"Callirrhoe",
+						"Autonoe",
+						"Enceladus",
+						"Iapetus",
+						"Umbriel",
+						"Algieba",
+						"Despina",
+						"Erinome",
+						"Algenib",
+						"Rasalgethi",
+						"Laomedeia",
+						"Achernar",
+						"Alnilam",
+						"Schedar",
+						"Gacrux",
+						"Pulcherrima",
+						"Achird",
+						"Zubenelgenubi",
+						"Vindemiatrix",
+						"Sadachbia",
+						"Sadaltager",
+						"Sulafat"
+					],
+					"supportsInstructions": true,
+					"supportsTools": true,
+					"supportsGoogleSearch": true,
+					"supportsTextInput": true,
+					"supportsImageInput": true,
+					"supportsInputTranscription": true,
+					"maxKeywords": 1000,
+					"turnDetection": ["server_vad", "semantic_vad", "manual"],
+					"supportsSessionResumption": true,
+					"supportsContextCompression": true,
+					"maxUpstreamSessionSeconds": 3600,
+					"reasoningEfforts": ["minimal", "low", "medium", "high"]
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 75,
+				"outputCentsPerMTokens": 450,
+				"audioInputCentsPerMTokens": 300,
+				"audioOutputCentsPerMTokens": 1200,
+				"imageInputCentsPerMTokens": 100
+			},
+			"notes": "Live API (BidiGenerateContent), native audio. Thinking omitted or minimal for fast dialogue; low, medium, high for background reasoning (no xhigh or thinking budget). The voice list is the classic preset set; Google's library has over 2,000. Answers in audio only; text sessions are served from the transcript."
+		},
 		"gemini-4-live": {
 			"operations": {
 				"audio.converse.realtime": {
@@ -4273,7 +4454,7 @@
 					"supportsSessionResumption": true,
 					"supportsHistoryConfig": true,
 					"supportsContextCompression": true,
-					"maxUpstreamSessionSeconds": 600,
+					"maxUpstreamSessionSeconds": 3600,
 					"reasoningEfforts": ["minimal", "low", "medium", "high"]
 				}
 			},
@@ -4284,7 +4465,7 @@
 				"audioOutputCentsPerMTokens": 1200,
 				"imageInputCentsPerMTokens": 100
 			},
-			"notes": "Live API (BidiGenerateContent), native audio. One endpoint for fast dialogue (thinking level omitted or minimal) and background reasoning (low, medium, high; no xhigh or thinking budget). Function calls are declared BLOCKING in the default mode to keep OpenAI's semantics. The voice list is the classic preset set; Google's library has over 2,000. Gemini ends each connection after about 10 minutes; the gateway resumes the session on a new one. Answers in audio only; text sessions are served from the transcript."
+			"notes": "Live API (BidiGenerateContent), native audio. One endpoint for fast dialogue (thinking level omitted or minimal) and background reasoning (low, medium, high; no xhigh or thinking budget). Function calls are declared BLOCKING in the default mode to keep OpenAI's semantics. The voice list is the classic preset set; Google's library has over 2,000. Gemini ends each connection after about 60 minutes; the gateway resumes the session on a new one. Answers in audio only; text sessions are served from the transcript."
 		},
 		"gemini-3.8-live": {
 			"operations": {
@@ -4465,7 +4646,7 @@
 				"audioOutputCentsPerMTokens": 1200,
 				"imageInputCentsPerMTokens": 100
 			},
-			"notes": "Live API (BidiGenerateContent), native audio. Legacy: Google recommends gemini-3.8-live; no shutdown date is announced. Synchronous function calling only. Answers in audio only; text sessions are served from the transcript."
+			"notes": "Live API (BidiGenerateContent), native audio. Legacy: Google recommends gemini-live-1; no shutdown date is announced. Synchronous function calling only. Answers in audio only; text sessions are served from the transcript."
 		},
 		"gemini-2.5-flash-native-audio-preview-12-2025": {
 			"operations": {
@@ -4525,7 +4706,7 @@
 			},
 			"deprecated": true,
 			"retiresOn": "2027-03-31",
-			"notes": "Google deprecated gemini-2.5-flash-native-audio-preview-12-2025; it shuts down on 2027-03-31 (replacement: gemini-3.8-live). Live API (BidiGenerateContent), native audio. Google limits 2.5 access to projects that already used it. Answers in audio only; text sessions are served from the transcript."
+			"notes": "Google deprecated gemini-2.5-flash-native-audio-preview-12-2025; it shuts down on 2027-03-31 (replacement: gemini-live-1). Live API (BidiGenerateContent), native audio. Google limits 2.5 access to projects that already used it. Answers in audio only; text sessions are served from the transcript."
 		},
 		"gemini-4-live-translate": {
 			"operations": {
@@ -4732,6 +4913,24 @@
 				"audioOutputCentsPerMTokens": 2100
 			},
 			"notes": "Live API speech-to-speech translation into 70+ languages; requires session.translation.target_language (AI Gateway extension). Audio in, translated audio out; no instructions, tools or text input. The source language is detected. Each connection lasts about 10 minutes; the gateway reconnects without carrying context. Translation streams without turns; the gateway ends a response after 1.5 s without translated output."
+		},
+		"gemini-decision-2": {
+			"operations": {
+				"decision.create": {
+					"questionKinds": ["binary", "choice", "score"],
+					"inputModalities": ["text", "image", "audio", "video", "document"],
+					"maxQuestions": 1000,
+					"minChoices": 2,
+					"maxChoices": 255,
+					"minScoreLevels": 2,
+					"maxScoreLevels": 255,
+					"contextWindow": 262144
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 10,
+				"outputCentsPerMTokens": 0
+			}
 		},
 		"gemini-decision-1": {
 			"operations": {

@@ -10,6 +10,67 @@
 		]
 	},
 	"models": {
+		"claude-opus-5-6": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true,
+						"strictTools": true
+					},
+					"reasoning": {
+						"kind": "anthropic_adaptive",
+						"levels": ["low", "medium", "high", "xhigh", "max"]
+					},
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"tool_choice": {
+							"mode": "range",
+							"values": ["auto", "none"],
+							"notes": "Forced tool use (any or a named tool) is rejected with a 400 on this model."
+						},
+						"tools": true,
+						"verbosity": true,
+						"reasoning_effort": true,
+						"temperature": {
+							"mode": "unsupported",
+							"notes": "Rejected with a 400 at any non-default value on this model."
+						},
+						"top_p": {
+							"mode": "unsupported",
+							"notes": "Rejected with a 400 at any non-default value on this model."
+						},
+						"top_k": {
+							"mode": "unsupported",
+							"notes": "Rejected with a 400 at any non-default value on this model."
+						}
+					},
+					"maxInputTokens": 1000000,
+					"maxOutputTokens": 128000
+				}
+			},
+			"pricing": {
+				"serverToolCallCents": {
+					"web_search": 1
+				},
+				"inputCentsPerMTokens": 400,
+				"outputCentsPerMTokens": 2000,
+				"cacheReadCentsPerMTokens": 20,
+				"cacheWriteCentsPerMTokens": 500,
+				"cacheWriteCentsPerMTokensByTtl": {
+					"300": 500,
+					"3600": 800
+				}
+			},
+			"notes": "Anthropic requires 30-day data retention for this model unless the organization is eligible for zero data retention; otherwise requests return a 400. Forced tool use and thinking: disabled are rejected. Fast mode is not offered for it on the Claude API."
+		},
 		"claude-opus-5-5": {
 			"operations": {
 				"text.generate": {
@@ -57,7 +118,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 400,
 				"outputCentsPerMTokens": 2000,
 				"cacheReadCentsPerMTokens": 20,
@@ -123,7 +186,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 500,
 				"outputCentsPerMTokens": 2500,
 				"cacheReadCentsPerMTokens": 50,
@@ -189,7 +254,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 500,
 				"outputCentsPerMTokens": 2500,
 				"cacheReadCentsPerMTokens": 50,
@@ -244,7 +311,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 500,
 				"outputCentsPerMTokens": 2500,
 				"cacheReadCentsPerMTokens": 50,
@@ -289,7 +358,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 500,
 				"outputCentsPerMTokens": 2500,
 				"cacheReadCentsPerMTokens": 50,
@@ -299,6 +370,67 @@
 					"3600": 1000
 				}
 			}
+		},
+		"claude-sonnet-5-6": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": true,
+						"strictTools": true
+					},
+					"reasoning": {
+						"kind": "anthropic_adaptive",
+						"levels": ["low", "medium", "high", "xhigh", "max"]
+					},
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"response_format": true,
+						"stop": true,
+						"structured_outputs": true,
+						"tool_choice": {
+							"mode": "range",
+							"values": ["auto", "none"],
+							"notes": "Forced tool use (any or a named tool) is rejected with a 400 on this model."
+						},
+						"tools": true,
+						"verbosity": true,
+						"reasoning_effort": true,
+						"temperature": {
+							"mode": "unsupported",
+							"notes": "Rejected with a 400 at any non-default value on this model."
+						},
+						"top_p": {
+							"mode": "unsupported",
+							"notes": "Rejected with a 400 at any non-default value on this model."
+						},
+						"top_k": {
+							"mode": "unsupported",
+							"notes": "Rejected with a 400 at any non-default value on this model."
+						}
+					},
+					"maxInputTokens": 1000000,
+					"maxOutputTokens": 128000
+				}
+			},
+			"pricing": {
+				"serverToolCallCents": {
+					"web_search": 1
+				},
+				"inputCentsPerMTokens": 200,
+				"outputCentsPerMTokens": 1000,
+				"cacheReadCentsPerMTokens": 10,
+				"cacheWriteCentsPerMTokens": 250,
+				"cacheWriteCentsPerMTokensByTtl": {
+					"300": 250,
+					"3600": 400
+				}
+			},
+			"notes": "Anthropic rejects forced tool use (tool_choice any/tool) and thinking: disabled or between_tools on this model; thinking is always on and only auto and none are accepted for tool_choice."
 		},
 		"claude-sonnet-5-5": {
 			"operations": {
@@ -347,7 +479,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 200,
 				"outputCentsPerMTokens": 1000,
 				"cacheReadCentsPerMTokens": 10,
@@ -402,7 +536,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 10,
 				"outputCentsPerMTokens": 50,
 				"cacheReadCentsPerMTokens": 1,
@@ -470,7 +606,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 200,
 				"outputCentsPerMTokens": 1000,
 				"cacheReadCentsPerMTokens": 20,
@@ -514,7 +652,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 300,
 				"outputCentsPerMTokens": 1500,
 				"cacheReadCentsPerMTokens": 30,
@@ -568,7 +708,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 1000,
 				"outputCentsPerMTokens": 5000,
 				"cacheReadCentsPerMTokens": 100,
@@ -612,7 +754,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 1000,
 				"outputCentsPerMTokens": 5000,
 				"cacheReadCentsPerMTokens": 100,
@@ -670,7 +814,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 1000,
 				"outputCentsPerMTokens": 5000,
 				"cacheReadCentsPerMTokens": 25,
@@ -728,7 +874,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 800,
 				"outputCentsPerMTokens": 4000,
 				"cacheReadCentsPerMTokens": 20,
@@ -789,7 +937,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 300,
 				"outputCentsPerMTokens": 1500,
 				"cacheReadCentsPerMTokens": 30,
@@ -801,7 +951,7 @@
 			},
 			"deprecated": true,
 			"retiresOn": "2026-11-30",
-			"notes": "Anthropic deprecated claude-sonnet-4-5-20250929 on September 30, 2026; it retires on the Claude API on November 30, 2026 (replacement: claude-sonnet-5-5)."
+			"notes": "Anthropic deprecated claude-sonnet-4-5-20250929 on September 30, 2026; it retired on the Claude API on November 30, 2026 (replacement: claude-sonnet-5-6)."
 		},
 		"claude-opus-4-5": {
 			"operations": {
@@ -840,7 +990,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 500,
 				"outputCentsPerMTokens": 2500,
 				"cacheReadCentsPerMTokens": 50,
@@ -852,7 +1004,7 @@
 			},
 			"deprecated": true,
 			"retiresOn": "2027-01-22",
-			"notes": "Anthropic deprecated claude-opus-4-5-20251101 on November 23, 2026; it retires on the Claude API on January 22, 2027 (replacement: claude-opus-5-5)."
+			"notes": "Anthropic deprecated claude-opus-4-5-20251101 on November 23, 2026; it retires on the Claude API on January 22, 2027 (replacement: claude-opus-5-6 or claude-opus-5-5)."
 		},
 		"claude-haiku-4-5": {
 			"operations": {
@@ -892,7 +1044,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 100,
 				"outputCentsPerMTokens": 500,
 				"cacheReadCentsPerMTokens": 10,
@@ -940,7 +1094,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 1500,
 				"outputCentsPerMTokens": 7500,
 				"cacheReadCentsPerMTokens": 150,
@@ -976,7 +1132,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 25,
 				"outputCentsPerMTokens": 125,
 				"cacheReadCentsPerMTokens": 3,
@@ -1024,7 +1182,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 1500,
 				"outputCentsPerMTokens": 7500,
 				"cacheReadCentsPerMTokens": 150,
@@ -1073,7 +1233,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 300,
 				"outputCentsPerMTokens": 1500,
 				"cacheReadCentsPerMTokens": 30,
@@ -1134,7 +1296,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 1000,
 				"outputCentsPerMTokens": 5000,
 				"cacheReadCentsPerMTokens": 25,
@@ -1192,7 +1356,9 @@
 				}
 			},
 			"pricing": {
-				"serverToolCallCents": { "web_search": 1 },
+				"serverToolCallCents": {
+					"web_search": 1
+				},
 				"inputCentsPerMTokens": 800,
 				"outputCentsPerMTokens": 4000,
 				"cacheReadCentsPerMTokens": 20,

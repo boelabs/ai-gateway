@@ -67,6 +67,66 @@
 			},
 			"notes": "Thinking cannot be turned off (thinking disabled or effort none returns 400); effort defaults to max upstream. No priority tier."
 		},
+		"MiniMax-M4-Highspeed": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": false
+					},
+					"maxInputTokens": 1000000,
+					"maxOutputTokens": 262144,
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["low", "medium", "high", "xhigh", "max"]
+					},
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"response_format": false,
+						"temperature": {
+							"mode": "ignored",
+							"notes": "MiniMax does not support temperature yet; any value has no effect."
+						},
+						"tool_choice": {
+							"mode": "supported",
+							"values": ["auto"],
+							"notes": "MiniMax documents only auto."
+						},
+						"tools": true,
+						"top_p": {
+							"mode": "ignored",
+							"notes": "Fixed at 0.95 upstream; values outside (0, 1] are still rejected."
+						},
+						"stop": false,
+						"top_k": false,
+						"repetition_penalty": false,
+						"frequency_penalty": {
+							"mode": "ignored",
+							"notes": "MiniMax's OpenAI-compatible API ignores this parameter."
+						},
+						"presence_penalty": {
+							"mode": "ignored",
+							"notes": "MiniMax's OpenAI-compatible API ignores this parameter."
+						},
+						"seed": false,
+						"structured_outputs": false,
+						"logprobs": false,
+						"top_logprobs": false
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 160,
+				"outputCentsPerMTokens": 620,
+				"cacheReadCentsPerMTokens": 10
+			},
+			"notes": "High-speed version of MiniMax-M4 (about 2-3x output speed), pay-as-you-go only. Thinking cannot be turned off; effort defaults to max upstream. No priority tier."
+		},
 		"MiniMax-M3.1-Flash": {
 			"operations": {
 				"text.generate": {
@@ -496,6 +556,45 @@
 			},
 			"deprecated": true,
 			"notes": "MiniMax lists MiniMax-M2 as retired; requests to it no longer work."
+		},
+		"DeepSeek-Flash": {
+			"operations": {
+				"text.generate": {
+					"capabilities": {
+						"tools": true,
+						"vision": true,
+						"reasoning": true,
+						"structuredOutputs": false
+					},
+					"maxInputTokens": 1000000,
+					"maxOutputTokens": 393216,
+					"reasoning": {
+						"kind": "openai_effort",
+						"levels": ["none", "low", "medium", "high", "xhigh", "max"]
+					},
+					"parameters": {
+						"include_reasoning": true,
+						"max_tokens": true,
+						"reasoning": true,
+						"reasoning_effort": true,
+						"temperature": {
+							"mode": "supported",
+							"notes": "Fixed at 1 with thinking on; 0 to 2 with thinking off."
+						},
+						"top_p": {
+							"mode": "supported",
+							"notes": "0.95 to 1 with thinking on; fixed at 1 with thinking off."
+						},
+						"tools": true
+					}
+				}
+			},
+			"pricing": {
+				"inputCentsPerMTokens": 30,
+				"outputCentsPerMTokens": 120,
+				"cacheReadCentsPerMTokens": 0.6
+			},
+			"notes": "Third-party model served by MiniMax (currently DeepSeek-V4.1-Flash-1214). Peak price; MiniMax bills half off-peak. Effort defaults to high upstream. No priority tier."
 		}
 	}
 }
