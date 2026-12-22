@@ -271,6 +271,9 @@ export interface RealtimeConversationProfile {
 	/** How function calls run: `blocking` (the model waits for the result, like OpenAI) or only
 	 * `non_blocking` (it keeps talking). Absent = blocking. */
 	functionCalling?: "blocking" | "non_blocking";
+	/** `reasoning.effort` values under which calls must be `non_blocking` whatever `functionCalling`
+	 * says. */
+	nonBlockingEfforts?: RealtimeReasoningEffort[];
 	supportsGoogleSearch?: boolean;
 	/** Accepted `reasoning.effort` values. Absent = reasoning is not configurable. */
 	reasoningEfforts?: RealtimeReasoningEffort[];
@@ -297,6 +300,9 @@ export interface RealtimeConversationProfile {
 	 * calls included). Without it, history is sent as plain turns and function calls as text.
 	 */
 	supportsHistoryConfig?: boolean;
+	/** `false`: the model rejects client content with the model role, so earlier assistant turns are
+	 * sent as labeled user text. Absent = accepted. */
+	supportsModelTurns?: boolean;
 	/** The provider can compress old context so the session outlives its context window. */
 	supportsContextCompression?: boolean;
 	/** The provider ends a single upstream connection after this long; the gateway reconnects. */

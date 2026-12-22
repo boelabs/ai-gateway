@@ -175,8 +175,11 @@ export function geminiConversationSetup(
 	};
 	const tools: Record<string, unknown>[] = [];
 	if (config.toolChoice !== "none" && config.tools.length > 0) {
-		const behavior =
-			profile?.functionCalling === "non_blocking" ? "NON_BLOCKING" : "BLOCKING";
+		const nonBlocking =
+			profile?.functionCalling === "non_blocking" ||
+			(reasoningEffort !== undefined &&
+				profile?.nonBlockingEfforts?.includes(reasoningEffort) === true);
+		const behavior = nonBlocking ? "NON_BLOCKING" : "BLOCKING";
 		tools.push({
 			functionDeclarations: config.tools.map((tool) => ({
 				name: tool.name,
@@ -386,29 +389,49 @@ export function geminiFunctionResponse(
 	return { id: result.id, name: result.name, response };
 }
 
+/** For models that reject the model role: what the assistant said, as labeled user text. */
+export function asUserTurns(contents: GeminiContent[]): GeminiContent[] {
+	return contents.map((turn) =>
+		turn.role === "user"
+			? turn
+			: {
+					role: "user",
+					parts: turn.parts.map((part) =>
+						typeof part.text === "string"
+							? {
+									text: `<assistant_message>\n${part.text}\n</assistant_message>`,
+								}
+							: part,
+					),
+				},
+	);
+}
+
 export function geminiClientContent(
 	turns: RealtimeTurn[],
 	complete: boolean,
+	modelTurns = true,
 ): Record<string, unknown> {
+	const contents: GeminiContent[] = turns.map((turn) => ({
+		role: turn.role,
+		parts: turn.parts.map((part) => {
+			if (part.type === "text") {
+				return { text: part.text };
+			}
+			if (part.type === "image") {
+				return { inlineData: { mimeType: part.mimeType, data: part.data } };
+			}
+			return {
+				inlineData: {
+					mimeType: AUDIO_MIME,
+					data: part.pcm.toString("base64"),
+				},
+			};
+		}),
+	}));
 	return {
 		clientContent: {
-			turns: turns.map((turn) => ({
-				role: turn.role,
-				parts: turn.parts.map((part) => {
-					if (part.type === "text") {
-						return { text: part.text };
-					}
-					if (part.type === "image") {
-						return { inlineData: { mimeType: part.mimeType, data: part.data } };
-					}
-					return {
-						inlineData: {
-							mimeType: AUDIO_MIME,
-							data: part.pcm.toString("base64"),
-						},
-					};
-				}),
-			})),
+			turns: modelTurns ? contents : asUserTurns(contents),
 			turnComplete: complete,
 		},
 	};
@@ -933,9 +956,12 @@ export function makeGeminiRealtimeConversationHandler(
 					!target.reconfigure && profile?.supportsSessionResumption
 						? handle
 						: null;
-				const seed = resumeFrom
+				let seed = resumeFrom
 					? []
 					: history.contents(Boolean(profile?.supportsHistoryConfig));
+				if (profile?.supportsModelTurns === false) {
+					seed = asUserTurns(seed);
+				}
 				try {
 					const textOut =
 						target.config.outputModality === "text" &&
@@ -1050,7 +1076,13 @@ export function makeGeminiRealtimeConversationHandler(
 					}
 					flushAudio();
 					history.clientTurns(turns);
-					send(geminiClientContent(turns, complete));
+					send(
+						geminiClientContent(
+							turns,
+							complete,
+							profile?.supportsModelTurns !== false,
+						),
+					);
 				},
 				sendFunctionResults(results) {
 					if (closed || results.length === 0) {
