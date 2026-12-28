@@ -1,6 +1,7 @@
 import { KeyForm, KeyFormSkeleton } from "#/features/keys/KeyForm.tsx";
 import { Breadcrumbs } from "#/shared/components/Breadcrumbs.tsx";
 import { publicModelNames } from "#/features/deployments/api.ts";
+import { FreshForm } from "#/shared/components/FreshForm.tsx";
 import { PageHeader } from "#/components/ui/page";
 import { Suspense } from "react";
 import { useT } from "#i18n";
@@ -25,7 +26,9 @@ export default function NewKeyPage() {
 				title={t("New API key")}
 			/>
 			<Suspense fallback={<KeyFormSkeleton />}>
-				<KeyForm models={publicModelNames()} />
+				<FreshForm>
+					<KeyForm models={publicModelNames()} />
+				</FreshForm>
 			</Suspense>
 		</>
 	);

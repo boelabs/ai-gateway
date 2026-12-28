@@ -3,6 +3,7 @@
 import { useIdempotencyKey } from "#/shared/lib/useIdempotencyKey.ts";
 import { ModelListInput } from "#/shared/components/ModelPicker.tsx";
 import { FormActions } from "#/shared/components/FormActions.tsx";
+import { useFormDone } from "#/shared/components/FreshForm.tsx";
 import { FormSkeleton } from "#/shared/components/Skeleton.tsx";
 import { createKeyAction, updateKeyAction } from "./actions.ts";
 import { LimitField } from "#/shared/components/LimitField.tsx";
@@ -85,6 +86,7 @@ export function KeyForm({
 	const reset = useMutation();
 	const seal = useMutation();
 	const issueKey = useIdempotencyKey();
+	const done = useFormDone();
 	/** Captured once: a refresh after a header action must not wipe unsaved edits. */
 	const [draft, setDraft] = useState<KeyDraft>(() =>
 		existing ? draftFromKey(existing) : EMPTY_DRAFT,
@@ -141,6 +143,7 @@ export function KeyForm({
 			return;
 		}
 		issueKey.rotate();
+		done();
 		setIssued(result.data);
 	}
 

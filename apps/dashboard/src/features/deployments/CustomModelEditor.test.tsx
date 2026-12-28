@@ -38,7 +38,7 @@ const COMPATIBLE_OPERATIONS: AdapterOperation[] = [
 ];
 
 describe("CustomModelEditor", () => {
-	test("renders transports inside each enabled capability without a separate overrides block or duplicate default", () => {
+	test("asks for a transport inside each operation that offers more than one", () => {
 		const html = renderToStaticMarkup(
 			<CustomModelEditor
 				onChange={() => undefined}
@@ -61,10 +61,11 @@ describe("CustomModelEditor", () => {
 		expect(html).not.toContain("Adapter default");
 		expect(html).toContain("Text generation transport");
 		expect(html).toContain("Chat Completions");
-		expect(html).toContain("Responses");
 		expect(html).toContain("Image generation transport");
 		expect(html).toContain("Images");
-		expect(html).toContain("POST /embeddings.");
+		// Embeddings has one transport: nothing to choose, so nothing to show.
+		expect(html).not.toContain("Embeddings transport");
+		expect(html).toContain("Embedding dimensions");
 	});
 
 	test("reflects an explicit responses override in the text capability section", () => {

@@ -1,14 +1,15 @@
 "use client";
 
 import { createCredentialAction, updateCredentialAction } from "./actions.ts";
+import { CredentialFields, ExtraCredentials } from "./CredentialFields.tsx";
 import { readCredentialFields, type CredentialDetail } from "./common.ts";
 import type { AdapterSummary } from "#/features/deployments/common.ts";
 import { useIdempotencyKey } from "#/shared/lib/useIdempotencyKey.ts";
 import { useNotify } from "#/shared/feedback/notifications.tsx";
 import { FormSkeleton } from "#/shared/components/Skeleton.tsx";
+import { useFormDone } from "#/shared/components/FreshForm.tsx";
 import { FormActions } from "#/shared/components/FormActions";
 import { SearchableSelect } from "#/components/ui/select";
-import { CredentialFields } from "./CredentialFields.tsx";
 import { useRef, useState, useTransition } from "react";
 import { Panel } from "#/shared/components/Panel.tsx";
 import { Input } from "#/components/ui/input";
@@ -40,6 +41,7 @@ export function CredentialForm({
 	const [navigating, startNavigating] = useTransition();
 	const submitting = useRef(false);
 	const creation = useIdempotencyKey();
+	const done = useFormDone();
 	const required =
 		adapters.find((entry) => entry.id === adapterKey)?.credentials.required ??
 		[];
@@ -95,6 +97,7 @@ export function CredentialForm({
 				return;
 			}
 			creation.rotate();
+			done();
 			notify.success(t("{name} saved", { name: result.data.name }));
 			startNavigating(() => {
 				router.push(LIST);
@@ -158,12 +161,15 @@ export function CredentialForm({
 					}
 					title={t("Credentials")}
 				>
-					<CredentialFields
-						adapterKey={adapterKey}
-						optional={editing}
-						required={required}
-						stored={stored}
-					/>
+					<div className="flex flex-col gap-4">
+						<CredentialFields
+							adapterKey={adapterKey}
+							optional={editing}
+							required={required}
+							stored={stored}
+						/>
+						<ExtraCredentials required={required} stored={stored} />
+					</div>
 				</Panel>
 			) : null}
 

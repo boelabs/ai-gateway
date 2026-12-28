@@ -1,5 +1,5 @@
 import { english, type Translate, msg } from "#/shared/i18n/translate.ts";
-import { parseObject } from "#/features/deployments/custom-model.ts";
+import { parseObject } from "#/shared/lib/parseObject.ts";
 import type { Message } from "#/shared/i18n/translate.ts";
 import type { components } from "#/shared/api/schema";
 

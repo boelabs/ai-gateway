@@ -5,6 +5,7 @@ import { savedCredentials } from "#/features/credentials/api.ts";
 import { adapterLabel } from "#/features/deployments/common.ts";
 import { TextSkeleton } from "#/shared/components/TextSkeleton";
 import { Breadcrumbs } from "#/shared/components/Breadcrumbs";
+import { FreshForm } from "#/shared/components/FreshForm.tsx";
 import { PageHeader } from "#/components/ui/page";
 import { Status } from "#/components/ui/status";
 import { notFound } from "next/navigation";
@@ -87,12 +88,13 @@ async function Deployment({
 				description={`${provider} · ${deployment.upstreamModel}`}
 				title={deployment.publicModel}
 			/>
-			<DeploymentForm
-				adapters={registry.adapters}
-				existing={deployment}
-				key={`${deployment.id}:${deployment.updatedAt}`}
-				savedCredentials={credentials}
-			/>
+			<FreshForm key={`${deployment.id}:${deployment.updatedAt}`}>
+				<DeploymentForm
+					adapters={registry.adapters}
+					existing={deployment}
+					savedCredentials={credentials}
+				/>
+			</FreshForm>
 		</>
 	);
 }
@@ -118,7 +120,7 @@ function DeploymentPageSkeleton() {
 					<ButtonSkeleton label={7} size="md" />
 				</div>
 			</header>
-			<DeploymentFormSkeleton />
+			<DeploymentFormSkeleton editing />
 		</>
 	);
 }

@@ -2,6 +2,7 @@ import { RouteBoundary } from "#/shared/components/RouteBoundary.tsx";
 import { savedCredentials } from "#/features/credentials/api.ts";
 import { adapterRegistry } from "#/features/deployments/api.ts";
 import { Breadcrumbs } from "#/shared/components/Breadcrumbs";
+import { FreshForm } from "#/shared/components/FreshForm.tsx";
 import { PageHeader } from "#/components/ui/page";
 import { Suspense } from "react";
 import { useT } from "#i18n";
@@ -37,5 +38,9 @@ async function Editor() {
 		adapterRegistry(),
 		savedCredentials(),
 	]);
-	return <DeploymentForm adapters={adapters} savedCredentials={credentials} />;
+	return (
+		<FreshForm>
+			<DeploymentForm adapters={adapters} savedCredentials={credentials} />
+		</FreshForm>
+	);
 }
