@@ -21,9 +21,36 @@ function bodyTooLarge(maxBytes: number): GatewayError {
 	});
 }
 
-function declaredContentLength(c: Context<AppEnv>): number | null {
-	const raw = c.req.header("content-length");
-	if (raw === undefined) {
+/**
+ * The connection closed before the whole body arrived: the caller left, or a proxy in front of the
+ * gateway gave up on a slow upload. A 408 says so, and says how far it got, because the operation has
+ * nothing else to show: the model and the input were in the part that never came.
+ */
+export function bodyInterrupted(params: {
+	receivedBytes: number;
+	declaredBytes: number | null;
+	startedAt: number;
+	cause: unknown;
+}): GatewayError {
+	const received =
+		params.declaredBytes === null
+			? `${params.receivedBytes} bytes`
+			: `${params.receivedBytes} of ${params.declaredBytes} bytes`;
+	const message = `The connection closed before the request body finished uploading: received ${received} in ${Date.now() - params.startedAt} ms.`;
+	return new GatewayError({
+		class: "bad_request",
+		status: 408,
+		code: "request_body_interrupted",
+		message,
+		publicMessage: message,
+		routingScope: "request",
+		cause: params.cause,
+	});
+}
+
+export function declaredContentLength(headers: Headers): number | null {
+	const raw = headers.get("content-length");
+	if (raw === null) {
 		return null;
 	}
 	const parsed = Number(raw);
@@ -51,7 +78,7 @@ export async function readBodyBytes(
 		return cached;
 	}
 
-	const declared = declaredContentLength(c);
+	const declared = declaredContentLength(c.req.raw.headers);
 	if (declared !== null && declared > maxBytes) {
 		throw bodyTooLarge(maxBytes);
 	}
@@ -65,6 +92,7 @@ export async function readBodyBytes(
 
 	const reader = stream.getReader();
 	const chunks: Uint8Array[] = [];
+	const startedAt = Date.now();
 	let total = 0;
 	try {
 		while (true) {
@@ -81,6 +109,16 @@ export async function readBodyBytes(
 			}
 			chunks.push(value);
 		}
+	} catch (cause) {
+		if (GatewayError.is(cause)) {
+			throw cause;
+		}
+		throw bodyInterrupted({
+			receivedBytes: total,
+			declaredBytes: declared,
+			startedAt,
+			cause,
+		});
 	} finally {
 		reader.releaseLock();
 	}

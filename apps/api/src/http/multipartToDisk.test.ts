@@ -46,15 +46,61 @@ async function leftovers(): Promise<string[]> {
 }
 
 test("a body that fails mid-upload settles the call and removes its files", async () => {
+	const chunks = [head, new Uint8Array(1024)];
 	const body = new ReadableStream<Uint8Array>({
-		start(controller) {
-			controller.enqueue(head);
-			controller.enqueue(new Uint8Array(1024));
+		async pull(controller) {
+			const chunk = chunks.shift();
+			if (chunk) {
+				controller.enqueue(chunk);
+				return;
+			}
+			// The bytes above were delivered before the connection broke, as on a real socket.
+			await Bun.sleep(20);
 			controller.error(new Error("connection reset"));
 		},
 	});
-	await assert.rejects(receiveMultipart(options(multipartRequest(body))));
+	await assert.rejects(
+		receiveMultipart(options(multipartRequest(body))),
+		(error) => {
+			assert.ok(GatewayError.is(error));
+			assert.equal(error.httpStatus, 408);
+			assert.match(
+				error.message,
+				new RegExp(`received ${head.byteLength + 1024} bytes`, "u"),
+			);
+			return true;
+		},
+	);
 	assert.deepEqual(await leftovers(), []);
+});
+
+test("a body the parser refuses is malformed, not interrupted", async () => {
+	const body = new ReadableStream<Uint8Array>({
+		start(controller) {
+			controller.enqueue(head);
+			controller.close();
+		},
+	});
+	await assert.rejects(
+		receiveMultipart(options(multipartRequest(body))),
+		(error) => GatewayError.is(error) && error.httpStatus === 400,
+	);
+	assert.deepEqual(await leftovers(), []);
+});
+
+test("bytes the parser rejects mid-upload are malformed, not interrupted", async () => {
+	const body = new ReadableStream<Uint8Array>({
+		start(controller) {
+			// A part header with no name, and a connection that stays open after it.
+			controller.enqueue(
+				new TextEncoder().encode(`--${BOUNDARY}\r\n: broken\r\n\r\n`),
+			);
+		},
+	});
+	await assert.rejects(
+		receiveMultipart(options(multipartRequest(body))),
+		(error) => GatewayError.is(error) && error.httpStatus === 400,
+	);
 });
 
 test("a body over the aggregate limit is refused and cleaned up", async () => {

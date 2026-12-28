@@ -362,6 +362,7 @@ function googleStatus(httpStatus: number): string {
 		case 503:
 		case 529:
 			return "UNAVAILABLE";
+		case 408:
 		case 504:
 			return "DEADLINE_EXCEEDED";
 		default:

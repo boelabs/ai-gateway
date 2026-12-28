@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import { GatewayError } from "./errors.ts";
 
 /**
@@ -26,12 +27,16 @@ const DEPENDENCY_ERROR_CODES = new Set([
 ]);
 
 const DEPENDENCY_MESSAGE_RE =
-	/(Connection is closed|Reached the max retries|Stream isn't writeable|Connection ended|Connection terminated|getaddrinfo)/iu;
+	/(Connection is closed|Command timed out|Reached the max retries|Stream isn't writeable|Connection ended|Connection terminated|getaddrinfo)/iu;
 
 /** True if `err` looks like a transient dependency-connectivity failure rather than a request bug. */
 export function isDependencyError(err: unknown): boolean {
 	if (!err || typeof err !== "object") {
 		return false;
+	}
+	// Drizzle wraps whatever the driver threw, so the connection failure is one level down.
+	if (err instanceof DrizzleQueryError) {
+		return isDependencyError(err.cause);
 	}
 	const { code } = err as { code?: unknown };
 	if (typeof code === "string" && DEPENDENCY_ERROR_CODES.has(code)) {
@@ -53,6 +58,20 @@ export function dependencyUnavailable(cause: unknown): GatewayError {
 		code: "service_unavailable",
 		message: `Dependency unavailable: ${cause instanceof Error ? cause.message : String(cause)}`,
 		headers: { "retry-after": String(DEPENDENCY_RETRY_AFTER_SECONDS) },
+		// Nothing here is evidence about the deployment that happened to be serving the request.
+		failureKind: "gateway",
+		routingScope: "request",
 		cause,
 	});
+}
+
+/**
+ * The error as the client will see it, or null for one nobody classified. The HTTP error handler and
+ * the operation log both go through here, so they cannot disagree on the status.
+ */
+export function asGatewayError(err: unknown): GatewayError | null {
+	if (GatewayError.is(err)) {
+		return err;
+	}
+	return isDependencyError(err) ? dependencyUnavailable(err) : null;
 }
