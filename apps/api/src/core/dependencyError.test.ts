@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import { GatewayError } from "./errors.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -36,6 +37,27 @@ test("isDependencyError: recognizes ioredis max-retries and postgres messages", 
 	);
 });
 
+test("isDependencyError: sees through Drizzle's wrapper, and only to a connection failure", () => {
+	const wrapped = (cause: Error) =>
+		new DrizzleQueryError("select 1", [], cause);
+	assert.equal(
+		isDependencyError(
+			wrapped(Object.assign(new Error("x"), { code: "ECONNREFUSED" })),
+		),
+		true,
+	);
+	assert.equal(
+		isDependencyError(
+			wrapped(Object.assign(new Error("duplicate key"), { code: "23505" })),
+		),
+		false,
+	);
+});
+
+test("isDependencyError: recognizes a Redis command that timed out", () => {
+	assert.equal(isDependencyError(new Error("Command timed out")), true);
+});
+
 test("isDependencyError: ignores ordinary application errors", () => {
 	assert.equal(isDependencyError(new Error("invalid model")), false);
 	assert.equal(
@@ -56,6 +78,8 @@ test("dependencyUnavailable: 503 with Retry-After and safe public message", () =
 		String(DEPENDENCY_RETRY_AFTER_SECONDS),
 	);
 	assert.equal(err.retryable, true);
+	// an outage of ours never counts against the deployment serving the request
+	assert.equal(err.deploymentHealth, "neutral");
 	// the raw cause stays internal; the client sees the generic server message
 	assert.match(err.message, /ECONNREFUSED/u);
 	assert.doesNotMatch(err.publicMessage, /ECONNREFUSED/u);

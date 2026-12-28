@@ -5,6 +5,7 @@ import type { VirtualKeyUsageLease } from "#ratelimit/index.ts";
 import type { ResolvedModelMetadata } from "#catalog/types.ts";
 import type { OperationLogDraft } from "./operationLog.ts";
 import { extensionRuntime } from "#extensions/runtime.ts";
+import { asGatewayError } from "#core/dependencyError.ts";
 import { assertModelAllowed } from "#auth/scope.ts";
 import type { UsageQuota } from "#router/index.ts";
 import type { CallType } from "#core/callType.ts";
@@ -42,25 +43,26 @@ export {
 } from "#http/body.ts";
 
 /**
- * Normalizes any thrown value to GatewayError (`server` class if it was not one already). An
- * unexpected error is a 500, the status the HTTP error handler answers with, so the operation log
+ * Normalizes any thrown value to GatewayError. An unreachable Postgres or Redis is a 503 and any other
+ * unexpected error a 500, the statuses the HTTP error handler answers with, so the operation log
  * records what the client received.
  */
 export function toGatewayError(
 	err: unknown,
 	message = "Internal error",
 ): GatewayError {
-	return GatewayError.is(err)
-		? err
-		: new GatewayError({
-				class: "server",
-				status: 500,
-				message,
-				cause: err,
-				failureKind: "gateway",
-				deploymentHealth: "neutral",
-				routingScope: "request",
-			});
+	return (
+		asGatewayError(err) ??
+		new GatewayError({
+			class: "server",
+			status: 500,
+			message,
+			cause: err,
+			failureKind: "gateway",
+			deploymentHealth: "neutral",
+			routingScope: "request",
+		})
+	);
 }
 
 /** Translates a zod validation error to the `bad_request` GatewayError, with the issue detail. */

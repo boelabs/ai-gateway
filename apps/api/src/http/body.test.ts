@@ -102,4 +102,6 @@ test("an upload cut off by a closed connection reports how far it got", async ()
 
 test("an unexpected error is logged with the status the client receives", () => {
 	assert.equal(toGatewayError(new Error("boom")).httpStatus, 500);
+	const down = Object.assign(new Error("down"), { code: "ECONNREFUSED" });
+	assert.equal(toGatewayError(down).httpStatus, 503);
 });

@@ -28,8 +28,7 @@ import {
 
 import {
 	DEPENDENCY_RETRY_AFTER_SECONDS,
-	dependencyUnavailable,
-	isDependencyError,
+	asGatewayError,
 } from "./core/dependencyError.ts";
 
 import "./adapters/index.ts"; // registers the adapters (side-effect)
@@ -176,19 +175,6 @@ app.use("*", async (c, next) => {
 
 // Global error handler: translates GatewayError to the shape of each public contract.
 // /v1/messages/* -> Anthropic shape; everything else -> OpenAI shape.
-/**
- * The error as the gateway understands it, or null when it is none of its business.
- *
- * A reachable-dependency failure (Postgres/Redis down) becomes a 503 + Retry-After so clients back
- * off and retry, instead of the opaque 500 a raw driver error would otherwise produce.
- */
-function asGatewayError(err: unknown): GatewayError | null {
-	if (GatewayError.is(err)) {
-		return err;
-	}
-	return isDependencyError(err) ? dependencyUnavailable(err) : null;
-}
-
 /** The same error, in whichever dialect the endpoint that failed speaks. */
 function errorBody(error: GatewayError, dialect: ErrorDialect) {
 	switch (dialect) {
