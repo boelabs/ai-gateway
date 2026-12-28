@@ -169,7 +169,9 @@ bun test --preload ./tests/support/unitSetup.ts src/router/strategies.test.ts
   a credential blank to preserve it. Explain permissions next to the role selector, not in a page banner.
 - On a form page, required panels come first and optional groups follow in their own panels. A
   required field's label ends in an asterisk, drawn from the control's `required`; optional fields
-  carry no mark. Nothing optional hides behind a collapsed section.
+  carry no mark. Settings most people never touch go in one closed *Advanced options* section at the
+  end (`CollapsedPanel`), which says how many are set and opens by itself when one has an error.
+  Required fields never go inside it, and a form has at most one.
 - Choose charts by the question: areas for activity over time, lines for latency, bars for interval
   volumes or category comparisons, and stacked meters (one bar split by share) for the parts of one total. Never
   stack overlapping subsets (cache writes, reasoning) or mix units on one axis. Missing measurements
