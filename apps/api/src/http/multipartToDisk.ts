@@ -1,3 +1,4 @@
+import { bodyInterrupted, declaredContentLength } from "./body.ts";
 import { pipeline } from "node:stream/promises";
 import { mkdtemp, rm } from "node:fs/promises";
 import { GatewayError } from "#core/errors.ts";
@@ -76,15 +77,36 @@ export async function receiveMultipart(
 	const writes: Promise<void>[] = [];
 	let failure: GatewayError | null = null;
 	let totalBytes = 0;
+	let receivedBytes = 0;
+	let malformed = false;
+	const startedAt = Date.now();
 
 	const source = Readable.fromWeb(
-		request.body as import("node:stream/web").ReadableStream<Uint8Array>,
+		request.body.pipeThrough(
+			new TransformStream<Uint8Array, Uint8Array>({
+				transform(chunk, controller) {
+					receivedBytes += chunk.byteLength;
+					controller.enqueue(chunk);
+				},
+			}),
+		) as import("node:stream/web").ReadableStream<Uint8Array>,
 	);
 	const fail = (reason: GatewayError) => {
 		failure ??= reason;
 		// Stops reading the rest of the body; pipeline then rejects and every stream is destroyed.
 		source.destroy(failure);
 	};
+	// Whichever stream fails first owns the failure: the pipeline then destroys the other with it.
+	source.on("error", (cause) => {
+		if (!malformed) {
+			failure ??= bodyInterrupted({
+				receivedBytes,
+				declaredBytes: declaredContentLength(request.headers),
+				startedAt,
+				cause,
+			});
+		}
+	});
 	const abort = () => source.destroy(new Error("request aborted"));
 	request.signal.addEventListener("abort", abort, { once: true });
 
@@ -98,6 +120,9 @@ export async function receiveMultipart(
 				fieldSize: limits.fieldSize,
 				parts: limits.parts,
 			},
+		});
+		bb.on("error", () => {
+			malformed = true;
 		});
 		bb.on("field", (name, value, info) => {
 			if (info.valueTruncated) {

@@ -41,7 +41,11 @@ export {
 	readJsonBody,
 } from "#http/body.ts";
 
-/** Normalizes any thrown value to GatewayError (`server` class if it was not one already). */
+/**
+ * Normalizes any thrown value to GatewayError (`server` class if it was not one already). An
+ * unexpected error is a 500, the status the HTTP error handler answers with, so the operation log
+ * records what the client received.
+ */
 export function toGatewayError(
 	err: unknown,
 	message = "Internal error",
@@ -50,6 +54,7 @@ export function toGatewayError(
 		? err
 		: new GatewayError({
 				class: "server",
+				status: 500,
 				message,
 				cause: err,
 				failureKind: "gateway",
