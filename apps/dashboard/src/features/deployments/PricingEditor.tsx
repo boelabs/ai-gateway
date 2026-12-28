@@ -11,6 +11,7 @@ import {
 	type PricingRateField,
 	PRICING_RATE_FIELDS,
 	type PricingTier,
+	relevantRates,
 	type Pricing,
 } from "./pricing";
 
@@ -32,10 +33,14 @@ const RATE_LABELS: Record<PricingRateField, Message> = {
 	videoOutputCentsPerMTokens: msg("Video output"),
 	searchUnitCents: msg("Search (per call)"),
 };
-const TIER_FIELDS = PRICING_RATE_FIELDS.filter(
-	(field) =>
-		field !== "searchUnitCents" && field !== "videoOutputCentsPerMTokens",
-);
+
+type TierRateField = Exclude<
+	PricingRateField,
+	"searchUnitCents" | "videoOutputCentsPerMTokens"
+>;
+function isTierRate(field: PricingRateField): field is TierRateField {
+	return field !== "searchUnitCents" && field !== "videoOutputCentsPerMTokens";
+}
 
 /** Operators think in dollars per million tokens; the gateway stores cents. */
 function centsToDollars(cents: number | undefined): number | undefined {
@@ -124,16 +129,24 @@ function DollarRate({
 
 /**
  * A deployment's own rates, in USD per million tokens. Resetting to the catalog is the panel's
- * action, so this editor only edits; its parent remounts it to clear every field at once.
+ * action, so this editor only edits; its parent remounts it to clear every field at once. It asks
+ * for the rates the model is billed by; the others are one click away.
  */
 export function PricingEditor({
+	operations,
 	value,
 	onChange,
 }: {
+	/** What the model does, by operation id. */
+	operations: readonly string[];
 	value: Pricing | undefined;
 	onChange: (value: Pricing | undefined) => void;
 }) {
 	const t = useT();
+	const [all, setAll] = useState(false);
+	const fields: readonly PricingRateField[] = all
+		? PRICING_RATE_FIELDS
+		: relevantRates(operations, value);
 	const tiers = value?.tiers ?? [];
 	const nextId = useRef(tiers.length);
 	const [tierIds, setTierIds] = useState(() => tiers.map((_, index) => index));
@@ -178,9 +191,9 @@ export function PricingEditor({
 		emit(next);
 	}
 	return (
-		<div className="flex flex-col gap-6">
-			<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-				{PRICING_RATE_FIELDS.map((field) => (
+		<div className="flex flex-col gap-4">
+			<div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+				{fields.map((field) => (
 					<DollarRate
 						field={field}
 						key={field}
@@ -191,19 +204,29 @@ export function PricingEditor({
 			</div>
 
 			<div className="flex flex-col gap-3">
-				<div className="flex items-center justify-between gap-3">
-					<div className="flex min-w-0 flex-col">
-						<h4 className="text-sm font-medium">{t("Context tiers")}</h4>
-						<p className="text-sm text-muted-foreground">
-							{t(
-								"Whole-request rates once the input passes a token threshold.",
-							)}
-						</p>
-					</div>
-					<Button onClick={addTier} type="button" variant="secondary">
+				<div className="-mx-2 flex flex-wrap items-center gap-1">
+					<Button
+						onClick={addTier}
+						size="sm"
+						title={t(
+							"Whole-request rates once the input passes a token threshold.",
+						)}
+						type="button"
+						variant="ghost"
+					>
 						<IconPlus aria-hidden />
-						{t("Add tier")}
+						{t("Add context tier")}
 					</Button>
+					{fields.length < PRICING_RATE_FIELDS.length ? (
+						<Button
+							onClick={() => setAll(true)}
+							size="sm"
+							type="button"
+							variant="ghost"
+						>
+							{t("Show all rates")}
+						</Button>
+					) : null}
 				</div>
 				{tiers.map((tier, index) => (
 					<div
@@ -245,8 +268,8 @@ export function PricingEditor({
 								<IconTrash aria-hidden />
 							</Button>
 						</div>
-						<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-							{TIER_FIELDS.map((field) => (
+						<div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+							{fields.filter(isTierRate).map((field) => (
 								<DollarRate
 									field={field}
 									key={field}

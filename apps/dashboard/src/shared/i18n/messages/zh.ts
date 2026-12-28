@@ -1,12 +1,21 @@
 import type { es } from "./es.ts";
 
 export const zh = {
+	"{count} set": "已设置 {count} 项",
 	" · HTTP {httpStatus}": " · HTTP {httpStatus}",
 	", {servedServiceTier} served": "，实际使用 {servedServiceTier}",
 	", served tier not reported": "，未报告实际服务层级",
 	"(opens in a new tab)": "（在新标签页中打开）",
+	"Add context tier": "添加上下文档位",
+	"Advanced options": "高级选项",
 	"Also stored: {fields}. Left out here, it is kept.":
 		"另已保存：{fields}。此处未填写则保留。",
+	"Configuration (JSON)": "配置（JSON）",
+	"It is not in the catalog, so say what it can do.":
+		"该模型不在目录中，请说明它能做什么。",
+	"Limits, pricing and other optional settings.": "限额、定价和其他可选设置。",
+	"Parameters, reasoning budgets and every other property.":
+		"参数、推理预算以及所有其他属性。",
 	"Saved credential": "已保存的凭据",
 	"{audioDuration}s of audio": "音频时长 {audioDuration} 秒",
 	"{caption} pagination": "{caption}分页",
@@ -159,7 +168,6 @@ export const zh = {
 	"Add Exa, Tavily, Brave or Perplexity to give every model web search.":
 		"添加 Exa、Tavily、Brave 或 Perplexity，让所有模型都能联网搜索。",
 	"Add provider": "添加提供商",
-	"Add tier": "添加阶梯",
 	"Added to each request's cost.": "计入每个请求的费用。",
 	"Adding the details": "正在添加细节",
 	admin: "管理员",
@@ -279,7 +287,6 @@ export const zh = {
 	Cancel: "取消",
 	cancelled: "已取消",
 	Cancelled: "已取消",
-	Capabilities: "能力",
 	Cause: "原因",
 	Chain: "回退链",
 	"Chain removed for {primaryModel}": "已移除 {primaryModel} 的回退链",
@@ -324,12 +331,6 @@ export const zh = {
 	"Collapse message": "收起消息",
 	"Color theme": "颜色主题",
 	Columns: "列",
-	"Comma-separated seconds supported upstream.": "上游支持的秒数，用逗号分隔。",
-	"Comma-separated, e.g. 1024x1024. Custom mappings stay available in Edit JSON.":
-		"用逗号分隔，例如 1024x1024。自定义映射仍可在“编辑 JSON”中设置。",
-	"Comma-separated, e.g. 1280x720.": "用逗号分隔，例如 1280x720。",
-	"Complete catalog entry: operations, capabilities, modalities, limits, parameters, reasoning, pricing and notes. Returning to guided fields preserves technical properties.":
-		"完整的目录条目：操作、能力、模态、限制、参数、推理、价格和备注。返回引导字段时会保留技术属性。",
 	"Compose a message": "撰写消息",
 	"Composing the scene": "正在构图",
 	Compression: "压缩",
@@ -345,7 +346,6 @@ export const zh = {
 	"content policy": "内容政策",
 	"Content policy": "内容政策",
 	"Context tier thresholds must be unique.": "上下文阶梯阈值不能重复。",
-	"Context tiers": "上下文阶梯",
 	"context too long": "上下文过长",
 	"Context window": "上下文窗口",
 	"Conversation turn": "对话轮次",
@@ -595,7 +595,6 @@ export const zh = {
 	"Formatting could not load. Showing the original text.":
 		"无法加载格式化内容，显示原始文本。",
 	"Frequency penalty": "频率惩罚",
-	"Full custom configuration (JSON)": "完整自定义配置（JSON）",
 	gateway: "网关",
 	Gateway: "网关",
 	"gateway deadline": "网关超时",
@@ -887,8 +886,7 @@ export const zh = {
 	"No usage in this period": "本时段无用量",
 	None: "无",
 	"Not found": "未找到",
-	"Not in the adapter's catalog: enable only what the upstream supports.":
-		"不在适配器目录中：请只启用上游支持的功能。",
+	"Nothing else to set.": "没有其他可设置的内容。",
 	"Not in the catalog. Press Enter to use it as a custom model.":
 		"目录中没有此模型。按 Enter 将其作为自定义模型使用。",
 	"not loaded": "未加载",
@@ -946,8 +944,6 @@ export const zh = {
 	"Order documents by a query": "按查询对文档排序",
 	"Order models": "模型排序",
 	Other: "其他",
-	"Other protocols, budgets and custom effort mappings are available in Edit JSON.":
-		"其他协议、预算和自定义强度映射可在“编辑 JSON”中设置。",
 	Out: "输出",
 	Outcome: "结果",
 	Outcomes: "结果分布",
@@ -993,7 +989,6 @@ export const zh = {
 	"Previous attachments": "前面的附件",
 	"Previous page": "上一页",
 	Pricing: "价格",
-	"Pricing override": "价格覆盖",
 	"Primary model": "主模型",
 	"Primary public model": "主公开模型",
 	Priority: "优先级",
@@ -1211,12 +1206,11 @@ export const zh = {
 	"Select models": "选择模型",
 	"Select one to inspect it. Error rates use finished attempts.":
 		"选择一项查看详情。错误率按已完成的尝试计算。",
-	"Select only the levels the upstream model supports.":
-		"仅选择上游模型支持的级别。",
 	"Send message": "发送消息",
 	"Send them anyway": "仍然发送",
 	"Send to transcribe": "发送转写",
 	"Sending the request": "正在发送请求",
+	"Separated by commas.": "用逗号分隔。",
 	"server error": "服务器错误",
 	"Server error": "服务器错误",
 	"Server tools": "服务端工具",
@@ -1237,6 +1231,7 @@ export const zh = {
 	"Share of attempts that must fail.": "触发所需的失败尝试占比。",
 	"Shared quota": "共享配额",
 	"Shorter video": "缩短视频",
+	"Show all rates": "显示所有费率",
 	"Show models for {label}": "显示{label}的模型",
 	"Show once": "仅显示一次",
 	"Show results": "显示结果",
@@ -1326,6 +1321,8 @@ export const zh = {
 	"The cache could not be cleared.": "无法清除缓存。",
 	"The chain could not be removed.": "无法移除回退链。",
 	"The chain could not be saved.": "无法保存回退链。",
+	"The complete catalog entry. Going back to the guided fields keeps everything written here.":
+		"完整的目录条目。返回引导字段时，此处填写的内容都会保留。",
 	"The credential could not be deleted.": "无法删除凭据。",
 	"The credential could not be loaded": "无法加载凭据",
 	"The credential could not be saved.": "无法保存凭据。",
@@ -1441,8 +1438,6 @@ export const zh = {
 	"Total duration": "总耗时",
 	"Total tokens": "Token 总量",
 	Traffic: "流量",
-	"Traffic is balanced across the deployments of a public model automatically.":
-		"流量会在同一公开模型的部署间自动均衡。",
 	"Traffic through /v1 appears here within seconds.":
 		"经由 /v1 的流量会在数秒内显示在这里。",
 	"Traffic, consumption and reliability for a window you choose.":
@@ -1544,6 +1539,7 @@ export const zh = {
 	"Web search, web fetch and code execution for any model: the model's provider runs them when it can, the gateway otherwise.":
 		"为任意模型提供网络搜索、网页抓取和代码执行：能由模型提供商执行时由其执行，否则由网关执行。",
 	weekly: "每周",
+	"What it does": "功能",
 	"What {filename} is for": "{filename} 的用途",
 	"What it took to deliver them.": "完成交付所付出的代价。",
 	"What kind of generation this is. Left out, the model decides from the attachments.":
@@ -1582,7 +1578,6 @@ export const zh = {
 		"之后可通过“复制密钥”再次复制。",
 	"You message": "你的消息",
 	"Your account: {name}": "你的账户：{name}",
-	"Your own notes, stored as JSON.": "你的备注，以 JSON 保存。",
 	"Your password was set by an administrator. Choose a new one to continue.":
 		"你的密码由管理员设置。请设置新密码后继续。",
 	"Your role can view these settings, not change them.":

@@ -1,8 +1,8 @@
 "use client";
 
 import { SecretInput } from "#/shared/components/SecretInput.tsx";
+import { JsonField } from "#/shared/components/JsonField.tsx";
 import type { Message } from "#/shared/i18n/translate.ts";
-import { Textarea } from "#/components/ui/textarea";
 import { Input } from "#/components/ui/input";
 import { useT } from "#i18n";
 
@@ -13,9 +13,8 @@ import {
 } from "./common.ts";
 
 /**
- * The inputs for an adapter's credentials: one per field it requires, then a JSON object for any
- * extra field (headers, organization…). Shared by the deployment editor and the credential pages,
- * so both ask for the same thing in the same way.
+ * The inputs for an adapter's credentials, one per field it requires or already holds. Shared by the
+ * deployment editor and the credential pages, so both ask for the same thing in the same way.
  */
 export function CredentialFields({
 	adapterKey,
@@ -35,13 +34,6 @@ export function CredentialFields({
 }) {
 	const t = useT();
 	const fields = inputFields(required, stored);
-	// Stored values without an input of their own: shown in the JSON, or only named if secret.
-	const values = Object.entries(stored?.values ?? {}).filter(
-		([field]) => !fields.includes(field),
-	);
-	const unshown = (stored?.fields ?? []).filter(
-		(field) => !(fields.includes(field) || field in (stored?.values ?? {})),
-	);
 	return (
 		<div className="grid gap-4 sm:grid-cols-2">
 			{fields.map((field, index) => {
@@ -87,29 +79,59 @@ export function CredentialFields({
 					</div>
 				);
 			})}
-			<div className="sm:col-span-2">
-				<Textarea
-					className="resize-y font-mono text-xs"
-					defaultValue={
-						values.length > 0
-							? JSON.stringify(Object.fromEntries(values), null, 2)
-							: undefined
-					}
-					description={
-						unshown.length > 0
-							? t("Also stored: {fields}. Left out here, it is kept.", {
-									fields: unshown.join(", "),
-								})
-							: undefined
-					}
-					label={t("Extra credentials")}
-					name="credentialsExtra"
-					onChange={onEdit}
-					placeholder='{ "baseUrl": "https://…" }'
-					rows={2}
-					spellCheck={false}
-				/>
-			</div>
 		</div>
+	);
+}
+
+/** The stored fields that have no input of their own: shown in the JSON, or only named if secret. */
+export function extraFields(
+	required: readonly string[],
+	stored: StoredCredentials | undefined,
+): { values: Record<string, string>; unshown: string[] } {
+	const fields = inputFields(required, stored);
+	const values = Object.fromEntries(
+		Object.entries(stored?.values ?? {}).filter(
+			([field]) => !fields.includes(field),
+		),
+	);
+	const unshown = (stored?.fields ?? []).filter(
+		(field) => !(fields.includes(field) || field in (stored?.values ?? {})),
+	);
+	return { values, unshown };
+}
+
+/** Any other field an adapter takes (a base URL it does not ask for, headers…), as a JSON object. */
+export function ExtraCredentials({
+	required,
+	stored,
+	onEdit,
+}: {
+	required: readonly string[];
+	stored?: StoredCredentials | undefined;
+	onEdit?: (value: string) => void;
+}) {
+	const t = useT();
+	const { values, unshown } = extraFields(required, stored);
+	return (
+		<JsonField
+			defaultValue={
+				Object.keys(values).length > 0 ? JSON.stringify(values, null, 2) : ""
+			}
+			description={
+				unshown.length > 0
+					? t("Also stored: {fields}. Left out here, it is kept.", {
+							fields: unshown.join(", "),
+						})
+					: undefined
+			}
+			label={t("Extra credentials")}
+			name="credentialsExtra"
+			{...(onEdit ? { onValueChange: onEdit } : {})}
+			placeholder={
+				required.includes("baseUrl")
+					? '{ "apiVersion": "…" }'
+					: '{ "baseUrl": "https://…" }'
+			}
+		/>
 	);
 }

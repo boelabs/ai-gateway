@@ -1,29 +1,29 @@
 "use client";
 
-import { CredentialFields } from "#/features/credentials/CredentialFields.tsx";
+import { advancedFields, advancedCount, advancedDraft } from "./advanced.ts";
 import { useIdempotencyKey } from "#/shared/lib/useIdempotencyKey.ts";
 import { ModelInput } from "#/shared/components/ModelPicker.tsx";
 import { useTransition, useState, useMemo, useRef } from "react";
 import { FormSkeleton } from "#/shared/components/Skeleton.tsx";
 import { useNotify } from "#/shared/feedback/notifications.tsx";
-import { LimitField } from "#/shared/components/LimitField.tsx";
+import { useFormDone } from "#/shared/components/FreshForm.tsx";
 import { FormActions } from "#/shared/components/FormActions";
 import type { Translate } from "#/shared/i18n/translate.ts";
+import { parseObject } from "#/shared/lib/parseObject.ts";
 import { SearchableSelect } from "#/components/ui/select";
+import { AdvancedOptions } from "./AdvancedOptions.tsx";
 import { CustomModelEditor } from "./CustomModelEditor";
-import { parsePricing, type Pricing } from "./pricing";
 import { Panel } from "#/shared/components/Panel.tsx";
 import { useToday } from "#/shared/lib/useToday.ts";
-import { Textarea } from "#/components/ui/textarea";
 import { saveDeploymentAction } from "./actions.ts";
 import { Button } from "#/components/ui/button";
-import { PricingEditor } from "./PricingEditor";
 import { Status } from "#/components/ui/status";
-import { Switch } from "#/components/ui/switch";
 import { Input } from "#/components/ui/input";
 import { useRouter } from "next/navigation";
 import { Form } from "#/components/ui/form";
 import { useLocaleTag, useT } from "#i18n";
+import { parsePricing } from "./pricing";
+import { flushSync } from "react-dom";
 
 import {
 	type CreateDeploymentInput,
@@ -41,15 +41,13 @@ import {
 	initialCustomEntry,
 	selectedTransports,
 	parseCustomEntry,
-	transportLabel,
-	parseObject,
 } from "./custom-model";
 
 import {
-	ArrowCounterClockwiseIcon as IconReset,
-	SlidersHorizontalIcon as IconSliders,
-	CodeIcon as IconCode,
-} from "@phosphor-icons/react/dist/ssr";
+	ExtraCredentials,
+	CredentialFields,
+	extraFields,
+} from "#/features/credentials/CredentialFields.tsx";
 
 import {
 	readCredentialFields,
@@ -57,22 +55,25 @@ import {
 	credentialHint,
 } from "#/features/credentials/common.ts";
 
+import {
+	SlidersHorizontalIcon as IconSliders,
+	CodeIcon as IconCode,
+} from "@phosphor-icons/react/dist/ssr";
+
 const LIST = "/models";
 
-function optionalText(raw: FormDataEntryValue | null): string | undefined {
-	const text = String(raw ?? "").trim();
-	return text ? text : undefined;
-}
-
-/** Zero is "no limit" in the form and `null` at the gateway. */
-function limitOrNull(value: number): number | null {
-	return value > 0 ? Math.floor(value) : null;
+function invalidFields(within: HTMLElement | null) {
+	const fields =
+		within?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+			"input, textarea",
+		) ?? [];
+	return [...fields].filter((field) => !field.validity.valid);
 }
 
 /**
- * A deployment's editor, on its own page: what it serves, how to reach the provider, the model's
- * capabilities when it is not in the catalog, then the optional routing, pricing and metadata —
- * one panel each, with the actions at the foot.
+ * A deployment's editor, on its own page: what it serves, how to reach the provider and, when the
+ * model is not in the catalog, what it can do. Everything a deployment works without waits closed
+ * under *Advanced options*.
  */
 export function DeploymentForm({
 	adapters,
@@ -100,10 +101,11 @@ export function DeploymentForm({
 		existing?.upstreamModel ?? "",
 	);
 	const [publicModel, setPublicModel] = useState(existing?.publicModel ?? "");
-	const [rpmLimit, setRpmLimit] = useState(existing?.rpmLimit ?? 0);
-	const [tpmLimit, setTpmLimit] = useState(existing?.tpmLimit ?? 0);
-	/** Bumped to clear every pricing field at once when the override is dropped. */
-	const [pricingReset, setPricingReset] = useState(0);
+	const [advanced, setAdvanced] = useState(() => advancedDraft(existing));
+	const [advancedOpen, setAdvancedOpen] = useState(false);
+	const advancedRef = useRef<HTMLDivElement>(null);
+	const [shownOperation, setShownOperation] = useState<string>();
+	const customRef = useRef<HTMLDivElement>(null);
 	const [customEntry, setCustomEntry] = useState(
 		() =>
 			existing?.catalogEntry ??
@@ -118,16 +120,13 @@ export function DeploymentForm({
 	const [transports, setTransports] = useState(
 		existing?.transportOverrides ?? {},
 	);
-	const [pricing, setPricing] = useState<Pricing | undefined>(
-		existing?.pricing ?? undefined,
-	);
-	const [enabled, setEnabled] = useState(existing?.enabled ?? true);
 	const [error, setError] = useState<string | null>(null);
 	const [pending, setPending] = useState(false);
 	/** Leaving for the list is a transition: the button stays busy until that page is on screen. */
 	const [navigating, startNavigating] = useTransition();
 	const submitting = useRef(false);
 	const creation = useIdempotencyKey();
+	const done = useFormDone();
 
 	const adapter = useMemo(
 		() => adapters.find((entry) => entry.id === adapterKey),
@@ -138,6 +137,10 @@ export function DeploymentForm({
 		(credential) => credential.adapterKey === adapterKey,
 	);
 	const stored = existing?.credentialSummary ?? undefined;
+	const storedExtras = extraFields(required, stored);
+	const [extraTyped, setExtraTyped] = useState(
+		Object.keys(storedExtras.values).length > 0,
+	);
 	const heldId = stored?.saved?.id ?? null;
 	const selectedId = choice === undefined ? heldId : choice;
 	// The one it already holds changes nothing, so its fields stay on screen.
@@ -149,7 +152,12 @@ export function DeploymentForm({
 	const known = catalogModel !== undefined;
 	const today = useToday();
 	const retirement = retirementOf(catalogModel, today);
+	// An adapter without a catalog only has custom models, so it asks before the id is typed.
 	const custom = !known;
+	const describesModel =
+		custom &&
+		adapter !== undefined &&
+		(upstreamModel.trim() !== "" || catalog.length === 0);
 	const sameStoredModel = existing?.upstreamModel === upstreamModel.trim();
 	const catalogTransports = sameStoredModel
 		? (existing?.transportOverrides ?? {})
@@ -212,7 +220,7 @@ export function DeploymentForm({
 						: syncTransportsAfterTechnicalEdit(transports, entry),
 				)
 			: catalogTransports;
-		const rates = parsePricing(pricing, t);
+		const rates = parsePricing(advanced.pricing, t);
 		const body: CreateDeploymentInput = {
 			publicModel: publicModel.trim(),
 			adapterKey,
@@ -220,14 +228,9 @@ export function DeploymentForm({
 			...(filledFrom
 				? { credentialId: filledFrom.id }
 				: { credentials: credentials ?? {} }),
-			label: optionalText(form.get("label")) ?? null,
-			failureDomain: optionalText(form.get("failureDomain")) ?? null,
-			metadata:
-				parseObject(String(form.get("metadata") ?? ""), t("Metadata"), t) ?? {},
+			...advancedFields(advanced),
+			metadata: parseObject(advanced.metadata, t("Metadata"), t) ?? {},
 			transportOverrides: effectiveTransports,
-			enabled,
-			tpmLimit: limitOrNull(tpmLimit),
-			rpmLimit: limitOrNull(rpmLimit),
 		};
 		if (entry) {
 			body.catalogEntry = entry;
@@ -258,6 +261,7 @@ export function DeploymentForm({
 				return;
 			}
 			creation.rotate();
+			done();
 			notify.success(
 				editing
 					? t("{publicModel} saved", { publicModel: body.publicModel })
@@ -283,14 +287,29 @@ export function DeploymentForm({
 	}
 
 	return (
-		<Form className="flex flex-col gap-3" onSubmit={onSubmit}>
+		<Form
+			className="flex flex-col gap-3"
+			onSubmit={onSubmit}
+			// A mistake out of sight could not be seen or focused: bring it into view first.
+			onSubmitCapture={() => {
+				if (invalidFields(advancedRef.current).length > 0) {
+					flushSync(() => setAdvancedOpen(true));
+				}
+				const wrong = invalidFields(customRef.current).map((field) =>
+					field.closest<HTMLElement>("[data-operation]"),
+				);
+				if (wrong.length > 0 && wrong.every((section) => section?.hidden)) {
+					flushSync(() => setShownOperation(wrong[0]?.dataset.operation));
+				}
+			}}
+		>
 			<Panel
 				description={t(
 					"Pick the provider and its model, then the name clients send.",
 				)}
 				title={t("Model")}
 			>
-				<div className="grid gap-4 sm:grid-cols-2">
+				<div className="grid gap-4 md:grid-cols-3">
 					<SearchableSelect
 						disabled={editing}
 						items={adapters.map((entry) => ({
@@ -377,54 +396,58 @@ export function DeploymentForm({
 				</div>
 			</Panel>
 
-			<Panel
-				description={credentialsDescription(
-					editing,
-					filledFrom,
-					editing && !stored,
-					t,
-				)}
-				title={t("Credentials")}
-			>
-				<div className="flex flex-col gap-4">
-					{offered.length > 0 ? (
-						<SearchableSelect
-							clearLabel={t("Enter manually")}
-							items={offered.map((credential) => {
-								const hint = credentialHint(credential);
-								return {
-									value: credential.id,
-									label: hint
-										? `${credential.name} · ${hint}`
-										: credential.name,
-								};
-							})}
-							label={editing ? t("Saved credential") : t("Reuse credentials")}
-							onValueChange={setChoice}
-							searchPlaceholder={t("Search credentials")}
-							value={selectedId}
-						/>
-					) : null}
-					{filledFrom ? null : (
-						<CredentialFields
-							adapterKey={adapterKey}
-							onEdit={() => setChoice(null)}
-							optional={editing}
-							required={required}
-							stored={stored}
-						/>
+			{adapter ? (
+				<Panel
+					description={credentialsDescription(
+						editing,
+						filledFrom,
+						editing && !stored,
+						t,
 					)}
-				</div>
-			</Panel>
+					title={t("Credentials")}
+				>
+					<div className="flex flex-col gap-4">
+						{offered.length > 0 ? (
+							<SearchableSelect
+								clearLabel={t("Enter manually")}
+								items={offered.map((credential) => {
+									const hint = credentialHint(credential);
+									return {
+										value: credential.id,
+										label: hint
+											? `${credential.name} · ${hint}`
+											: credential.name,
+									};
+								})}
+								label={editing ? t("Saved credential") : t("Reuse credentials")}
+								onValueChange={setChoice}
+								searchPlaceholder={t("Search credentials")}
+								value={selectedId}
+							/>
+						) : null}
+						{filledFrom ? null : (
+							<CredentialFields
+								adapterKey={adapterKey}
+								onEdit={() => setChoice(null)}
+								optional={editing}
+								required={required}
+								stored={stored}
+							/>
+						)}
+					</div>
+				</Panel>
+			) : null}
 
-			{custom && upstreamModel.trim() ? (
+			{describesModel ? (
 				<Panel
 					action={
 						<Button
 							onClick={toggleTechnical}
-							size="sm"
+							title={t(
+								"Parameters, reasoning budgets and every other property.",
+							)}
 							type="button"
-							variant="secondary"
+							variant="ghost"
 						>
 							{technical === null ? (
 								<>
@@ -439,133 +462,63 @@ export function DeploymentForm({
 							)}
 						</Button>
 					}
-					description={t(
-						"Not in the adapter's catalog: enable only what the upstream supports.",
-					)}
+					description={t("It is not in the catalog, so say what it can do.")}
+					flush
 					title={t("Custom model")}
 				>
-					<CustomModelEditor
-						key={adapterKey}
-						onChange={setCustomEntry}
-						onTechnicalChange={(next) => {
-							setTechnicalError(null);
-							setTechnical(next);
-						}}
-						onTransportsChange={setTransports}
-						operations={adapter?.operations ?? []}
-						technical={technical}
-						technicalError={technicalError}
-						transports={transports}
-						value={customEntry}
-					/>
+					<div ref={customRef}>
+						<CustomModelEditor
+							key={adapterKey}
+							onChange={setCustomEntry}
+							onPick={setShownOperation}
+							onTechnicalChange={(next) => {
+								setTechnicalError(null);
+								setTechnical(next);
+							}}
+							onTransportsChange={setTransports}
+							operations={adapter?.operations ?? []}
+							picked={shownOperation}
+							technical={technical}
+							technicalError={technicalError}
+							transports={transports}
+							value={customEntry}
+						/>
+					</div>
 				</Panel>
 			) : null}
 
-			<Panel
-				action={
-					<Switch checked={enabled} onCheckedChange={setEnabled}>
-						{t("Enabled")}
-					</Switch>
-				}
-				description={t(
-					"Traffic is balanced across the deployments of a public model automatically.",
-				)}
-				title={t("Routing")}
-			>
-				<div className="grid gap-4 sm:grid-cols-2">
-					<Input
-						defaultValue={existing?.label ?? ""}
-						label={t("Label")}
-						name="label"
-						placeholder={t("e.g. primary key, EU region")}
-					/>
-					<Input
-						defaultValue={existing?.failureDomain ?? ""}
-						label={t("Shared quota")}
-						name="failureDomain"
-						placeholder={t("e.g. openai-main-account")}
-						title={t(
-							"Deployments with the same value share one provider quota: when one is throttled, all of them back off.",
-						)}
-					/>
-					<LimitField
-						label={t("Requests per minute")}
-						onValueChange={setRpmLimit}
-						value={rpmLimit}
-					/>
-					<LimitField
-						label={t("Tokens per minute")}
-						onValueChange={setTpmLimit}
-						step={1000}
-						value={tpmLimit}
-					/>
-				</div>
-			</Panel>
-
-			<Panel
-				action={
-					pricing ? (
-						<Button
-							onClick={() => {
-								setPricingReset((count) => count + 1);
-								setPricing(undefined);
-							}}
-							type="button"
-							variant="ghost"
-						>
-							<IconReset aria-hidden />
-							{t("Use catalog pricing")}
-						</Button>
-					) : null
-				}
-				description={
-					pricing
-						? t(
-								"USD per million tokens. Replaces every catalog rate; blank rates are not charged.",
-							)
-						: t("USD per million tokens. Empty uses the catalog's pricing.")
-				}
-				title={t("Pricing override")}
-			>
-				<PricingEditor
-					key={pricingReset}
-					onChange={setPricing}
-					value={pricing}
+			<div ref={advancedRef}>
+				<AdvancedOptions
+					count={
+						advancedCount(advanced) +
+						(extraTyped || storedExtras.unshown.length > 0 ? 1 : 0)
+					}
+					draft={advanced}
+					extraCredentials={
+						adapter && !filledFrom ? (
+							<ExtraCredentials
+								key={adapterKey}
+								onEdit={(text) => {
+									setChoice(null);
+									setExtraTyped(text.trim() !== "");
+								}}
+								required={required}
+								stored={stored}
+							/>
+						) : null
+					}
+					onChange={(patch) =>
+						setAdvanced((current) => ({ ...current, ...patch }))
+					}
+					onOpenChange={setAdvancedOpen}
+					open={advancedOpen}
+					operations={
+						catalogModel?.operations ??
+						(describesModel ? Object.keys(customEntry.operations) : [])
+					}
+					storedTransports={known ? catalogTransports : {}}
 				/>
-			</Panel>
-
-			<Panel
-				description={t("Your own notes, stored as JSON.")}
-				title={t("Metadata")}
-			>
-				<div className="flex flex-col gap-4">
-					<JsonField
-						defaultValue={
-							existing?.metadata && Object.keys(existing.metadata).length > 0
-								? JSON.stringify(existing.metadata, null, 2)
-								: ""
-						}
-						label={t("Metadata")}
-						name="metadata"
-						placeholder='{ "owner": "platform-team" }'
-						rows={4}
-					/>
-					{known && Object.keys(catalogTransports).length > 0 ? (
-						<div className="text-sm text-muted-foreground">
-							<p>{t("Stored transport overrides (kept as they are):")}</p>
-							<ul className="mt-2 list-inside list-disc">
-								{Object.entries(catalogTransports).map(
-									([operation, transport]) => (
-										<li key={operation}>
-											{operation}: {transportLabel(transport)}
-										</li>
-									),
-								)}
-							</ul>
-						</div>
-					) : null}
-				</div>
-			</Panel>
+			</div>
 			<FormActions
 				cancelHref={LIST}
 				error={error}
@@ -573,32 +526,6 @@ export function DeploymentForm({
 				submitLabel={editing ? t("Save changes") : t("Create deployment")}
 			/>
 		</Form>
-	);
-}
-
-function JsonField({
-	name,
-	label,
-	placeholder,
-	rows,
-	defaultValue,
-}: {
-	name: string;
-	label: string;
-	placeholder?: string;
-	rows: number;
-	defaultValue?: string;
-}) {
-	return (
-		<Textarea
-			className="resize-y font-mono text-xs"
-			defaultValue={defaultValue}
-			label={label}
-			name={name}
-			placeholder={placeholder}
-			rows={rows}
-			spellCheck={false}
-		/>
 	);
 }
 
@@ -624,14 +551,56 @@ function credentialsDescription(
 		: t("What the adapter needs to reach the provider.");
 }
 
-/** The form itself, inert and with its text masked: same panels, same heights, nothing moves. */
-export function DeploymentFormSkeleton() {
+const SAMPLE_MODEL = "sample-model-name";
+const SAMPLE_ADAPTER: AdapterSummary = {
+	id: "sample",
+	label: "Sample",
+	credentials: { required: ["apiKey", "baseUrl"] },
+	supportedCallTypes: ["chat"],
+	models: [{ id: SAMPLE_MODEL, operations: ["text.generate"] }],
+	operations: [],
+};
+
+/**
+ * The form itself, inert and with its text masked: same panels, same heights, nothing moves. A new
+ * deployment asks for its credentials once an adapter is chosen; an existing one shows them.
+ */
+export function DeploymentFormSkeleton({
+	editing = false,
+}: {
+	editing?: boolean;
+}) {
 	return (
 		<FormSkeleton>
-			<DeploymentForm adapters={[]} />
+			<DeploymentForm
+				adapters={editing ? [SAMPLE_ADAPTER] : []}
+				{...(editing ? { existing: SAMPLE_DEPLOYMENT } : {})}
+			/>
 		</FormSkeleton>
 	);
 }
+
+const SAMPLE_DEPLOYMENT: DeploymentDetail = {
+	id: "sample",
+	publicModel: SAMPLE_MODEL,
+	adapterKey: SAMPLE_ADAPTER.id,
+	upstreamModel: SAMPLE_MODEL,
+	label: null,
+	failureDomain: null,
+	metadata: {},
+	custom: false,
+	catalogEntry: null,
+	pricing: null,
+	transportOverrides: {},
+	executionPolicyOverrides: {},
+	enabled: true,
+	weight: 1,
+	tpmLimit: null,
+	rpmLimit: null,
+	createdAt: "",
+	updatedAt: "",
+	credentialSummary: null,
+};
 
 /** Where a catalog model stands: retired, retiring on a date, or deprecated with no date yet. */
 function CatalogStatus({

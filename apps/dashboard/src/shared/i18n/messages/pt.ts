@@ -1,12 +1,22 @@
 import type { es } from "./es.ts";
 
 export const pt = {
+	"{count} set": "{count} configuradas",
 	" · HTTP {httpStatus}": " · HTTP {httpStatus}",
 	", {servedServiceTier} served": ", {servedServiceTier} atendido",
 	", served tier not reported": ", nível atendido não informado",
 	"(opens in a new tab)": "(abre em uma nova aba)",
+	"Add context tier": "Adicionar faixa de contexto",
+	"Advanced options": "Opções avançadas",
 	"Also stored: {fields}. Left out here, it is kept.":
 		"Também armazenado: {fields}. Se não for informado aqui, é mantido.",
+	"Configuration (JSON)": "Configuração (JSON)",
+	"It is not in the catalog, so say what it can do.":
+		"Não está no catálogo: indique o que ele pode fazer.",
+	"Limits, pricing and other optional settings.":
+		"Limites, preços e outros ajustes opcionais.",
+	"Parameters, reasoning budgets and every other property.":
+		"Parâmetros, orçamentos de raciocínio e todas as outras propriedades.",
 	"Saved credential": "Credencial salva",
 	"{audioDuration}s of audio": "{audioDuration} s de áudio",
 	"{caption} pagination": "Paginação de {caption}",
@@ -161,7 +171,6 @@ export const pt = {
 	"Add Exa, Tavily, Brave or Perplexity to give every model web search.":
 		"Adicione Exa, Tavily, Brave ou Perplexity para dar busca na web a todos os modelos.",
 	"Add provider": "Adicionar provedor",
-	"Add tier": "Adicionar faixa",
 	"Added to each request's cost.": "Somado ao custo de cada requisição.",
 	"Adding the details": "Adicionando os detalhes",
 	admin: "administrador",
@@ -283,7 +292,6 @@ export const pt = {
 	Cancel: "Cancelar",
 	cancelled: "cancelada",
 	Cancelled: "Cancelada",
-	Capabilities: "Recursos",
 	Cause: "Causa",
 	Chain: "Cadeia",
 	"Chain removed for {primaryModel}": "Cadeia removida de {primaryModel}",
@@ -329,13 +337,6 @@ export const pt = {
 	"Collapse message": "Recolher mensagem",
 	"Color theme": "Tema de cores",
 	Columns: "Colunas",
-	"Comma-separated seconds supported upstream.":
-		"Segundos aceitos pelo provedor, separados por vírgula.",
-	"Comma-separated, e.g. 1024x1024. Custom mappings stay available in Edit JSON.":
-		"Separados por vírgula, ex.: 1024x1024. Mapeamentos personalizados continuam em Editar JSON.",
-	"Comma-separated, e.g. 1280x720.": "Separados por vírgula, ex.: 1280x720.",
-	"Complete catalog entry: operations, capabilities, modalities, limits, parameters, reasoning, pricing and notes. Returning to guided fields preserves technical properties.":
-		"Entrada completa do catálogo: operações, recursos, modalidades, limites, parâmetros, raciocínio, preços e notas. Voltar aos campos guiados preserva as propriedades técnicas.",
 	"Compose a message": "Escrever uma mensagem",
 	"Composing the scene": "Compondo a cena",
 	Compression: "Compressão",
@@ -353,7 +354,6 @@ export const pt = {
 	"Content policy": "Política de conteúdo",
 	"Context tier thresholds must be unique.":
 		"Os limites das faixas de contexto devem ser únicos.",
-	"Context tiers": "Faixas de contexto",
 	"context too long": "contexto longo demais",
 	"Context window": "Janela de contexto",
 	"Conversation turn": "Turno da conversa",
@@ -611,8 +611,6 @@ export const pt = {
 	"Formatting could not load. Showing the original text.":
 		"Não foi possível carregar a formatação. Exibindo o texto original.",
 	"Frequency penalty": "Penalidade de frequência",
-	"Full custom configuration (JSON)":
-		"Configuração personalizada completa (JSON)",
 	gateway: "gateway",
 	Gateway: "Gateway",
 	"gateway deadline": "prazo do gateway",
@@ -911,8 +909,7 @@ export const pt = {
 	"No usage in this period": "Sem uso neste período",
 	None: "Nenhum",
 	"Not found": "Não encontrado",
-	"Not in the adapter's catalog: enable only what the upstream supports.":
-		"Fora do catálogo do adaptador: habilite apenas o que o provedor suporta.",
+	"Nothing else to set.": "Não há mais nada a ajustar.",
 	"Not in the catalog. Press Enter to use it as a custom model.":
 		"Não está no catálogo. Pressione Enter para usá-lo como modelo personalizado.",
 	"not loaded": "não carregado",
@@ -970,8 +967,6 @@ export const pt = {
 	"Order documents by a query": "Ordenar documentos por uma consulta",
 	"Order models": "Ordenar modelos",
 	Other: "Outras",
-	"Other protocols, budgets and custom effort mappings are available in Edit JSON.":
-		"Outros protocolos, orçamentos e mapeamentos de esforço estão em Editar JSON.",
 	Out: "Saída",
 	Outcome: "Resultado",
 	Outcomes: "Resultados",
@@ -1020,7 +1015,6 @@ export const pt = {
 	"Previous attachments": "Anexos anteriores",
 	"Previous page": "Página anterior",
 	Pricing: "Preços",
-	"Pricing override": "Preço personalizado",
 	"Primary model": "Modelo principal",
 	"Primary public model": "Modelo público principal",
 	Priority: "Prioridade",
@@ -1243,12 +1237,11 @@ export const pt = {
 	"Select models": "Selecione modelos",
 	"Select one to inspect it. Error rates use finished attempts.":
 		"Selecione um para inspecionar. As taxas de erro usam tentativas concluídas.",
-	"Select only the levels the upstream model supports.":
-		"Selecione apenas os níveis que o modelo do provedor suporta.",
 	"Send message": "Enviar mensagem",
 	"Send them anyway": "Enviá-los mesmo assim",
 	"Send to transcribe": "Enviar para transcrição",
 	"Sending the request": "Enviando a requisição",
+	"Separated by commas.": "Separados por vírgulas.",
 	"server error": "erro do servidor",
 	"Server error": "Erro do servidor",
 	"Server tools": "Ferramentas do servidor",
@@ -1272,6 +1265,7 @@ export const pt = {
 		"Proporção de tentativas que precisam falhar.",
 	"Shared quota": "Cota compartilhada",
 	"Shorter video": "Vídeo mais curto",
+	"Show all rates": "Ver todas as tarifas",
 	"Show models for {label}": "Mostrar modelos para {label}",
 	"Show once": "Exibir uma vez",
 	"Show results": "Mostrar resultados",
@@ -1363,6 +1357,8 @@ export const pt = {
 	"The cache could not be cleared.": "Não foi possível limpar o cache.",
 	"The chain could not be removed.": "Não foi possível remover a cadeia.",
 	"The chain could not be saved.": "Não foi possível salvar a cadeia.",
+	"The complete catalog entry. Going back to the guided fields keeps everything written here.":
+		"A entrada de catálogo completa. Ao voltar aos campos guiados, tudo o que você escrever aqui é mantido.",
 	"The credential could not be deleted.":
 		"Não foi possível excluir a credencial.",
 	"The credential could not be loaded":
@@ -1501,8 +1497,6 @@ export const pt = {
 	"Total duration": "Duração total",
 	"Total tokens": "Total de tokens",
 	Traffic: "Tráfego",
-	"Traffic is balanced across the deployments of a public model automatically.":
-		"O tráfego é balanceado automaticamente entre as implantações de um modelo público.",
 	"Traffic through /v1 appears here within seconds.":
 		"O tráfego por /v1 aparece aqui em segundos.",
 	"Traffic, consumption and reliability for a window you choose.":
@@ -1609,6 +1603,7 @@ export const pt = {
 	"Web search, web fetch and code execution for any model: the model's provider runs them when it can, the gateway otherwise.":
 		"Busca na web, web fetch e execução de código para qualquer modelo: o provedor do modelo executa quando pode, caso contrário, o gateway.",
 	weekly: "semanalmente",
+	"What it does": "O que faz",
 	"What {filename} is for": "Para que serve {filename}",
 	"What it took to deliver them.": "O que foi preciso para entregá-las.",
 	"What kind of generation this is. Left out, the model decides from the attachments.":
@@ -1648,7 +1643,6 @@ export const pt = {
 		"Você pode copiá-la novamente depois com Copiar chave.",
 	"You message": "Sua mensagem",
 	"Your account: {name}": "Sua conta: {name}",
-	"Your own notes, stored as JSON.": "Suas anotações, armazenadas como JSON.",
 	"Your password was set by an administrator. Choose a new one to continue.":
 		"Sua senha foi definida por um administrador. Escolha uma nova para continuar.",
 	"Your role can view these settings, not change them.":

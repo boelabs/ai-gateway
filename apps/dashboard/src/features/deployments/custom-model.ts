@@ -1,8 +1,40 @@
-import { english, type Translate, msg } from "#/shared/i18n/translate.ts";
 import type { AdapterOperation, CreateDeploymentInput } from "./common";
+import { parseObject } from "#/shared/lib/parseObject.ts";
 import { z } from "zod/v4";
 
+import {
+	type Translate,
+	type Message,
+	english,
+	msg,
+} from "#/shared/i18n/translate.ts";
+
 export type CustomEntry = NonNullable<CreateDeploymentInput["catalogEntry"]>;
+
+/** The gateway names operations in English; these are the same names, translated. */
+const OPERATION_LABELS: Record<string, Message> = {
+	"text.generate": msg("Text generation"),
+	"image.generate": msg("Image generation"),
+	"image.edit": msg("Image editing"),
+	"video.generate": msg("Video generation"),
+	"audio.transcribe": msg("Audio transcription"),
+	"audio.speech": msg("Speech generation"),
+	"audio.transcribe.realtime": msg("Realtime transcription"),
+	"audio.converse.realtime": msg("Realtime conversation"),
+	"audio.translate.realtime": msg("Realtime translation"),
+	"audio.live": msg("Live voice sessions"),
+	"embedding.create": msg("Embeddings"),
+	rerank: msg("Reranking"),
+	"decision.create": msg("Decisions"),
+};
+
+export function operationLabel(
+	operation: Pick<AdapterOperation, "id" | "label">,
+	t: Translate = english,
+): string {
+	const known = OPERATION_LABELS[operation.id];
+	return known ? t(known) : operation.label;
+}
 
 interface TransportInfo {
 	label: string;
@@ -261,27 +293,6 @@ const entrySchema = z
 			),
 	})
 	.catchall(z.unknown());
-
-export function parseObject(
-	text: string,
-	label: string,
-	t: Translate = english,
-): Record<string, unknown> | undefined {
-	if (!text.trim()) {
-		return undefined;
-	}
-	let value: unknown;
-	try {
-		value = JSON.parse(text);
-	} catch (cause) {
-		throw new Error(t("{label} is not valid JSON.", { label }), { cause });
-	}
-	const result = objectSchema.safeParse(value);
-	if (!result.success) {
-		throw new Error(t("{label} must be a JSON object.", { label }));
-	}
-	return result.data;
-}
 
 export function parseCustomEntry(
 	text: string,

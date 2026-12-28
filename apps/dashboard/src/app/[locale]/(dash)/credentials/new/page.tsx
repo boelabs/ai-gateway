@@ -1,6 +1,7 @@
 import { RouteBoundary } from "#/shared/components/RouteBoundary.tsx";
 import { adapterRegistry } from "#/features/deployments/api.ts";
 import { Breadcrumbs } from "#/shared/components/Breadcrumbs";
+import { FreshForm } from "#/shared/components/FreshForm.tsx";
 import { PageHeader } from "#/components/ui/page";
 import { Suspense } from "react";
 import { useT } from "#i18n";
@@ -37,5 +38,9 @@ export default function NewCredentialPage() {
 
 async function Editor() {
 	const { adapters } = await adapterRegistry();
-	return <CredentialForm adapters={adapters} />;
+	return (
+		<FreshForm>
+			<CredentialForm adapters={adapters} />
+		</FreshForm>
+	);
 }

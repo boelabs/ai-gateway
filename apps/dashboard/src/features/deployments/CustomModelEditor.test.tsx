@@ -38,10 +38,11 @@ const COMPATIBLE_OPERATIONS: AdapterOperation[] = [
 ];
 
 describe("CustomModelEditor", () => {
-	test("renders transports inside each enabled capability without a separate overrides block or duplicate default", () => {
+	test("asks for a transport inside each operation that offers more than one", () => {
 		const html = renderToStaticMarkup(
 			<CustomModelEditor
 				onChange={() => undefined}
+				onPick={() => undefined}
 				onTechnicalChange={() => undefined}
 				onTransportsChange={() => undefined}
 				operations={COMPATIBLE_OPERATIONS}
@@ -61,16 +62,50 @@ describe("CustomModelEditor", () => {
 		expect(html).not.toContain("Adapter default");
 		expect(html).toContain("Text generation transport");
 		expect(html).toContain("Chat Completions");
-		expect(html).toContain("Responses");
 		expect(html).toContain("Image generation transport");
 		expect(html).toContain("Images");
-		expect(html).toContain("POST /embeddings.");
+		// Embeddings has one transport: nothing to choose, so nothing to show.
+		expect(html).not.toContain("Embeddings transport");
+		expect(html).toContain("Embedding dimensions");
+	});
+
+	test("shows one operation's settings at a time: the one picked, or the first that is on", () => {
+		const shown = (picked?: string) =>
+			[
+				...renderToStaticMarkup(
+					<CustomModelEditor
+						onChange={() => undefined}
+						onPick={() => undefined}
+						onTechnicalChange={() => undefined}
+						onTransportsChange={() => undefined}
+						operations={COMPATIBLE_OPERATIONS}
+						picked={picked}
+						technical={null}
+						transports={{}}
+						value={{
+							operations: {
+								"image.generate": operationTemplate("image.generate"),
+								"embedding.create": operationTemplate("embedding.create"),
+							},
+						}}
+					/>,
+				).matchAll(/<section[^>]*>/gu),
+			]
+				.map(([tag]) => tag)
+				.filter((tag) => !tag.includes("hidden="))
+				.map((tag) => tag.match(/data-operation="([^"]+)"/u)?.[1]);
+
+		expect(shown()).toEqual(["image.generate"]);
+		expect(shown("embedding.create")).toEqual(["embedding.create"]);
+		// Turned off since it was picked.
+		expect(shown("text.generate")).toEqual(["image.generate"]);
 	});
 
 	test("reflects an explicit responses override in the text capability section", () => {
 		const html = renderToStaticMarkup(
 			<CustomModelEditor
 				onChange={() => undefined}
+				onPick={() => undefined}
 				onTechnicalChange={() => undefined}
 				onTransportsChange={() => undefined}
 				operations={COMPATIBLE_OPERATIONS}

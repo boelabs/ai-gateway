@@ -1,3 +1,4 @@
+import { parseObject } from "#/shared/lib/parseObject.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -14,7 +15,6 @@ import {
 	parseCustomEntry,
 	transportLabel,
 	updateProfile,
-	parseObject,
 } from "./custom-model";
 
 test("guided templates cover every operation without enabling speculative text capabilities", () => {

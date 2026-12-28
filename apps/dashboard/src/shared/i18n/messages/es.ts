@@ -1,11 +1,21 @@
 /** Keys are the English source text; `pt` and `zh` must cover exactly these. */
 export const es = {
+	"{count} set": "{count} configuradas",
 	" · HTTP {httpStatus}": " · HTTP {httpStatus}",
 	", {servedServiceTier} served": ", {servedServiceTier} servido",
 	", served tier not reported": ", nivel servido no informado",
 	"(opens in a new tab)": "(se abre en una pestaña nueva)",
+	"Add context tier": "Añadir tramo de contexto",
+	"Advanced options": "Opciones avanzadas",
 	"Also stored: {fields}. Left out here, it is kept.":
 		"También guardado: {fields}. Si no lo pones aquí, se conserva.",
+	"Configuration (JSON)": "Configuración (JSON)",
+	"It is not in the catalog, so say what it can do.":
+		"No está en el catálogo: indica qué puede hacer.",
+	"Limits, pricing and other optional settings.":
+		"Límites, precios y otros ajustes opcionales.",
+	"Parameters, reasoning budgets and every other property.":
+		"Parámetros, presupuestos de razonamiento y todas las demás propiedades.",
 	"Saved credential": "Credencial guardada",
 	"{audioDuration}s of audio": "{audioDuration} s de audio",
 	"{caption} pagination": "Paginación de {caption}",
@@ -160,7 +170,6 @@ export const es = {
 	"Add Exa, Tavily, Brave or Perplexity to give every model web search.":
 		"Añade Exa, Tavily, Brave o Perplexity para dar búsqueda web a todos los modelos.",
 	"Add provider": "Añadir proveedor",
-	"Add tier": "Añadir tramo",
 	"Added to each request's cost.": "Se suma al coste de cada solicitud.",
 	"Adding the details": "Añadiendo los detalles",
 	admin: "administrador",
@@ -282,7 +291,6 @@ export const es = {
 	Cancel: "Cancelar",
 	cancelled: "cancelada",
 	Cancelled: "Cancelada",
-	Capabilities: "Capacidades",
 	Cause: "Causa",
 	Chain: "Cadena",
 	"Chain removed for {primaryModel}": "Cadena eliminada de {primaryModel}",
@@ -328,13 +336,6 @@ export const es = {
 	"Collapse message": "Contraer mensaje",
 	"Color theme": "Tema de color",
 	Columns: "Columnas",
-	"Comma-separated seconds supported upstream.":
-		"Segundos que admite el proveedor, separados por comas.",
-	"Comma-separated, e.g. 1024x1024. Custom mappings stay available in Edit JSON.":
-		"Separados por comas, p. ej. 1024x1024. Las correspondencias personalizadas siguen en Editar JSON.",
-	"Comma-separated, e.g. 1280x720.": "Separados por comas, p. ej. 1280x720.",
-	"Complete catalog entry: operations, capabilities, modalities, limits, parameters, reasoning, pricing and notes. Returning to guided fields preserves technical properties.":
-		"Entrada completa del catálogo: operaciones, capacidades, modalidades, límites, parámetros, razonamiento, precios y notas. Volver a los campos guiados conserva las propiedades técnicas.",
 	"Compose a message": "Redactar un mensaje",
 	"Composing the scene": "Componiendo la escena",
 	Compression: "Compresión",
@@ -352,7 +353,6 @@ export const es = {
 	"Content policy": "Política de contenido",
 	"Context tier thresholds must be unique.":
 		"Los umbrales de los tramos de contexto deben ser únicos.",
-	"Context tiers": "Tramos de contexto",
 	"context too long": "contexto demasiado largo",
 	"Context window": "Ventana de contexto",
 	"Conversation turn": "Turno de la conversación",
@@ -610,8 +610,6 @@ export const es = {
 	"Formatting could not load. Showing the original text.":
 		"No se pudo cargar el formato. Se muestra el texto original.",
 	"Frequency penalty": "Penalización por frecuencia",
-	"Full custom configuration (JSON)":
-		"Configuración personalizada completa (JSON)",
 	gateway: "gateway",
 	Gateway: "Gateway",
 	"gateway deadline": "plazo del gateway",
@@ -911,8 +909,7 @@ export const es = {
 	"No usage in this period": "Sin uso en este periodo",
 	None: "Ninguno",
 	"Not found": "No encontrado",
-	"Not in the adapter's catalog: enable only what the upstream supports.":
-		"No está en el catálogo del adaptador: habilita solo lo que admita el proveedor.",
+	"Nothing else to set.": "No hay nada más que ajustar.",
 	"Not in the catalog. Press Enter to use it as a custom model.":
 		"No está en el catálogo. Pulsa Enter para usarlo como modelo personalizado.",
 	"not loaded": "sin cargar",
@@ -970,8 +967,6 @@ export const es = {
 	"Order documents by a query": "Ordenar documentos según una consulta",
 	"Order models": "Ordenar modelos",
 	Other: "Otras",
-	"Other protocols, budgets and custom effort mappings are available in Edit JSON.":
-		"Otros protocolos, presupuestos y correspondencias de esfuerzo están en Editar JSON.",
 	Out: "Salida",
 	Outcome: "Resultado",
 	Outcomes: "Resultados",
@@ -1020,7 +1015,6 @@ export const es = {
 	"Previous attachments": "Adjuntos anteriores",
 	"Previous page": "Página anterior",
 	Pricing: "Precios",
-	"Pricing override": "Precios propios",
 	"Primary model": "Modelo principal",
 	"Primary public model": "Modelo público principal",
 	Priority: "Prioridad",
@@ -1242,12 +1236,11 @@ export const es = {
 	"Select models": "Selecciona modelos",
 	"Select one to inspect it. Error rates use finished attempts.":
 		"Selecciona uno para inspeccionarlo. Las tasas de error usan los intentos terminados.",
-	"Select only the levels the upstream model supports.":
-		"Selecciona solo los niveles que admita el modelo del proveedor.",
 	"Send message": "Enviar mensaje",
 	"Send them anyway": "Enviarlos igualmente",
 	"Send to transcribe": "Enviar a transcribir",
 	"Sending the request": "Enviando la solicitud",
+	"Separated by commas.": "Separados por comas.",
 	"server error": "error del servidor",
 	"Server error": "Error del servidor",
 	"Server tools": "Herramientas de servidor",
@@ -1271,6 +1264,7 @@ export const es = {
 		"Proporción de intentos que deben fallar.",
 	"Shared quota": "Cuota compartida",
 	"Shorter video": "Video más corto",
+	"Show all rates": "Ver todas las tarifas",
 	"Show models for {label}": "Mostrar modelos para {label}",
 	"Show once": "Mostrar una vez",
 	"Show results": "Mostrar resultados",
@@ -1363,6 +1357,8 @@ export const es = {
 	"The cache could not be cleared.": "No se pudo vaciar la caché.",
 	"The chain could not be removed.": "No se pudo quitar la cadena.",
 	"The chain could not be saved.": "No se pudo guardar la cadena.",
+	"The complete catalog entry. Going back to the guided fields keeps everything written here.":
+		"La entrada de catálogo completa. Al volver a los campos guiados se conserva todo lo que escribas aquí.",
 	"The credential could not be deleted.": "No se pudo eliminar la credencial.",
 	"The credential could not be loaded": "No se pudo cargar la credencial",
 	"The credential could not be saved.": "No se pudo guardar la credencial.",
@@ -1492,8 +1488,6 @@ export const es = {
 	"Total duration": "Duración total",
 	"Total tokens": "Tokens totales",
 	Traffic: "Tráfico",
-	"Traffic is balanced across the deployments of a public model automatically.":
-		"El tráfico se reparte automáticamente entre los despliegues de un modelo público.",
 	"Traffic through /v1 appears here within seconds.":
 		"El tráfico por /v1 aparece aquí en segundos.",
 	"Traffic, consumption and reliability for a window you choose.":
@@ -1601,6 +1595,7 @@ export const es = {
 	"Web search, web fetch and code execution for any model: the model's provider runs them when it can, the gateway otherwise.":
 		"Búsqueda web, web fetch y ejecución de código para cualquier modelo: las ejecuta el proveedor del modelo cuando puede, y si no, el gateway.",
 	weekly: "cada semana",
+	"What it does": "Qué hace",
 	"What {filename} is for": "Para qué sirve {filename}",
 	"What it took to deliver them.": "Lo que costó entregarlas.",
 	"What kind of generation this is. Left out, the model decides from the attachments.":
@@ -1641,7 +1636,6 @@ export const es = {
 		"Podrás copiarlo de nuevo más tarde con Copiar clave.",
 	"You message": "Tu mensaje",
 	"Your account: {name}": "Tu cuenta: {name}",
-	"Your own notes, stored as JSON.": "Tus notas, guardadas como JSON.",
 	"Your password was set by an administrator. Choose a new one to continue.":
 		"Un administrador estableció tu contraseña. Elige una nueva para continuar.",
 	"Your role can view these settings, not change them.":
