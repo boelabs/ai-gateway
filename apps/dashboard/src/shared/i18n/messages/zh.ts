@@ -287,7 +287,6 @@ export const zh = {
 	Cancel: "取消",
 	cancelled: "已取消",
 	Cancelled: "已取消",
-	Capabilities: "能力",
 	Cause: "原因",
 	Chain: "回退链",
 	"Chain removed for {primaryModel}": "已移除 {primaryModel} 的回退链",
@@ -887,6 +886,7 @@ export const zh = {
 	"No usage in this period": "本时段无用量",
 	None: "无",
 	"Not found": "未找到",
+	"Nothing else to set.": "没有其他可设置的内容。",
 	"Not in the catalog. Press Enter to use it as a custom model.":
 		"目录中没有此模型。按 Enter 将其作为自定义模型使用。",
 	"not loaded": "未加载",
@@ -1206,8 +1206,6 @@ export const zh = {
 	"Select models": "选择模型",
 	"Select one to inspect it. Error rates use finished attempts.":
 		"选择一项查看详情。错误率按已完成的尝试计算。",
-	"Select only the levels the upstream model supports.":
-		"仅选择上游模型支持的级别。",
 	"Send message": "发送消息",
 	"Send them anyway": "仍然发送",
 	"Send to transcribe": "发送转写",

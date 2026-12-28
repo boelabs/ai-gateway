@@ -62,6 +62,14 @@ import {
 
 const LIST = "/models";
 
+function invalidFields(within: HTMLElement | null) {
+	const fields =
+		within?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+			"input, textarea",
+		) ?? [];
+	return [...fields].filter((field) => !field.validity.valid);
+}
+
 /**
  * A deployment's editor, on its own page: what it serves, how to reach the provider and, when the
  * model is not in the catalog, what it can do. Everything a deployment works without waits closed
@@ -96,6 +104,8 @@ export function DeploymentForm({
 	const [advanced, setAdvanced] = useState(() => advancedDraft(existing));
 	const [advancedOpen, setAdvancedOpen] = useState(false);
 	const advancedRef = useRef<HTMLDivElement>(null);
+	const [shownOperation, setShownOperation] = useState<string>();
+	const customRef = useRef<HTMLDivElement>(null);
 	const [customEntry, setCustomEntry] = useState(
 		() =>
 			existing?.catalogEntry ??
@@ -280,14 +290,16 @@ export function DeploymentForm({
 		<Form
 			className="flex flex-col gap-3"
 			onSubmit={onSubmit}
-			// A mistake in a closed section could not be seen or focused: open it first.
+			// A mistake out of sight could not be seen or focused: bring it into view first.
 			onSubmitCapture={() => {
-				const fields =
-					advancedRef.current?.querySelectorAll<
-						HTMLInputElement | HTMLTextAreaElement
-					>("input, textarea") ?? [];
-				if ([...fields].some((field) => !field.validity.valid)) {
+				if (invalidFields(advancedRef.current).length > 0) {
 					flushSync(() => setAdvancedOpen(true));
+				}
+				const wrong = invalidFields(customRef.current).map((field) =>
+					field.closest<HTMLElement>("[data-operation]"),
+				);
+				if (wrong.length > 0 && wrong.every((section) => section?.hidden)) {
+					flushSync(() => setShownOperation(wrong[0]?.dataset.operation));
 				}
 			}}
 		>
@@ -451,22 +463,27 @@ export function DeploymentForm({
 						</Button>
 					}
 					description={t("It is not in the catalog, so say what it can do.")}
+					flush
 					title={t("Custom model")}
 				>
-					<CustomModelEditor
-						key={adapterKey}
-						onChange={setCustomEntry}
-						onTechnicalChange={(next) => {
-							setTechnicalError(null);
-							setTechnical(next);
-						}}
-						onTransportsChange={setTransports}
-						operations={adapter?.operations ?? []}
-						technical={technical}
-						technicalError={technicalError}
-						transports={transports}
-						value={customEntry}
-					/>
+					<div ref={customRef}>
+						<CustomModelEditor
+							key={adapterKey}
+							onChange={setCustomEntry}
+							onPick={setShownOperation}
+							onTechnicalChange={(next) => {
+								setTechnicalError(null);
+								setTechnical(next);
+							}}
+							onTransportsChange={setTransports}
+							operations={adapter?.operations ?? []}
+							picked={shownOperation}
+							technical={technical}
+							technicalError={technicalError}
+							transports={transports}
+							value={customEntry}
+						/>
+					</div>
 				</Panel>
 			) : null}
 

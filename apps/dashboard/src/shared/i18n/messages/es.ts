@@ -291,7 +291,6 @@ export const es = {
 	Cancel: "Cancelar",
 	cancelled: "cancelada",
 	Cancelled: "Cancelada",
-	Capabilities: "Capacidades",
 	Cause: "Causa",
 	Chain: "Cadena",
 	"Chain removed for {primaryModel}": "Cadena eliminada de {primaryModel}",
@@ -910,6 +909,7 @@ export const es = {
 	"No usage in this period": "Sin uso en este periodo",
 	None: "Ninguno",
 	"Not found": "No encontrado",
+	"Nothing else to set.": "No hay nada más que ajustar.",
 	"Not in the catalog. Press Enter to use it as a custom model.":
 		"No está en el catálogo. Pulsa Enter para usarlo como modelo personalizado.",
 	"not loaded": "sin cargar",
@@ -1236,8 +1236,6 @@ export const es = {
 	"Select models": "Selecciona modelos",
 	"Select one to inspect it. Error rates use finished attempts.":
 		"Selecciona uno para inspeccionarlo. Las tasas de error usan los intentos terminados.",
-	"Select only the levels the upstream model supports.":
-		"Selecciona solo los niveles que admita el modelo del proveedor.",
 	"Send message": "Enviar mensaje",
 	"Send them anyway": "Enviarlos igualmente",
 	"Send to transcribe": "Enviar a transcribir",

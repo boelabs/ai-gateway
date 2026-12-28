@@ -292,7 +292,6 @@ export const pt = {
 	Cancel: "Cancelar",
 	cancelled: "cancelada",
 	Cancelled: "Cancelada",
-	Capabilities: "Recursos",
 	Cause: "Causa",
 	Chain: "Cadeia",
 	"Chain removed for {primaryModel}": "Cadeia removida de {primaryModel}",
@@ -910,6 +909,7 @@ export const pt = {
 	"No usage in this period": "Sem uso neste período",
 	None: "Nenhum",
 	"Not found": "Não encontrado",
+	"Nothing else to set.": "Não há mais nada a ajustar.",
 	"Not in the catalog. Press Enter to use it as a custom model.":
 		"Não está no catálogo. Pressione Enter para usá-lo como modelo personalizado.",
 	"not loaded": "não carregado",
@@ -1237,8 +1237,6 @@ export const pt = {
 	"Select models": "Selecione modelos",
 	"Select one to inspect it. Error rates use finished attempts.":
 		"Selecione um para inspecionar. As taxas de erro usam tentativas concluídas.",
-	"Select only the levels the upstream model supports.":
-		"Selecione apenas os níveis que o modelo do provedor suporta.",
 	"Send message": "Enviar mensagem",
 	"Send them anyway": "Enviá-los mesmo assim",
 	"Send to transcribe": "Enviar para transcrição",

@@ -25,7 +25,28 @@ const adapters: AdapterSummary[] = [
 		credentials: { required: ["apiKey", "baseUrl"] },
 		supportedCallTypes: ["chat"],
 		models: [{ id: "known-model", operations: ["text.generate"] }],
-		operations: [],
+		operations: [
+			{
+				id: "text.generate",
+				family: "text",
+				label: "Text generation",
+				callType: "chat",
+				publicEndpoints: ["/v1/chat/completions"],
+				transports: ["chat_completions"],
+				defaultTransport: "chat_completions",
+				contentInputs: {},
+			},
+			{
+				id: "embedding.create",
+				family: "embedding",
+				label: "Embeddings",
+				callType: "embeddings",
+				publicEndpoints: ["/v1/embeddings"],
+				transports: ["embeddings"],
+				defaultTransport: "embeddings",
+				contentInputs: {},
+			},
+		],
 	},
 ];
 const existing: DeploymentDetail = {
@@ -214,4 +235,30 @@ test("a mistake in a closed section opens it instead of blocking the save in sil
 	expect(saved).toHaveLength(0);
 	expect(trigger?.getAttribute("aria-expanded")).toBe("true");
 	expect(host.textContent).toContain("Metadata is not valid JSON.");
+});
+
+test("a mistake in an operation out of view brings its settings back", async () => {
+	const custom: DeploymentDetail = {
+		...existing,
+		upstreamModel: "own-model",
+		custom: true,
+		catalogEntry: {
+			operations: { "text.generate": {}, "embedding.create": {} },
+		},
+	};
+	await show(
+		1,
+		true,
+		<modules.DeploymentForm adapters={adapters} existing={custom} />,
+	);
+	const shown = () =>
+		[...host.querySelectorAll<HTMLElement>("[data-operation]")]
+			.filter((section) => !section.hidden)
+			.map((section) => section.dataset.operation);
+	await type("Embedding dimensions", "0");
+	expect(shown()).toEqual(["text.generate"]);
+	// Not whether it saves: Base UI only registers fields when it first loads with a document, and
+	// here another test file may have loaded it without one.
+	await submit();
+	expect(shown()).toEqual(["embedding.create"]);
 });
