@@ -9,13 +9,25 @@ export const es = {
 	"Advanced options": "Opciones avanzadas",
 	"Also stored: {fields}. Left out here, it is kept.":
 		"También guardado: {fields}. Si no lo pones aquí, se conserva.",
+	Balanced: "Balanceado",
+	Cheapest: "Más barato",
 	"Configuration (JSON)": "Configuración (JSON)",
+	Fastest: "Más rápido",
 	"It is not in the catalog, so say what it can do.":
 		"No está en el catálogo: indica qué puede hacer.",
+	"Keeps each conversation on the same deployment. Best for serverless models.":
+		"Mantiene cada conversación en el mismo despliegue. Ideal para serverless.",
+	"Least busy": "Menos ocupado",
 	"Limits, pricing and other optional settings.":
 		"Límites, precios y otros ajustes opcionales.",
 	"Parameters, reasoning budgets and every other property.":
 		"Parámetros, presupuestos de razonamiento y todas las demás propiedades.",
+	"Picks the deployment that has been answering soonest. Best when speeds differ.":
+		"Elige el despliegue que viene respondiendo antes. Ideal cuando las velocidades difieren.",
+	"Picks the deployment with the fewest requests in progress. Best for traffic spikes.":
+		"Elige el despliegue con menos solicitudes en curso. Ideal para picos de tráfico.",
+	"Picks the deployment with the lowest price. Best when they serve the same model.":
+		"Elige el despliegue de menor precio. Ideal cuando sirven el mismo modelo.",
 	"Saved credential": "Credencial guardada",
 	"{audioDuration}s of audio": "{audioDuration} s de audio",
 	"{caption} pagination": "Paginación de {caption}",
@@ -303,7 +315,6 @@ export const es = {
 	"Changing…": "Cambiando…",
 	Chat: "Chat",
 	"Chat and completions": "Chat y completions",
-	Cheapest: "El más barato",
 	"Check again": "Volver a comprobar",
 	"Check this job again": "Volver a comprobar este trabajo",
 	Choice: "Elección",
@@ -631,13 +642,11 @@ export const es = {
 	"Half-open probe": "Sonda de recuperación",
 	"headers {value}": "cabeceras {value}",
 	"health unreachable": "estado no disponible",
-	Healthiest: "El más sano",
 	Help: "Ayuda",
 	"Hide versions": "Ocultar versiones",
 	High: "Alto",
 	"Higher seed": "Semilla mayor",
 	"Higher temperature": "Temperatura mayor",
-	"Highest throughput": "Mayor rendimiento",
 	"Hooks: {hooks}": "Hooks: {hooks}",
 	hourly: "cada hora",
 	"Hourly · UTC": "Por hora · UTC",
@@ -726,7 +735,6 @@ export const es = {
 	"Last seen": "Visto por última vez",
 	Latency: "Latencia",
 	"Latency p95": "Latencia p95",
-	"Least busy": "El menos ocupado",
 	"Least wait before retrying the same upstream.":
 		"Espera mínima antes de reintentar el mismo proveedor.",
 	"Leave a field blank to keep the stored value.":
@@ -778,7 +786,6 @@ export const es = {
 	"Lower temperature": "Temperatura menor",
 	"Lowercase letters and digits. Uploading an existing key adds a version to it.":
 		"Minúsculas y dígitos. Subir una clave existente le añade una versión.",
-	"Lowest latency": "Menor latencia",
 	Main: "Principal",
 	"Make {name} private?": "¿Hacer privada {name}?",
 	"Make {username} a viewer?": "¿Hacer lector a {username}?",
@@ -831,8 +838,6 @@ export const es = {
 	"More images": "Más imágenes",
 	"Most often this means the gateway is not reachable from this process — check that it is running and that GATEWAY_URL points at it. Signing in again helps if the session simply expired.":
 		"Casi siempre significa que este proceso no puede alcanzar el gateway: comprueba que esté en marcha y que GATEWAY_URL apunte a él. Si la sesión simplemente caducó, volver a iniciar sesión ayuda.",
-	"Most request headroom": "Más margen de solicitudes",
-	"Most token headroom": "Más margen de tokens",
 	"Must change": "Debe cambiarla",
 	Name: "Nombre",
 	"Name (A–Z)": "Nombre (A–Z)",
@@ -1271,7 +1276,6 @@ export const es = {
 	"Show shortcuts": "Mostrar atajos",
 	"Shown once and never stored. Losing it means regenerating the key.":
 		"Se muestra una vez y no se guarda. Perderlo implica regenerar la clave.",
-	"Shuffle evenly": "Aleatorio uniforme",
 	"Sign in": "Iniciar sesión",
 	"Sign in again": "Iniciar sesión de nuevo",
 	"Sign in failed.": "No se pudo iniciar sesión.",
@@ -1296,6 +1300,8 @@ export const es = {
 	"Spend reset on {name}": "Gasto de {name} reiniciado",
 	"Spent {spent} in the current period. Zero means no limit.":
 		"Gastado {spent} en el periodo actual. Cero significa sin límite.",
+	"Spreads requests across every deployment. Best when they are all alike.":
+		"Reparte las solicitudes entre todos los despliegues. Ideal cuando son equivalentes.",
 	"Stable name you will see in logs and in the reset action.":
 		"Nombre estable que verás en los registros y en la acción de restablecer.",
 	"Stalled streams": "Streams detenidos",
@@ -1304,6 +1310,7 @@ export const es = {
 	"started +{value}": "inició +{value}",
 	State: "Estado",
 	Status: "Estado",
+	"Sticky Routing": "Sticky Routing",
 	"Stop response": "Detener respuesta",
 	"Stop sequences": "Secuencias de parada",
 	Stopped: "Detenido",

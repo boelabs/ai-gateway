@@ -38,15 +38,12 @@ export const EXECUTION_CALL_TYPES = [
 }[];
 
 export const ROUTING_STRATEGIES = [
-	"simple-shuffle",
+	"balanced",
+	"sticky",
 	"least-busy",
-	"usage-based-tpm",
-	"usage-based-rpm",
-	"latency-based",
-	"throughput-based",
-	"price-based",
-	"health-aware",
-] as const;
+	"fastest",
+	"cheapest",
+] as const satisfies readonly RouterSettings["routingStrategy"][];
 
 /**
  * How the gateway treats a parameter the target model declares unsupported. It matters in the
@@ -54,19 +51,41 @@ export const ROUTING_STRATEGIES = [
  */
 export const PARAMETER_STRATEGIES = ["drop", "error", "allow"] as const;
 
-/** What each strategy means, in the words an operator would choose it by. */
-export const ROUTING_STRATEGY_LABELS: Record<
-	(typeof ROUTING_STRATEGIES)[number],
-	Message
+/** What each strategy does, in the words an operator would choose it by. */
+export const ROUTING_STRATEGY_COPY: Record<
+	RouterSettings["routingStrategy"],
+	{ label: Message; description: Message }
 > = {
-	"simple-shuffle": msg("Shuffle evenly"),
-	"least-busy": msg("Least busy"),
-	"usage-based-tpm": msg("Most token headroom"),
-	"usage-based-rpm": msg("Most request headroom"),
-	"latency-based": msg("Lowest latency"),
-	"throughput-based": msg("Highest throughput"),
-	"price-based": msg("Cheapest"),
-	"health-aware": msg("Healthiest"),
+	balanced: {
+		label: msg("Balanced"),
+		description: msg(
+			"Spreads requests across every deployment. Best when they are all alike.",
+		),
+	},
+	sticky: {
+		label: msg("Sticky Routing"),
+		description: msg(
+			"Keeps each conversation on the same deployment. Best for serverless models.",
+		),
+	},
+	"least-busy": {
+		label: msg("Least busy"),
+		description: msg(
+			"Picks the deployment with the fewest requests in progress. Best for traffic spikes.",
+		),
+	},
+	fastest: {
+		label: msg("Fastest"),
+		description: msg(
+			"Picks the deployment that has been answering soonest. Best when speeds differ.",
+		),
+	},
+	cheapest: {
+		label: msg("Cheapest"),
+		description: msg(
+			"Picks the deployment with the lowest price. Best when they serve the same model.",
+		),
+	},
 };
 
 export const PARAMETER_STRATEGY_LABELS: Record<

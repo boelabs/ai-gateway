@@ -7,6 +7,7 @@ import { MIN_SESSION_IDLE_MINUTES } from "#auth/sessionPolicy.ts";
 import { Hono, type MiddlewareHandler, type Context } from "hono";
 import { invalidateResponseCache } from "#cache/responseCache.ts";
 import { invalidateVirtualKey } from "#auth/virtualKeyCache.ts";
+import { ROUTING_STRATEGIES } from "#core/routingStrategy.ts";
 import { idempotencyMiddleware } from "#http/idempotency.ts";
 import { isUuid, pageParams, uuidParam } from "./params.ts";
 import { clearVirtualKeyBudget } from "#ratelimit/index.ts";
@@ -1023,16 +1024,7 @@ const routerSettingsSchema = z
 				stream: executionPolicySchema,
 			}),
 		),
-		routingStrategy: z.enum([
-			"simple-shuffle",
-			"least-busy",
-			"usage-based-tpm",
-			"usage-based-rpm",
-			"latency-based",
-			"throughput-based",
-			"price-based",
-			"health-aware",
-		]),
+		routingStrategy: z.enum(ROUTING_STRATEGIES),
 		unsupportedParameterStrategy: z.enum(["drop", "error", "allow"]),
 		allowedFails: z.int().min(0),
 		/** Per-error-class override of `allowedFails`, keyed by the gateway's canonical error class. */

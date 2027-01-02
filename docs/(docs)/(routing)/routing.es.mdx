@@ -8,20 +8,32 @@ El router selecciona un deployment elegible para cada intento. Los deployments c
 
 Configurado con `PUT /admin/router-settings` (`routingStrategy`), efectivo para **cada** gateway de grupo; actualmente no hay anulación por deployment o por public model.
 
-| Estrategia | Elige el deployment con... | Bueno para |
+| Estrategia | Elige | Bueno para |
 |---|---|---|
-| `simple-shuffle` (predeterminado) | Un sorteo aleatorio ponderado sobre `weight` | Carga uniforme en deployments idénticas |
-| `least-busy` | La menor cantidad de solicitudes a bordo en este momento | Tráfico intenso, duración de solicitud desigual |
-| `usage-based-rpm` | La menor cantidad de solicitudes en el minuto actual | Hacer cumplir la paridad suave de RPM en un grupo |
-| `usage-based-tpm` | La menor cantidad de tokens en el minuto actual | Aplicar la paridad suave de TPM en un grupo |
-| `latency-based` | La latencia de finalización de EWMA más baja | Minimizar el tiempo de respuesta entre proveedores de velocidad mixta |
-| `throughput-based` | Los tokens de salida EWMA más altos por segundo | Maximizar el rendimiento del streaming |
-| `price-based` | La tasa de token comparable más baja o `searchUnitCents` | Optimización de costos en modelos equivalentes con una única base de facturación |
-| `health-aware` | El más alto `successRate × weight` | Alejar el tráfico de un deployment inestable sin cortarlo por completo |
+| `balanced` (predeterminada) | Un sorteo aleatorio ponderado sobre `weight` | Deployments equivalentes |
+| `sticky` | El deployment que ya atiende la conversación; uno activo para una conversación nueva | Upstreams serverless que escalan a cero, caché de prompts |
+| `least-busy` | El que tiene menos solicitudes en curso ahora mismo | Picos de tráfico, solicitudes de duración desigual |
+| `fastest` | El menor tiempo de respuesta reciente | Proveedores de distinta velocidad |
+| `cheapest` | La menor tarifa comparable por token o `searchUnitCents` | Modelos equivalentes con una misma base de facturación |
 
-Un grupo de exactamente un deployment omite la selección por completo: la estrategia nunca se ejecuta y las métricas aún se acumulan para la observabilidad. Todas las estrategias que se clasifican según una métrica activa (`latency-based`, `throughput-based`, `price-based`, `health-aware`) vuelven a ser aleatorias ponderadas cuando ningún candidato tiene un valor utilizable todavía (por ejemplo, una nuevo deployment sin solicitudes completadas). Cuando solo algunos lo tienen, `latency-based`, `throughput-based` y `health-aware` exploran: los candidatos sin muestra se eligen primero (ponderados entre sí) hasta que cada uno tiene una, de modo que un deployment nuevo o recuperado se mide en lugar de no probarse nunca. Las muestras caducan con su ventana, así que un deployment que midió mal vuelve a probarse más adelante.
+Un grupo de exactamente un deployment omite la selección por completo: la estrategia nunca se ejecuta y las métricas se siguen acumulando para la observabilidad.
 
-Para la reranking, los precios unitarios de búsqueda son exactos sólo cuando cada candidato declara esa misma base. Si un grupo combina facturación de token y unidad de búsqueda, combina ambas bases o contiene un precio desconocido, `price-based` recurre a la selección ponderada en lugar de presentar una comparación numérica falsa.
+### Sticky Routing [#sticky-routing]
+
+`sticky` mantiene una conversación en un mismo deployment, para que un upstream serverless no arranque en frío a mitad de ella y la caché de prompts del proveedor siga acertando.
+
+- **Qué identifica una conversación**: en `/v1/chat/completions`, `/v1/messages` y `/v1/responses`, lo primero que esté presente: el header `x-session-id`, `prompt_cache_key` o el texto del primer mensaje del usuario. Las conversaciones son independientes por API key.
+- **Cuánto dura**: una hora desde la última respuesta correcta.
+- **Dónde empieza una conversación nueva**: en un deployment que respondió correctamente en los últimos 10 minutos, sorteado por `weight`. Los demás solo se despiertan cuando ningún deployment activo puede atender la solicitud, o cuando no hay ninguno activo. Las demás operaciones (embeddings, imágenes, audio…) siguen esta regla en cada solicitud.
+- **Cuando su deployment no está disponible**: en cooldown, sobre sus límites, fallando o con `weight: 0`, otro toma el relevo y la conversación se queda allí.
+
+El tráfico se concentra en los deployments activos a propósito. Define `rpmLimit` o `tpmLimit` para decidir cuándo pasa al siguiente.
+
+### Más rápido y más barato [#fastest-and-cheapest]
+
+`fastest` compara el tiempo hasta la primera salida, que no depende de la longitud de las respuestas, cuando todos los candidatos lo tienen. Solo se mide en streams, así que en otro caso compara el tiempo de finalización. Los deployments a menos de un 15 % del mejor comparten el tráfico. Uno sin muestra se prueba primero, de modo que un deployment nuevo o recuperado se mide en lugar de ignorarse; las muestras caducan tras 10 minutos sin un éxito. Sin ninguna muestra, el sorteo es ponderado.
+
+`cheapest` compara precios solo cuando todos los candidatos tienen un precio conocido sobre la misma base. Si un grupo mezcla facturación por token y por unidad de búsqueda, combina ambas bases o contiene un precio desconocido, recurre a la selección ponderada en lugar de presentar una comparación numérica falsa.
 
 ### Cómo se mide cada métrica [#how-each-metric-is-measured]
 
@@ -29,9 +41,10 @@ Las métricas por deployment se encuentran en Redis, codificadas por ID de deplo
 
 - **En vuelo**: se incrementa cuando comienza un intento, se reduce cuando finaliza, falla o el cliente lo cancela. TTL para que un proceso bloqueado no pueda filtrar un deployment permanentemente "ocupada".
 - **RPM / TPM** — contadores por minuto. Las RPM aumentan en cada intento de inicio; el TPM aumenta en `totalTokens` en caso de éxito. Ambos expiran por sí solos cada minuto.
-- **Latencia**: un EWMA (α = 0,2) de tiempo transcurrido desde justo antes de la llamada upstream hasta el momento en que realmente terminó de responder. Para las solicitudes de streaming, este es el tiempo hasta el **último fragmento upstream**, no cuando el cliente terminó de recibir la respuesta retransmitida, por lo que el routing basado en latencia refleja la velocidad upstream, no el tiempo que tomó su propia red hasta el cliente.
-- **Rendimiento**: un EWMA (α = 0,2) de `completionTokens / durationSeconds`, que utiliza el mismo tiempo de finalización upstream como latencia.
-- **Puntuación de salud**: `successes / (successes + failures)` durante un período continuo de 10 minutos. Un deployment sin **ningún intento registrado** en esa ventana informa un **0.5** neutral; `health-aware` lo trata como no medido y le envía la siguiente solicitud para medirlo, en lugar de dejarlo para siempre detrás de todos los deployments con historial. Un fallo allí lo devuelve detrás de los demás.
+- **Latencia**: un EWMA (α = 0,2) de tiempo transcurrido desde justo antes de la llamada upstream hasta el momento en que realmente terminó de responder. Para las solicitudes de streaming, este es el tiempo hasta el **último fragmento upstream**, no cuando el cliente terminó de recibir la respuesta retransmitida, por lo que `fastest` refleja la velocidad upstream, no el tiempo que tomó su propia red hasta el cliente.
+- **Tiempo hasta la primera salida**: un EWMA (α = 0,2) desde la llamada upstream hasta la primera salida de un stream.
+- **Rendimiento**: un EWMA (α = 0,2) de `completionTokens / durationSeconds`, con el mismo tiempo de finalización upstream que la latencia. Se informa para observabilidad; ninguna estrategia clasifica por él.
+- **Puntuación de salud**: `successes / (successes + failures)` durante un período continuo de 10 minutos, o un **0.5** neutral sin intentos registrados. Se informa para observabilidad: los deployments que fallan los retira el disyuntor, no la estrategia.
 
 Ninguna de estas métricas influye en la **elegibilidad** del deployment: todavía se intenta un deployment lenta o de bajo estado, solo que con menos frecuencia. La elegibilidad se decide por separado según el estado del circuito y los **límites** de RPM/TPM por deployment (consulta a continuación).
 
@@ -39,7 +52,7 @@ Ninguna de estas métricas influye en la **elegibilidad** del deployment: todav�
 
 Los deployments creados con el mismo `publicModel` forman un grupo automáticamente. Dos opciones controlan el pool por deployment (configuradas en el deployment, no en la configuración del router):
 
-- **`weight`**: participación relativa del tráfico en `simple-shuffle` y el multiplicador aplicado a la puntuación de estado en `health-aware`. Un deployment con `weight: 0` nunca se elige por ponderación aleatoria, pero las otras estrategias aún lo consideran (clasificación según su propia métrica, ignorando el peso, excepto `health-aware`, que multiplica por peso y, por lo tanto, también omite un deployment de peso `0`).
+- **`weight`**: participación relativa del tráfico en `balanced` y donde otra estrategia sortee por peso. Un deployment con `weight: 0` no recibe tráfico en `balanced` ni en `sticky` mientras haya otro disponible; `least-busy`, `fastest` y `cheapest` clasifican por su propia métrica e ignoran el peso.
 - **`rpmLimit` / `tpmLimit`**: límites estrictos por deployment. Un deployment que se encuentre actualmente en cualquiera de los límites o por encima de ellos queda excluido del grupo de candidatos para este intento (no enfriado, simplemente omitido esta ronda). Si **todos** los deployments en el grupo superan su límite, la solicitud falla con `rate_limit_exceeded` (`429`) antes de realizar cualquier llamada upstream.
 - **`failureDomain`**: identidad de cuota/cuenta de proveedor compartida opcional. Un proveedor `429` abre un circuito de capacidad para cada deployment con el mismo valor, por lo que duplicar filas respaldadas por una cuenta no multiplica los reintentos. Omitirlo cuando los deployments tengan cuotas realmente independientes.
 
@@ -130,7 +143,7 @@ curl -X PUT "$GATEWAY/admin/router-settings" \
   -H "Authorization: Bearer $MASTER_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "routingStrategy": "latency-based",
+    "routingStrategy": "sticky",
     "allowedFails": 3,
     "cooldownSeconds": 10,
     "failureWindowSeconds": 60,

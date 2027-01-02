@@ -16,7 +16,9 @@ import type { AdapterContext } from "#adapters/types.ts";
 import { resolveTransport } from "#router/transport.ts";
 import { usageQuotaForRequest } from "./pipeline.ts";
 import { executeChat } from "#gateway/executor.ts";
+import { stickySession } from "#router/sticky.ts";
 import { GatewayError } from "#core/errors.ts";
+import { getAuth } from "#auth/middleware.ts";
 import type { AppEnv } from "#auth/types.ts";
 import { route } from "#router/index.ts";
 import type { Context } from "hono";
@@ -314,6 +316,15 @@ export async function routeChat(
 			return false;
 		}
 	};
+	const auth = getAuth(c);
+	const session =
+		settings.routingStrategy === "sticky"
+			? stickySession(
+					canonical,
+					auth.type === "virtual" ? auth.key.id : auth.type,
+					c.req.header("x-session-id"),
+				)
+			: undefined;
 	const previouslyFailed = new Set<string>();
 	// Shared across every re-entry below, so the whole request spends at most one transient signal
 	// per deployment instead of one per retry.
@@ -336,6 +347,7 @@ export async function routeChat(
 				attemptOrdinalOffset: failedAttempts,
 				countedTransientDeployments,
 				...(options?.operationId ? { operationId: options.operationId } : {}),
+				...(session === undefined ? {} : { stickySession: session }),
 				...(options?.preferredDeploymentId
 					? { preferredDeploymentId: options.preferredDeploymentId }
 					: {}),

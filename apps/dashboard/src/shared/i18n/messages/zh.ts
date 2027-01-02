@@ -10,12 +10,24 @@ export const zh = {
 	"Advanced options": "高级选项",
 	"Also stored: {fields}. Left out here, it is kept.":
 		"另已保存：{fields}。此处未填写则保留。",
+	Balanced: "均衡",
+	Cheapest: "价格最低",
 	"Configuration (JSON)": "配置（JSON）",
+	Fastest: "最快",
 	"It is not in the catalog, so say what it can do.":
 		"该模型不在目录中，请说明它能做什么。",
+	"Keeps each conversation on the same deployment. Best for serverless models.":
+		"让每个对话始终使用同一个已预热的部署。适合无服务器模型。",
+	"Least busy": "最空闲",
 	"Limits, pricing and other optional settings.": "限额、定价和其他可选设置。",
 	"Parameters, reasoning budgets and every other property.":
 		"参数、推理预算以及所有其他属性。",
+	"Picks the deployment that has been answering soonest. Best when speeds differ.":
+		"选择近期响应最快的部署。适合各部署速度不同的情况。",
+	"Picks the deployment with the fewest requests in progress. Best for traffic spikes.":
+		"选择进行中请求最少的部署。适合应对流量高峰。",
+	"Picks the deployment with the lowest price. Best when they serve the same model.":
+		"选择价格最低的部署。适合各部署提供同一模型的情况。",
 	"Saved credential": "已保存的凭据",
 	"{audioDuration}s of audio": "音频时长 {audioDuration} 秒",
 	"{caption} pagination": "{caption}分页",
@@ -299,7 +311,6 @@ export const zh = {
 	"Changing…": "正在修改…",
 	Chat: "对话",
 	"Chat and completions": "对话与补全",
-	Cheapest: "价格最低",
 	"Check again": "重新检查",
 	"Check this job again": "重新检查此任务",
 	Choice: "选择题",
@@ -616,13 +627,11 @@ export const zh = {
 	"Half-open probe": "半开探测",
 	"headers {value}": "响应头 {value}",
 	"health unreachable": "无法获取健康状态",
-	Healthiest: "健康度最高",
 	Help: "帮助",
 	"Hide versions": "隐藏版本",
 	High: "高",
 	"Higher seed": "增大种子",
 	"Higher temperature": "提高温度",
-	"Highest throughput": "吞吐量最高",
 	"Hooks: {hooks}": "钩子：{hooks}",
 	hourly: "每小时",
 	"Hourly · UTC": "按小时 · UTC",
@@ -708,7 +717,6 @@ export const zh = {
 	"Last seen": "最近活动",
 	Latency: "延迟",
 	"Latency p95": "p95 延迟",
-	"Least busy": "最空闲",
 	"Least wait before retrying the same upstream.":
 		"重试同一上游前的最短等待时间。",
 	"Leave a field blank to keep the stored value.": "留空则保留已保存的值。",
@@ -758,7 +766,6 @@ export const zh = {
 	"Lower temperature": "降低温度",
 	"Lowercase letters and digits. Uploading an existing key adds a version to it.":
 		"小写字母和数字。上传已存在的 key 会为其新增版本。",
-	"Lowest latency": "延迟最低",
 	Main: "主导航",
 	"Make {name} private?": "将 {name} 设为私有？",
 	"Make {username} a viewer?": "将 {username} 设为查看者？",
@@ -811,8 +818,6 @@ export const zh = {
 	"More images": "增加图片",
 	"Most often this means the gateway is not reachable from this process — check that it is running and that GATEWAY_URL points at it. Signing in again helps if the session simply expired.":
 		"这通常意味着本进程无法访问网关——请确认网关正在运行，且 GATEWAY_URL 指向它。如果只是会话过期，重新登录即可。",
-	"Most request headroom": "请求配额余量最多",
-	"Most token headroom": "Token 配额余量最多",
 	"Must change": "需修改",
 	Name: "名称",
 	"Name (A–Z)": "名称（A–Z）",
@@ -1238,7 +1243,6 @@ export const zh = {
 	"Show shortcuts": "显示快捷键",
 	"Shown once and never stored. Losing it means regenerating the key.":
 		"仅显示一次且不保存。丢失后只能重新生成密钥。",
-	"Shuffle evenly": "随机均分",
 	"Sign in": "登录",
 	"Sign in again": "重新登录",
 	"Sign in failed.": "登录失败。",
@@ -1261,6 +1265,8 @@ export const zh = {
 	"Spend reset on {name}": "已重置 {name} 的花费",
 	"Spent {spent} in the current period. Zero means no limit.":
 		"当前周期已花费 {spent}。0 表示不限。",
+	"Spreads requests across every deployment. Best when they are all alike.":
+		"将请求分散到所有部署。适合各部署性能相当的情况。",
 	"Stable name you will see in logs and in the reset action.":
 		"固定名称，会出现在日志和重置操作中。",
 	"Stalled streams": "停滞的流",
@@ -1269,6 +1275,7 @@ export const zh = {
 	"started +{value}": "开始于 +{value}",
 	State: "状态",
 	Status: "状态",
+	"Sticky Routing": "粘性路由（Sticky Routing）",
 	"Stop response": "停止回复",
 	"Stop sequences": "停止序列",
 	Stopped: "已停止",

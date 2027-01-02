@@ -10,6 +10,7 @@ import { useT } from "#i18n";
 import {
 	type AppearanceProps,
 	type ControlProps,
+	descriptionStyles,
 	mergeClassName,
 	itemStyles,
 	mergeStyle,
@@ -110,12 +111,32 @@ function List({
 export const SelectPrimitive = { ...BaseSelect, Trigger, Popup, Item, List };
 export interface SelectItemProps
 	extends BaseSelect.Item.Props,
-		AppearanceProps {}
-export function SelectItem({ children, ...props }: SelectItemProps) {
+		AppearanceProps {
+	/** What choosing this option does. Always two lines tall, so every option lines up. */
+	description?: ReactNode;
+}
+export function SelectItem({
+	children,
+	description,
+	...props
+}: SelectItemProps) {
 	return (
 		<Item {...props}>
-			<BaseSelect.ItemText>{children}</BaseSelect.ItemText>
-			<BaseSelect.ItemIndicator className="ml-auto">
+			{description ? (
+				<div className="flex min-w-0 flex-1 flex-col gap-0.5 py-1 pe-6">
+					<BaseSelect.ItemText>{children}</BaseSelect.ItemText>
+					<span
+						className={`${descriptionStyles} line-clamp-2 min-h-[2lh] text-pretty`}
+					>
+						{description}
+					</span>
+				</div>
+			) : (
+				<BaseSelect.ItemText>{children}</BaseSelect.ItemText>
+			)}
+			<BaseSelect.ItemIndicator
+				className={description ? "absolute end-2" : "ml-auto"}
+			>
 				<IconCheck className="size-4" />
 			</BaseSelect.ItemIndicator>
 		</Item>

@@ -12,29 +12,46 @@ fallback policies control what happens when an attempt fails.
 Set with `PUT /admin/router-settings` (`routingStrategy`), effective for **every** pool gateway-wide —
 there is no per-deployment or per-public-model override today.
 
-| Strategy | Picks the deployment with... | Good for |
+| Strategy | Picks | Good for |
 |---|---|---|
-| `simple-shuffle` (default) | A weighted random draw over `weight` | Even load across identical deployments |
-| `least-busy` | The fewest in-flight requests right now | Bursty traffic, uneven request duration |
-| `usage-based-rpm` | The fewest requests in the current minute | Enforcing soft RPM parity across a pool |
-| `usage-based-tpm` | The fewest tokens in the current minute | Enforcing soft TPM parity across a pool |
-| `latency-based` | The lowest EWMA completion latency | Minimizing time-to-response across mixed-speed providers |
-| `throughput-based` | The highest EWMA output tokens/second | Maximizing streaming throughput |
-| `price-based` | The lowest comparable token rate or `searchUnitCents` | Cost optimization across equivalent models with one billing basis |
-| `health-aware` | The highest `successRate × weight` | Steering traffic away from a flaky deployment without cutting it off entirely |
+| `balanced` (default) | A weighted random draw over `weight` | Deployments that are all alike |
+| `sticky` | The deployment already serving the conversation; a warm one for a new conversation | Serverless upstreams that scale to zero, prompt caching |
+| `least-busy` | The fewest requests in flight right now | Traffic spikes, uneven request duration |
+| `fastest` | The lowest recent response time | Providers of mixed speed |
+| `cheapest` | The lowest comparable token rate or `searchUnitCents` | Equivalent models with one billing basis |
 
 A pool of exactly one deployment skips selection entirely — the strategy never runs, and metrics still
-accrue for observability. All strategies that rank by a live metric (`latency-based`,
-`throughput-based`, `price-based`, `health-aware`) fall back to weighted-random when no candidate has a
-usable value yet (e.g. a fresh deployment with no completed requests). When only some candidates have
-one, `latency-based`, `throughput-based` and `health-aware` explore: the candidates with no sample yet
-are picked first (weighted among themselves) until each has one, so a new or recovered deployment is
-measured instead of never being tried. Samples age out of their window, so a deployment that measured
-badly gets another try later.
+accrue for observability.
 
-For reranking, search-unit prices are exact only when every candidate declares that same basis. If a
-pool mixes token and search-unit billing, combines both bases, or contains an unknown price,
-`price-based` falls back to weighted selection instead of presenting a false numeric comparison.
+### Sticky Routing
+
+`sticky` keeps a conversation on one deployment, so a serverless upstream does not start cold in the
+middle of it and the provider's prompt cache keeps hitting.
+
+- **What identifies a conversation** — on `/v1/chat/completions`, `/v1/messages` and `/v1/responses`,
+  the first of these that is present: the `x-session-id` header, `prompt_cache_key`, or the text of
+  the first user message. Conversations are separate per API key.
+- **How long it lasts** — one hour after the last successful answer.
+- **Where a new conversation starts** — on a deployment that answered successfully in the last 10
+  minutes, drawn by `weight`. Others are woken only when no warm deployment can take the request, or
+  when none is warm. Every other operation (embeddings, images, audio…) follows this rule on each request.
+- **When its deployment is unavailable** — in cooldown, over its limits, failing or set to
+  `weight: 0`, another one takes over and the conversation stays there.
+
+Traffic concentrates on warm deployments by design. Set `rpmLimit` or `tpmLimit` to decide when it
+spills over to the next one.
+
+### Fastest and cheapest
+
+`fastest` compares time to first output, which does not depend on how long the answers were, when
+every candidate has it. It is measured on streams only, so otherwise it compares completion time.
+Deployments within 15% of the best share the traffic. A deployment with no sample yet is tried first,
+so a new or recovered one is measured instead of ignored; samples expire after 10 minutes without a
+success. With no samples at all, the draw is weighted.
+
+`cheapest` compares prices only when every candidate has a known price on the same basis. If a pool
+mixes token and search-unit billing, combines both bases, or contains an unknown price, it falls back
+to weighted selection instead of presenting a false numeric comparison.
 
 ### How each metric is measured
 
@@ -47,14 +64,14 @@ decision (no client-side caching):
   `totalTokens` on success. Both expire on their own each minute.
 - **Latency** — an EWMA (α = 0.2) of wall-clock duration from just before the upstream call to when it
   actually finished responding. For streaming requests this is the time to the **last upstream chunk**,
-  not to when the client finished receiving the relayed response — so latency-based routing reflects
+  not to when the client finished receiving the relayed response — so `fastest` reflects
   upstream speed, not how long your own network to the client took.
+- **Time to first output** — an EWMA (α = 0.2) from the upstream call to the first output of a stream.
 - **Throughput** — an EWMA (α = 0.2) of `completionTokens / durationSeconds`, using the same
-  upstream-finish timing as latency.
-- **Health score** — `successes / (successes + failures)` over a rolling 10-minute window. A deployment
-  with **no recorded attempts** in that window reports a neutral **0.5**; `health-aware` treats it as
-  unmeasured and sends it the next request to measure it, rather than ranking it behind every
-  deployment with a track record forever. One failure there puts it back behind the others.
+  upstream-finish timing as latency. Reported for observability; no strategy ranks by it.
+- **Health score** — `successes / (successes + failures)` over a rolling 10-minute window, or a neutral
+  **0.5** with no recorded attempts. Reported for observability: failing deployments are taken out by
+  the circuit breaker, not by the strategy.
 
 None of these metrics factor into deployment **eligibility** — a slow or low-health deployment is still
 tried, just less often. Eligibility is decided separately by circuit state and per-deployment RPM/TPM
@@ -65,10 +82,9 @@ tried, just less often. Eligibility is decided separately by circuit state and p
 Deployments created with the same `publicModel` form a pool automatically. Two knobs shape it per
 deployment (set on the deployment, not the router settings):
 
-- **`weight`** — relative share of traffic under `simple-shuffle`, and the multiplier applied to the
-  health score under `health-aware`. A deployment with `weight: 0` is never picked by weighted-random,
-  but the other strategies still consider it (rank by their own metric, ignoring weight — except
-  `health-aware`, which multiplies by weight and so also skips a `0`-weight deployment).
+- **`weight`** — relative share of traffic under `balanced`, and wherever another strategy draws by
+  weight. A deployment with `weight: 0` gets no traffic under `balanced` or `sticky` while another one
+  is available; `least-busy`, `fastest` and `cheapest` rank by their own metric and ignore weight.
 - **`rpmLimit` / `tpmLimit`** — hard per-deployment caps. A deployment currently at or over either limit
   is excluded from the candidate pool for this attempt (not cooled down, just skipped this round). If
   **every** deployment in the pool is over its limit, the request fails with `rate_limit_exceeded`
@@ -218,7 +234,7 @@ curl -X PUT "$GATEWAY/admin/router-settings" \
   -H "Authorization: Bearer $MASTER_KEY" \
   -H "Content-Type: application/json" \
   -d '{
-    "routingStrategy": "latency-based",
+    "routingStrategy": "sticky",
     "allowedFails": 3,
     "cooldownSeconds": 10,
     "failureWindowSeconds": 60,

@@ -10,13 +10,25 @@ export const pt = {
 	"Advanced options": "Opções avançadas",
 	"Also stored: {fields}. Left out here, it is kept.":
 		"Também armazenado: {fields}. Se não for informado aqui, é mantido.",
+	Balanced: "Balanceado",
+	Cheapest: "Mais barato",
 	"Configuration (JSON)": "Configuração (JSON)",
+	Fastest: "Mais rápido",
 	"It is not in the catalog, so say what it can do.":
 		"Não está no catálogo: indique o que ele pode fazer.",
+	"Keeps each conversation on the same deployment. Best for serverless models.":
+		"Mantém cada conversa na mesma implantação. Ideal para serverless.",
+	"Least busy": "Menos ocupado",
 	"Limits, pricing and other optional settings.":
 		"Limites, preços e outros ajustes opcionais.",
 	"Parameters, reasoning budgets and every other property.":
 		"Parâmetros, orçamentos de raciocínio e todas as outras propriedades.",
+	"Picks the deployment that has been answering soonest. Best when speeds differ.":
+		"Escolhe a implantação que vem respondendo antes. Ideal quando as velocidades variam.",
+	"Picks the deployment with the fewest requests in progress. Best for traffic spikes.":
+		"Escolhe a implantação com menos requisições em andamento. Ideal para picos de tráfego.",
+	"Picks the deployment with the lowest price. Best when they serve the same model.":
+		"Escolhe a implantação de menor preço. Ideal quando servem o mesmo modelo.",
 	"Saved credential": "Credencial salva",
 	"{audioDuration}s of audio": "{audioDuration} s de áudio",
 	"{caption} pagination": "Paginação de {caption}",
@@ -304,7 +316,6 @@ export const pt = {
 	"Changing…": "Alterando…",
 	Chat: "Chat",
 	"Chat and completions": "Chat e completions",
-	Cheapest: "O mais barato",
 	"Check again": "Verificar novamente",
 	"Check this job again": "Verificar este job novamente",
 	Choice: "Escolha",
@@ -632,13 +643,11 @@ export const pt = {
 	"Half-open probe": "Sonda de recuperação",
 	"headers {value}": "cabeçalhos {value}",
 	"health unreachable": "status indisponível",
-	Healthiest: "O mais saudável",
 	Help: "Ajuda",
 	"Hide versions": "Ocultar versões",
 	High: "Alto",
 	"Higher seed": "Semente maior",
 	"Higher temperature": "Temperatura maior",
-	"Highest throughput": "Maior vazão",
 	"Hooks: {hooks}": "Hooks: {hooks}",
 	hourly: "a cada hora",
 	"Hourly · UTC": "Por hora · UTC",
@@ -727,7 +736,6 @@ export const pt = {
 	"Last seen": "Visto por último",
 	Latency: "Latência",
 	"Latency p95": "Latência p95",
-	"Least busy": "O menos ocupado",
 	"Least wait before retrying the same upstream.":
 		"Espera mínima antes de tentar o mesmo provedor novamente.",
 	"Leave a field blank to keep the stored value.":
@@ -779,7 +787,6 @@ export const pt = {
 	"Lower temperature": "Temperatura menor",
 	"Lowercase letters and digits. Uploading an existing key adds a version to it.":
 		"Letras minúsculas e dígitos. Enviar uma chave existente adiciona uma versão a ela.",
-	"Lowest latency": "Menor latência",
 	Main: "Principal",
 	"Make {name} private?": "Tornar {name} privada?",
 	"Make {username} a viewer?": "Tornar {username} leitor?",
@@ -832,8 +839,6 @@ export const pt = {
 	"More images": "Mais imagens",
 	"Most often this means the gateway is not reachable from this process — check that it is running and that GATEWAY_URL points at it. Signing in again helps if the session simply expired.":
 		"Na maioria das vezes, o gateway não está acessível a partir deste processo: verifique se ele está rodando e se GATEWAY_URL aponta para ele. Se a sessão apenas expirou, entrar novamente resolve.",
-	"Most request headroom": "Maior folga de requisições",
-	"Most token headroom": "Maior folga de tokens",
 	"Must change": "Deve trocar",
 	Name: "Nome",
 	"Name (A–Z)": "Nome (A–Z)",
@@ -1272,7 +1277,6 @@ export const pt = {
 	"Show shortcuts": "Mostrar atalhos",
 	"Shown once and never stored. Losing it means regenerating the key.":
 		"Exibido uma vez e nunca armazenado. Perdê-lo significa gerar a chave novamente.",
-	"Shuffle evenly": "Aleatória uniforme",
 	"Sign in": "Entrar",
 	"Sign in again": "Entrar novamente",
 	"Sign in failed.": "Falha ao entrar.",
@@ -1295,6 +1299,8 @@ export const pt = {
 	"Spend reset on {name}": "Gasto de {name} zerado",
 	"Spent {spent} in the current period. Zero means no limit.":
 		"Gasto de {spent} no período atual. Zero significa sem limite.",
+	"Spreads requests across every deployment. Best when they are all alike.":
+		"Distribui as requisições entre todas as implantações. Ideal quando são equivalentes.",
 	"Stable name you will see in logs and in the reset action.":
 		"Nome estável que aparecerá nos logs e na ação de redefinir.",
 	"Stalled streams": "Streams travados",
@@ -1303,6 +1309,7 @@ export const pt = {
 	"started +{value}": "iniciou +{value}",
 	State: "Estado",
 	Status: "Status",
+	"Sticky Routing": "Sticky Routing",
 	"Stop response": "Parar resposta",
 	"Stop sequences": "Sequências de parada",
 	Stopped: "Interrompido",

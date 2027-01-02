@@ -24,7 +24,7 @@ Cuando el contrato y el modelo lo respaldan, el reasoning visible llega incremen
 
 ## Sincronización [#timing]
 
-El gateway mide la latencia y el rendimiento **solo upstream** (el tiempo hasta el último fragmento upstream, no hasta que el cliente terminó de recibir la respuesta transmitida) específicamente para que no se culpe al modelo por una conexión lenta del cliente. Esto es lo que alimenta el [Routing](/docs/routing) `latency-based`/`throughput-based` y el tiempo `firstOutputMs` del intento ganador (ver [Observabilidad](/docs/observability)).
+El gateway mide la latencia y el rendimiento **solo upstream** (el tiempo hasta el último fragmento upstream, no hasta que el cliente terminó de recibir la respuesta transmitida) específicamente para que no se culpe al modelo por una conexión lenta del cliente. Esto es lo que alimenta el [Routing](/docs/routing) `fastest` y el tiempo `firstOutputMs` del intento ganador (ver [Observabilidad](/docs/observability)).
 
 ## No almacenable en cache [#not-cacheable]
 

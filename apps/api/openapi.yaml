@@ -6773,16 +6773,14 @@ components:
             - rerank
             - decisions
         routingStrategy:
+          description: How the router picks a deployment from a pool. `balanced` (the default) draws by weight; `sticky` keeps each conversation on the deployment that served it and starts new ones on a warm deployment; `least-busy` takes the fewest requests in flight; `fastest` the lowest recent response time; `cheapest` the lowest catalog price.
           type: string
           enum:
-            - simple-shuffle
+            - balanced
+            - sticky
             - least-busy
-            - usage-based-tpm
-            - usage-based-rpm
-            - latency-based
-            - throughput-based
-            - price-based
-            - health-aware
+            - fastest
+            - cheapest
         unsupportedParameterStrategy:
           description: How the router handles parameters explicitly marked unsupported by the selected deployment profile.
           type: string
@@ -10632,6 +10630,12 @@ components:
       properties:
         routingStrategy:
           type: string
+          enum:
+            - balanced
+            - sticky
+            - least-busy
+            - fastest
+            - cheapest
         unsupportedParameterStrategy:
           type: string
           enum:

@@ -2,6 +2,7 @@ import { TOOL_PROVIDER_KEYS } from "#gateway/serverTools/engines/registry.ts";
 import { SERVER_TOOL_KINDS, SERVER_TOOL_MODES } from "#core/serverTools.ts";
 import { PUBLIC_QUALITY_VALUES, QUALITY_ORDER } from "#core/quality.ts";
 import { MIN_SESSION_IDLE_MINUTES } from "#auth/sessionPolicy.ts";
+import { ROUTING_STRATEGIES } from "#core/routingStrategy.ts";
 import { cacheUsage } from "#admin/metricsSchema.ts";
 import { IMAGE_RESOLUTIONS } from "#core/images.ts";
 
@@ -1351,18 +1352,10 @@ export const RouterSettings = z
 				decisions: OperationExecutionPolicy,
 			})
 			.optional(),
-		routingStrategy: z
-			.enum([
-				"simple-shuffle",
-				"least-busy",
-				"usage-based-tpm",
-				"usage-based-rpm",
-				"latency-based",
-				"throughput-based",
-				"price-based",
-				"health-aware",
-			])
-			.optional(),
+		routingStrategy: z.enum(ROUTING_STRATEGIES).optional().meta({
+			description:
+				"How the router picks a deployment from a pool. `balanced` (the default) draws by weight; `sticky` keeps each conversation on the deployment that served it and starts new ones on a warm deployment; `least-busy` takes the fewest requests in flight; `fastest` the lowest recent response time; `cheapest` the lowest catalog price.",
+		}),
 		unsupportedParameterStrategy: z
 			.enum(["drop", "error", "allow"])
 			.optional()
@@ -1820,7 +1813,7 @@ export const DashboardSettingsState = z
 
 export const RouterSettingsState = z
 	.object({
-		routingStrategy: z.string(),
+		routingStrategy: z.enum(ROUTING_STRATEGIES),
 		unsupportedParameterStrategy: z.enum(["drop", "error", "allow"]),
 		allowedFails: z.int(),
 		allowedFailsByClass: z.partialRecord(
