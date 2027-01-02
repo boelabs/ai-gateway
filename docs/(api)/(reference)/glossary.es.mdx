@@ -24,7 +24,7 @@ Una ruta ejecutable a un proveedor. Una fila `model_deployments` contiene `publi
 
 ## Routing Strategy [#routing-strategy]
 
-El algoritmo que utiliza el router para elegir un deployment de un grupo: `simple-shuffle`, `least-busy`, `usage-based-tpm`, `usage-based-rpm`, `latency-based`, `throughput-based`, `price-based` o `health-aware`. Configurado globalmente a través de `PUT /admin/router-settings`, no por deployment ni por solicitud. Consulta [Routing](/docs/routing).
+El algoritmo que utiliza el router para elegir un deployment de un grupo: `balanced`, `sticky`, `least-busy`, `fastest` o `cheapest`. Configurado globalmente a través de `PUT /admin/router-settings`, no por deployment ni por solicitud. Consulta [Routing](/docs/routing).
 
 ## Upstream Model [#upstream-model]
 

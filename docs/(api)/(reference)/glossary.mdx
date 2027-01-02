@@ -35,9 +35,8 @@ cooldowns belong to the individual deployment.
 
 ## Routing Strategy
 
-The algorithm the router uses to pick one deployment from a pool: `simple-shuffle`, `least-busy`,
-`usage-based-tpm`, `usage-based-rpm`, `latency-based`, `throughput-based`, `price-based`, or
-`health-aware`. Configured globally via `PUT /admin/router-settings`, not per-deployment or
+The algorithm the router uses to pick one deployment from a pool: `balanced`, `sticky`, `least-busy`,
+`fastest`, or `cheapest`. Configured globally via `PUT /admin/router-settings`, not per-deployment or
 per-request. See [Routing](/docs/routing).
 
 ## Upstream Model

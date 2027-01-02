@@ -2,17 +2,19 @@ import { getEffectiveSettings, type EffectiveSettings } from "./settings.ts";
 import type { AdapterContext, AdapterDiagnostics } from "#adapters/types.ts";
 import { explainRetiredModel, MODEL_RETIRED } from "#catalog/retirement.ts";
 import { buildRoutingError, type FailReason } from "./routingError.ts";
+import { getStickyDeployment, setStickyDeployment } from "./sticky.ts";
 import type { CanonicalTerminal } from "#gateway/streamLifecycle.ts";
 import { listFallbackPoliciesFor } from "#db/repos/deployments.ts";
 import { startAttemptWatchdog } from "#gateway/attemptWatchdog.ts";
 import { resolveExecutionPolicy } from "#core/executionPolicy.ts";
 import { type FailurePhase, GatewayError } from "#core/errors.ts";
+import { pickDeployment, pinnedCandidate } from "./strategies.ts";
+import type { RoutingStrategy } from "#core/routingStrategy.ts";
 import { beginUpstreamAttempt } from "#logging/operations.ts";
 import type { UpstreamTransport } from "#core/transport.ts";
 import { getAdapter } from "#adapters/registry.ts";
 import type { CallType } from "#core/callType.ts";
 import { resolveTransport } from "./transport.ts";
-import { pickDeployment } from "./strategies.ts";
 import { computeCost } from "#logging/cost.ts";
 import type { Usage } from "#core/usage.ts";
 import { log } from "#logging/log.ts";
@@ -99,6 +101,8 @@ export interface RouteOptions {
 	preferredTransport?: (
 		candidate: DeploymentCandidate,
 	) => UpstreamTransport | undefined;
+	/** Conversation to keep on one deployment; read only by the `sticky` strategy. */
+	stickySession?: string;
 	/** Session affinity hint; used only when this deployment is still healthy and eligible. */
 	preferredDeploymentId?: string;
 	executionMode?: "json" | "stream";
@@ -270,15 +274,15 @@ function fallbackReasonForFailures(
 	return only ?? "general";
 }
 
+const STRATEGIES_WITHOUT_METRICS: ReadonlySet<RoutingStrategy> = new Set([
+	"balanced",
+	"cheapest",
+] as const);
+
 /**
  * A retry backoff that ends when the client leaves: waiting on would only start another attempt
  * (charging the deployment's RPM and opening an upstream call) for nobody.
  */
-const STRATEGIES_WITHOUT_METRICS: ReadonlySet<string> = new Set([
-	"simple-shuffle",
-	"price-based",
-]);
-
 function backoff(ms: number, clientSignal: AbortSignal): Promise<void> {
 	if (clientSignal.aborted) {
 		return Promise.reject(clientClosedRequestError());
@@ -695,6 +699,14 @@ export async function route<T>(
 				});
 			}
 
+			const stickySession =
+				settings.routingStrategy === "sticky" && eligibleCandidates.length > 1
+					? opts.stickySession
+					: undefined;
+			const pinnedDeploymentId = stickySession
+				? await getStickyDeployment(candidatePublicModel, stickySession)
+				: null;
+
 			while (true) {
 				if (attempts >= attemptLimit || Date.now() >= totalDeadlineAt) {
 					reason = attempts >= attemptLimit ? "attempt_limit" : "deadline";
@@ -769,22 +781,23 @@ export async function route<T>(
 
 				// Metrics guide balancing only. The authoritative RPM/TPM decision is an atomic reservation
 				// after circuit admission, eliminating the read-then-increment race between replicas.
-				// Weighted and price-based picks read no metric, so they skip the Redis round-trip.
-				const metrics = STRATEGIES_WITHOUT_METRICS.has(settings.routingStrategy)
-					? new Map<string, DeploymentMetrics>()
-					: await fetchMetrics(withAttemptsLeft.map((c) => c.row.id));
-
 				const preferred = opts.prefersCandidate
 					? withAttemptsLeft.filter(opts.prefersCandidate)
 					: withAttemptsLeft;
-				const chosen =
+				const balanced = preferred.length > 0 ? preferred : withAttemptsLeft;
+				const held =
 					withAttemptsLeft.find(
 						(candidate) => candidate.row.id === opts.preferredDeploymentId,
-					) ??
+					) ?? pinnedCandidate(balanced, pinnedDeploymentId);
+				const chosen =
+					held ??
 					pickDeployment(
 						settings.routingStrategy,
-						preferred.length > 0 ? preferred : withAttemptsLeft,
-						metrics,
+						balanced,
+						// A pick that reads no metric skips the Redis round-trip.
+						STRATEGIES_WITHOUT_METRICS.has(settings.routingStrategy)
+							? new Map<string, DeploymentMetrics>()
+							: await fetchMetrics(balanced.map((c) => c.row.id)),
 					);
 				const transport = resolveTransport(
 					chosen,
@@ -1112,6 +1125,15 @@ export async function route<T>(
 									permit,
 									activeAttemptLease,
 								),
+								...(stickySession
+									? [
+											setStickyDeployment(
+												candidatePublicModel,
+												stickySession,
+												chosen.row.id,
+											),
+										]
+									: []),
 							]);
 							finishUpstreamAttemptTelemetry(attemptTelemetry, {
 								endedAt,

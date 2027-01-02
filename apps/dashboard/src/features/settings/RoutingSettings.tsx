@@ -10,7 +10,7 @@ import { useT } from "#i18n";
 
 import {
 	PARAMETER_STRATEGY_LABELS,
-	ROUTING_STRATEGY_LABELS,
+	ROUTING_STRATEGY_COPY,
 	type RouterNumericKey,
 	ROUTER_NUMERIC_FIELDS,
 	PARAMETER_STRATEGIES,
@@ -117,14 +117,19 @@ function RoutingFields({ settings, editable }: FieldsProps) {
 	return (
 		<div className="grid gap-4 sm:grid-cols-2">
 			<Select
-				defaultValue={settings?.routingStrategy ?? "simple-shuffle"}
+				defaultValue={settings?.routingStrategy ?? "balanced"}
 				disabled={!editable}
 				label={t("Routing strategy")}
 				name="routingStrategy"
+				popoverClassName="w-(--anchor-width) min-w-72"
 			>
 				{ROUTING_STRATEGIES.map((value) => (
-					<SelectItem key={value} value={value}>
-						{t(ROUTING_STRATEGY_LABELS[value])}
+					<SelectItem
+						description={t(ROUTING_STRATEGY_COPY[value].description)}
+						key={value}
+						value={value}
+					>
+						{t(ROUTING_STRATEGY_COPY[value].label)}
 					</SelectItem>
 				))}
 			</Select>

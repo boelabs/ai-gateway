@@ -138,3 +138,19 @@ test("router settings: removed global retry fields are rejected", {
 	});
 	assert.equal(response.status, 400);
 });
+
+test("router settings: the strategy can be set, and only to one that exists", {
+	skip,
+}, async () => {
+	const put = (routingStrategy: string) =>
+		app.request("/admin/router-settings", {
+			method: "PUT",
+			headers: auth,
+			body: JSON.stringify({ routingStrategy }),
+		});
+	const response = await put("sticky");
+	assert.equal(response.status, 200);
+	const body = (await response.json()) as { data: RouterSettingsView };
+	assert.equal(body.data.routingStrategy, "sticky");
+	assert.equal((await put("simple-shuffle")).status, 400);
+});

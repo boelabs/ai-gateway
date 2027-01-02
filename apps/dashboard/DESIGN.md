@@ -86,7 +86,9 @@ Amounts, counts, durations and dates use `tabular-nums`.
   inset between them (padding plus border). Popup options use `--ui-radius-item`
   (`radius-lg − 5px`: a 1px border and 4px padding). Anything flush against a popup's edge (its
   search field) has no radius or border of its own; a hairline separates it.
-- Options in a select, combobox or menu are as tall as the trigger that opened them (36px).
+- Options in a select, combobox or menu are as tall as the trigger that opened them (36px). When the
+  choice needs explaining, give `SelectItem` a `description`: it is clamped to two lines and always
+  reserves both, so the options of one list share a height.
 - Elevation is the primitives' built-in hairline shadow. No extra shadows, except popovers'
   `shadow-lg/5` on things that float over content.
 
@@ -428,7 +430,7 @@ palette is scoped to the composer.
 **Less text is the feature.** A panel has at most one short description; a field has a label and,
 only when the label cannot carry it, a placeholder example. Help under a field is for the rare line
 that changes a decision. Never repeat a unit on every label (*Input (cents / 1M tokens)* ten
-times): say it once in the panel's description. Never show raw enum values (`simple-shuffle`,
+times): say it once in the panel's description. Never show raw enum values (`least-busy`,
 `rate_limit`): give each option a human label. A paragraph that explains internals belongs in the
 docs, not the screen.
 

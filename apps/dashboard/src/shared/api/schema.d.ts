@@ -4115,8 +4115,11 @@ export interface components {
                     stream: components["schemas"]["ExecutionPolicy"];
                 };
             };
-            /** @enum {string} */
-            routingStrategy?: "simple-shuffle" | "least-busy" | "usage-based-tpm" | "usage-based-rpm" | "latency-based" | "throughput-based" | "price-based" | "health-aware";
+            /**
+             * @description How the router picks a deployment from a pool. `balanced` (the default) draws by weight; `sticky` keeps each conversation on the deployment that served it and starts new ones on a warm deployment; `least-busy` takes the fewest requests in flight; `fastest` the lowest recent response time; `cheapest` the lowest catalog price.
+             * @enum {string}
+             */
+            routingStrategy?: "balanced" | "sticky" | "least-busy" | "fastest" | "cheapest";
             /**
              * @description How the router handles parameters explicitly marked unsupported by the selected deployment profile.
              * @enum {string}
@@ -5312,7 +5315,8 @@ export interface components {
         };
         /** @description The effective router configuration. GET returns null when it has never been written. */
         RouterSettingsState: {
-            routingStrategy: string;
+            /** @enum {string} */
+            routingStrategy: "balanced" | "sticky" | "least-busy" | "fastest" | "cheapest";
             /** @enum {string} */
             unsupportedParameterStrategy: "drop" | "error" | "allow";
             allowedFails: number;

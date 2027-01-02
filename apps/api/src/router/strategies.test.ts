@@ -1,6 +1,7 @@
 import type { DeploymentCandidate } from "#gateway/deploymentCandidates.ts";
+import { pickDeployment, pinnedCandidate } from "./strategies.ts";
+import type { RoutingStrategy } from "#core/routingStrategy.ts";
 import type { DeploymentMetrics } from "./state.ts";
-import { pickDeployment } from "./strategies.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
@@ -45,6 +46,20 @@ function metrics(
 	return map;
 }
 
+/** Every deployment the strategy picks over enough draws to see them all. */
+function seen(
+	strategy: RoutingStrategy,
+	candidates: DeploymentCandidate[],
+	m: Map<string, DeploymentMetrics>,
+): Set<string> {
+	return new Set(
+		Array.from(
+			{ length: 200 },
+			() => pickDeployment(strategy, candidates, m).row.id,
+		),
+	);
+}
+
 test("a single candidate is returned as-is", () => {
 	const only = cand("a");
 	assert.equal(pickDeployment("least-busy", [only], new Map()), only);
@@ -60,31 +75,57 @@ test("least-busy chooses the lowest inflight", () => {
 	assert.equal(pickDeployment("least-busy", c, m).row.id, "b");
 });
 
-test("usage-based-tpm chooses the lowest tpm", () => {
-	const c = [cand("a"), cand("b")];
-	const m = metrics({ a: { tpm: 1000 }, b: { tpm: 10 } });
-	assert.equal(pickDeployment("usage-based-tpm", c, m).row.id, "b");
+test("fastest ranks by time to first output when every candidate has it", () => {
+	const c = [cand("long-answers"), cand("slow-start")];
+	const m = metrics({
+		"long-answers": { latencyMs: 9000, ttftMs: 200 },
+		"slow-start": { latencyMs: 900, ttftMs: 800 },
+	});
+	assert.equal(pickDeployment("fastest", c, m).row.id, "long-answers");
 });
 
-test("usage-based-rpm chooses the lowest rpm", () => {
+test("fastest falls back to completion time rather than compare it with first output", () => {
 	const c = [cand("a"), cand("b")];
-	const m = metrics({ a: { rpm: 2 }, b: { rpm: 9 } });
-	assert.equal(pickDeployment("usage-based-rpm", c, m).row.id, "a");
+	const m = metrics({
+		a: { latencyMs: 900, ttftMs: 100 },
+		b: { latencyMs: 120 },
+	});
+	assert.equal(pickDeployment("fastest", c, m).row.id, "b");
 });
 
-test("latency-based chooses the lowest observed latency", () => {
-	const c = [cand("a"), cand("b")];
-	const m = metrics({ a: { latencyMs: 900 }, b: { latencyMs: 120 } });
-	assert.equal(pickDeployment("latency-based", c, m).row.id, "b");
+test("fastest shares traffic between deployments that are about as fast", () => {
+	const c = [cand("a"), cand("b"), cand("slow")];
+	const m = metrics({
+		a: { latencyMs: 100 },
+		b: { latencyMs: 110 },
+		slow: { latencyMs: 400 },
+	});
+	assert.deepEqual(seen("fastest", c, m), new Set(["a", "b"]));
 });
 
-test("throughput-based chooses the highest observed throughput", () => {
-	const c = [cand("a"), cand("b")];
-	const m = metrics({ a: { throughputTps: 12 }, b: { throughputTps: 28 } });
-	assert.equal(pickDeployment("throughput-based", c, m).row.id, "b");
+test("fastest measures a deployment with no sample yet", () => {
+	const c = [cand("measured"), cand("fresh")];
+	const m = metrics({ measured: { latencyMs: 10, successes: 50 }, fresh: {} });
+	assert.deepEqual(seen("fastest", c, m), new Set(["fresh"]));
 });
 
-test("price-based chooses the lowest catalog price", () => {
+test("sticky starts a conversation on a warm deployment", () => {
+	const c = [cand("cold"), cand("warm"), cand("drained", 0)];
+	const m = metrics({ warm: { successes: 1 }, drained: { successes: 9 } });
+	assert.deepEqual(seen("sticky", c, m), new Set(["warm"]));
+	assert.deepEqual(seen("sticky", c, new Map()), new Set(["cold", "warm"]));
+});
+
+test("sticky keeps a conversation where it is unless that deployment is gone or drained", () => {
+	const c = [cand("a"), cand("b"), cand("drained", 0)];
+	assert.equal(pinnedCandidate(c, "b")?.row.id, "b");
+	assert.equal(pinnedCandidate(c, "gone"), undefined);
+	assert.equal(pinnedCandidate(c, null), undefined);
+	assert.equal(pinnedCandidate(c, "drained"), undefined);
+	assert.equal(pinnedCandidate([c[2]!], "drained")?.row.id, "drained");
+});
+
+test("cheapest chooses the lowest catalog price", () => {
 	const c = [cand("a"), cand("b")];
 	c[0]!.meta.pricing = {
 		inputCentsPerMTokens: 300,
@@ -94,67 +135,27 @@ test("price-based chooses the lowest catalog price", () => {
 		inputCentsPerMTokens: 100,
 		outputCentsPerMTokens: 400,
 	};
-	assert.equal(pickDeployment("price-based", c, new Map()).row.id, "b");
+	assert.equal(pickDeployment("cheapest", c, new Map()).row.id, "b");
 });
 
-test("price-based compares search-unit rates when every candidate uses that basis", () => {
+test("cheapest compares search-unit rates when every candidate uses that basis", () => {
 	const c = [cand("a"), cand("b")];
 	c[0]!.meta.pricing = { searchUnitCents: 0.25 };
 	c[1]!.meta.pricing = { searchUnitCents: 0.1 };
-	assert.equal(pickDeployment("price-based", c, new Map()).row.id, "b");
+	assert.equal(pickDeployment("cheapest", c, new Map()).row.id, "b");
 });
 
-test("price-based never falsely compares token pricing with search-unit pricing", () => {
+test("cheapest never falsely compares token pricing with search-unit pricing", () => {
 	const c = [cand("tokens"), cand("search")];
 	c[0]!.meta.pricing = { inputCentsPerMTokens: 1 };
 	c[1]!.meta.pricing = { searchUnitCents: 10_000 };
-	const seen = new Set<string>();
-	for (let i = 0; i < 100; i++) {
-		seen.add(pickDeployment("price-based", c, new Map()).row.id);
-	}
-	assert.deepEqual(seen, new Set(["tokens", "search"]));
+	assert.deepEqual(
+		seen("cheapest", c, new Map()),
+		new Set(["tokens", "search"]),
+	);
 });
 
-test("health-aware chooses the strongest health score adjusted by weight", () => {
-	const c = [cand("a", 1), cand("b", 2)];
-	const m = metrics({
-		a: { healthScore: 0.9, successes: 9, failures: 1 },
-		b: { healthScore: 0.8, successes: 8, failures: 2 },
-	});
-	assert.equal(pickDeployment("health-aware", c, m).row.id, "b");
-});
-
-test("simple-shuffle always returns a valid candidate", () => {
+test("balanced draws by weight and skips a deployment with none", () => {
 	const c = [cand("a", 1), cand("b", 3), cand("c", 0)];
-	const ids = new Set(c.map((x) => x.row.id));
-	for (let i = 0; i < 50; i++) {
-		assert.ok(ids.has(pickDeployment("simple-shuffle", c, new Map()).row.id));
-	}
-});
-
-test("measurement-ranked strategies send traffic to a deployment with no sample yet", () => {
-	const measured = cand("measured");
-	const fresh = cand("fresh");
-	const m = metrics({
-		measured: {
-			latencyMs: 10,
-			throughputTps: 500,
-			successes: 50,
-			healthScore: 1,
-		},
-		fresh: {},
-	});
-	for (const strategy of [
-		"latency-based",
-		"throughput-based",
-		"health-aware",
-	] as const) {
-		for (let i = 0; i < 20; i += 1) {
-			assert.equal(
-				pickDeployment(strategy, [measured, fresh], m).row.id,
-				"fresh",
-				strategy,
-			);
-		}
-	}
+	assert.deepEqual(seen("balanced", c, new Map()), new Set(["a", "b"]));
 });

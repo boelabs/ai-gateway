@@ -2,6 +2,7 @@ import type { OperationProfiles, TransportOverrides } from "#profiles/types.ts";
 import type { TextCapabilities, ReasoningSpec } from "#core/reasoning.ts";
 import type { VirtualKeyUsageLeaseSnapshot } from "#ratelimit/index.ts";
 import type { ServerToolSettings } from "#core/serverTools.ts";
+import { ROUTING_STRATEGIES } from "#core/routingStrategy.ts";
 import type { EmbeddingProfile } from "#core/embeddings.ts";
 import type { ImageModelProfile } from "#core/images.ts";
 import type { VideoModelProfile } from "#core/videos.ts";
@@ -37,16 +38,10 @@ import {
 
 /* ------------------------------------------------------------------ enums */
 
-export const routingStrategyEnum = pgEnum("routing_strategy", [
-	"simple-shuffle",
-	"least-busy",
-	"usage-based-tpm",
-	"usage-based-rpm",
-	"latency-based",
-	"throughput-based",
-	"price-based",
-	"health-aware",
-]);
+export const routingStrategyEnum = pgEnum(
+	"routing_strategy",
+	ROUTING_STRATEGIES,
+);
 
 export const unsupportedParameterStrategyEnum = pgEnum(
 	"unsupported_parameter_strategy",
@@ -270,7 +265,7 @@ export const modelDeployments = pgTable(
 			.notNull()
 			.default({}),
 		enabled: boolean("enabled").notNull().default(true),
-		/** Weight for simple-shuffle balancing. */
+		/** Relative share of traffic wherever a strategy draws by weight. */
 		weight: integer("weight").notNull().default(1),
 		tpmLimit: integer("tpm_limit"),
 		rpmLimit: integer("rpm_limit"),
@@ -402,7 +397,7 @@ export const routerSettings = pgTable(
 		id: smallint("id").primaryKey().default(1),
 		routingStrategy: routingStrategyEnum("routing_strategy")
 			.notNull()
-			.default("simple-shuffle"),
+			.default("balanced"),
 		allowedFails: integer("allowed_fails").notNull().default(3),
 		/**
 		 * Per-error-class override of `allowedFails`. A timeout and a 502 are both transient but

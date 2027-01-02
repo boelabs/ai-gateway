@@ -1,4 +1,5 @@
 import type { UnsupportedParameterStrategy } from "#catalog/parameters.ts";
+import type { RoutingStrategy } from "#core/routingStrategy.ts";
 import { getRouterSettings } from "#db/repos/router.ts";
 
 import {
@@ -6,16 +7,6 @@ import {
 	DEFAULT_EXECUTION_POLICIES,
 	type ExecutionPolicies,
 } from "#core/executionPolicy.ts";
-
-export type RoutingStrategy =
-	| "simple-shuffle"
-	| "least-busy"
-	| "usage-based-tpm"
-	| "usage-based-rpm"
-	| "latency-based"
-	| "throughput-based"
-	| "price-based"
-	| "health-aware";
 
 export interface EffectiveSettings {
 	routingStrategy: RoutingStrategy;
@@ -36,7 +27,7 @@ export interface EffectiveSettings {
 }
 
 const DEFAULTS: EffectiveSettings = {
-	routingStrategy: "simple-shuffle",
+	routingStrategy: "balanced",
 	unsupportedParameterStrategy: "drop",
 	allowedFails: 3,
 	allowedFailsByClass: {},

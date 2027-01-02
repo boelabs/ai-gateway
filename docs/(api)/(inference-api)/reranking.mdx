@@ -164,7 +164,7 @@ are additive. If no configured price exists and OpenRouter reports `usage.cost`,
 the accounting fallback. When both exist, the configured value remains consumer cost and the
 provider-reported value is retained separately for reconciliation.
 
-Price-based routing compares candidates only when every candidate has a known price on the same
+`cheapest` routing compares candidates only when every candidate has a known price on the same
 basis. A mixed token/search-unit pool, or a pool with unknown prices, falls back to weighted selection.
 Search units count toward spend and budgets even with zero tokens, but do not increment TPM. RPM still
 applies normally.
